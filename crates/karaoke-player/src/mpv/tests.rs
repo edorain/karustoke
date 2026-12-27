@@ -150,7 +150,7 @@ fn enter_requests_one_skip_for_the_ready_generation() {
 
 #[test]
 #[ignore = "requires mpv and local IPC support"]
-fn idle_display_is_supervised_without_a_song_generation() {
+fn idle_display_shares_the_song_window_without_a_song_generation() {
     use crate::{MpvOptions, MpvOutput, MpvPlayer, Player};
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -171,20 +171,25 @@ fn idle_display_is_supervised_without_a_song_generation() {
                 .unwrap();
             assert_eq!(player.active_token(), None);
             assert_eq!(player.poll_event(Duration::ZERO).unwrap(), None);
-            assert!(player.idle.is_some());
+            assert!(player.has_idle_display());
+            let window = player.window_process();
+            assert!(window.is_some());
             let token = PlayToken::new(1);
             player
                 .load_file(std::fs::File::open("/dev/null").unwrap(), token)
                 .unwrap();
             assert_eq!(player.active_token(), Some(token));
-            assert!(player.idle.is_none());
+            assert!(!player.has_idle_display());
             player
                 .show_idle("{\\an5\\pos(640,360)}Scan to join")
                 .unwrap();
             assert_eq!(player.active_token(), None);
-            assert!(player.idle.is_some());
+            assert!(player.has_idle_display());
+            assert_eq!(player.window_process(), window, "one window throughout");
             player.stop().unwrap();
-            assert!(player.idle.is_none());
+            assert!(!player.has_idle_display());
+            player.close().unwrap();
+            assert_eq!(player.window_process(), None);
         })
         .await
         .unwrap();

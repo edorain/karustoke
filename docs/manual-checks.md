@@ -22,6 +22,7 @@ Open `http://127.0.0.1:8788/tv` and select **Join on this computer**. Once the s
 - Add a second song and check Up next and the pending queue. Try Pause, Resume, Restart, Skip and Volume. Check the page in a second tab while playback changes, and reload it to check that the singer name is retained.
 - With the fullscreen video focused, press Enter. Check that the next song starts once and the phones agree on the new order. Press Enter on the last song and check that the TV returns to the QR screen.
 - While a song is loading, end its mpv process using the desktop process viewer. Check that the server logs the affected generation and advances exactly once.
+- Between songs and after Skip, check that the TV stays black and never shows the desktop, and that one mpv process serves every song and the idle screen.
 - Let the last song finish. Check that the session becomes idle. Stop the server and check that its mpv process exits.
 
 ## Offline TV and two phones

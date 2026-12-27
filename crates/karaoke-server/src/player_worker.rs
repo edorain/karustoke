@@ -224,7 +224,7 @@ fn run_engine(
     let runtime = Handle::current();
     let mut player = MpvPlayer::new(runtime, options);
     follow(&mut player, sources, controls, actor, shutdown);
-    player.stop()
+    player.close()
 }
 
 fn follow(
@@ -766,6 +766,7 @@ fn report_failure(
         .is_ok()
 }
 
+/// Ends the current song and leaves the TV window black until the next load.
 fn stop_after_terminal(player: &mut MpvPlayer) {
     if let Err(error) = player.stop() {
         warn!(%error, "mpv cleanup failed");

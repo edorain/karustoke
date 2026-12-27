@@ -6,11 +6,13 @@ Status: Accepted · 2026-12-12 · Delegated design decision
 
 Use mpv as a supervised subprocess with private JSON IPC on Linux. Correlate engine load identifiers with PlayToken before handing observations to the actor.
 
-Use one process and an inherited Unix socket pair per load generation. Pass the media descriptor checked by the library as stdin and open it inside mpv as `fd://0`. This keeps the engine within the verified source even if its path changes after opening. Playback starts paused. The actor authorizes playback after the adapter matches the load to the process's playlist entry ID. Closing IPC asks mpv to exit before bounded forced termination and reaping if needed.
+Use one process and an inherited Unix socket pair for the whole session, so the TV window stays open. Each load is a generation inside that process, bounded by the reply to its `loadfile` command. Before each load, reset what a new process would have: paused, no audio filters, normal speed, zero audio and subtitle delay, no A-B loop, automatic tracks and no overlays. Keep the media descriptor checked by the library open in the server for the generation, and have mpv open it as `/proc/<server pid>/fd/<n>`, which names the open file rather than its path. This keeps the engine within the verified source even if its path changes after opening. The container format is a per-file `loadfile` option. Between songs the window stays open and black (`--force-window`), and the idle screen loads into the same window. An engine that fails an operation is terminated, and the next load starts a new process. Playback starts paused.
+
+Revised 2026-12-27 at the human's choice: before this, every load and the idle screen had its own process, so the window closed and reopened between songs and the desktop showed through. The actor authorizes playback after the adapter matches the load to the process's playlist entry ID. Closing IPC asks mpv to exit before bounded forced termination and reaping if needed.
 
 ## Alternatives and consequences
 
-GStreamer playbin offers a message bus and selectable sinks but requires a suitable plugin set. VLC via libVLC would introduce a native binding and a packaging boundary. A separate mpv process gives the adapter a restart boundary.
+GStreamer playbin offers a message bus and selectable sinks but requires a suitable plugin set. VLC via libVLC would introduce a native binding and a packaging boundary. A separate mpv process gives the adapter a restart boundary. A process per load also gave each song a clean engine, but every change of song closed the window. A second, always-open backdrop window under each song's window was considered and not chosen.
 
 ## Verification
 
