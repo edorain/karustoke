@@ -178,6 +178,132 @@ async fn real_mpv_plays_checked_mp4_to_headless_eof() {
         .expect("mpv test task succeeds");
 }
 
+fn make_three_second_video(root: &std::path::Path) {
+    let output = std::process::Command::new("ffmpeg")
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=160x90:r=10",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=48000",
+            "-t",
+            "3",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+        ])
+        .arg(root.join("long.mp4"))
+        .output()
+        .expect("FFmpeg generates the fixture");
+    assert!(
+        output.status.success(),
+        "FFmpeg failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+/// One TV window stays open from the first song to the last, black or idle in between.
+fn exercise_one_window(runtime: tokio::runtime::Handle) {
+    use karaoke_core::{PitchTempoChange, PlayToken, Tempo};
+    use karaoke_player::{MpvPlayer, Player, PlayerEvent};
+
+    let root = tempfile::tempdir().expect("isolated fixture root");
+    make_three_second_video(root.path());
+    let store = FileMediaStore::new(root.path().to_str().expect("UTF-8 fixture root").into());
+    let song = SongId::new("long.mp4".to_owned()).expect("valid fixture path");
+    let mut player = MpvPlayer::new(
+        runtime,
+        MpvOptions {
+            output: MpvOutput::Headless,
+            ..MpvOptions::default()
+        },
+    );
+    let first = PlayToken::new(1);
+    player
+        .load_file(store.open_song(&song).expect("checked file"), first)
+        .expect("mpv starts");
+    let window = player.window_process().expect("the TV window is running");
+    assert_eq!(next_engine_event(&mut player), PlayerEvent::Loaded(first));
+    player
+        .tune(PitchTempoChange::Tempo(Tempo::new(125).expect("valid tempo")))
+        .expect("faster tempo");
+    player.play().expect("start playback");
+    player.stop().expect("the song ends");
+    assert_eq!(player.active_token(), None, "no song between songs");
+    assert_eq!(
+        player.window_process(),
+        Some(window),
+        "the window stays open between songs"
+    );
+
+    player
+        .show_idle("{\\an5\\pos(640,360)}Scan to join")
+        .expect("idle screen in the same window");
+    assert!(player.has_idle_display());
+    assert_eq!(player.window_process(), Some(window));
+
+    let second = PlayToken::new(2);
+    player
+        .load_file(store.open_song(&song).expect("reopen checked file"), second)
+        .expect("the next song loads in the same window");
+    assert!(!player.has_idle_display());
+    assert_eq!(player.window_process(), Some(window));
+    assert_eq!(
+        next_engine_event(&mut player),
+        PlayerEvent::Loaded(second),
+        "the next song has its own load"
+    );
+    let start = std::time::Instant::now();
+    while start.elapsed() < Duration::from_millis(3500) {
+        let event = player
+            .poll_event(Duration::from_millis(100))
+            .expect("mpv IPC responds");
+        assert!(
+            !matches!(event, Some(PlayerEvent::Ended(_))),
+            "a new song waits paused until it is told to play"
+        );
+    }
+    player.play().expect("start playback");
+    let ended = std::time::Instant::now();
+    let end = loop {
+        let event = next_engine_event(&mut player);
+        if matches!(event, PlayerEvent::Ended(_) | PlayerEvent::Error { .. }) {
+            break event;
+        }
+    };
+    assert_eq!(end, PlayerEvent::Ended(second));
+    assert!(
+        ended.elapsed() >= Duration::from_millis(2800),
+        "the next song plays at normal tempo, not the last song's 125%"
+    );
+    player.stop().expect("the song ends");
+    assert_eq!(player.window_process(), Some(window));
+    player.close().expect("the window closes at shutdown");
+    assert_eq!(player.window_process(), None);
+}
+
+#[tokio::test]
+#[ignore = "requires mpv, FFmpeg and local IPC support"]
+async fn real_mpv_keeps_one_window_across_songs_and_the_idle_screen() {
+    let runtime = tokio::runtime::Handle::current();
+    let mut tasks = JoinSet::new();
+    tasks.spawn_blocking(move || exercise_one_window(runtime));
+    timeout(Duration::from_secs(40), tasks.join_next())
+        .await
+        .expect("headless playback and cleanup are bounded")
+        .expect("mpv test task was spawned")
+        .expect("mpv test task succeeds");
+}
+
 #[tokio::test]
 #[ignore = "requires mpv, FFmpeg and local IPC support"]
 async fn real_mpv_accepts_join_qr_overlay_without_interrupting_playback() {
