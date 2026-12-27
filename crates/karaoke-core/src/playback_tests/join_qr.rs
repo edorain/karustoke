@@ -100,3 +100,13 @@ fn a_choice_made_during_the_first_song_outlasts_it() {
     );
     assert!(second.join_qr(), "the choice carries into the next song");
 }
+
+#[test]
+fn a_session_without_a_tv_overlay_has_no_qr_default() {
+    let state = enqueue(&enqueue(&idle().without_join_qr(), 1), 2);
+    let playing = loaded(&state);
+    assert!(!playing.join_qr(), "there is no QR to show");
+    let ended = apply_player_event(&playing, PlaybackObservation::Ended(token(&playing)))
+        .expect("the end is evaluated");
+    assert_eq!(qr_events(&ended.events), [], "phones hear nothing about it");
+}
