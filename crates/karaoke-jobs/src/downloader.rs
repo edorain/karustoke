@@ -109,10 +109,20 @@ impl YtDlp {
         url: &str,
         options: DownloadOptions,
     ) -> Command {
+        // YouTube serves its better audio and video as separate streams; a
+        // single file with both exists only at low resolution. Take the best
+        // audio as served and the best video within the height, preferring
+        // H.264 so playback decodes cheaply, and join them without re-encoding.
         let format = match options.quality {
-            DownloadQuality::Best => "best[ext=mp4]",
-            DownloadQuality::UpTo360p => "best[ext=mp4][height<=360]",
-            DownloadQuality::UpTo720p => "best[ext=mp4][height<=720]",
+            DownloadQuality::Best => {
+                "bv[height<=1080][vcodec^=avc1]+ba/bv[height<=1080]+ba/b[height<=1080]"
+            }
+            DownloadQuality::UpTo360p => {
+                "bv[height<=360][vcodec^=avc1]+ba/bv[height<=360]+ba/b[height<=360]"
+            }
+            DownloadQuality::UpTo720p => {
+                "bv[height<=720][vcodec^=avc1]+ba/bv[height<=720]+ba/b[height<=720]"
+            }
         };
         let mut command = Command::new(&self.binary);
         command.args([
@@ -126,6 +136,8 @@ impl YtDlp {
             "512M",
             "--format",
             format,
+            "--merge-output-format",
+            "mp4",
         ]);
         if options.captions {
             command.args([

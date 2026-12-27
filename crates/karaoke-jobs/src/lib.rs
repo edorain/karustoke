@@ -76,15 +76,15 @@ impl VideoId {
     }
 }
 
-/// The resolution limit for a single audio-and-video MP4.
+/// The video height limit for a download; audio is always the best available.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DownloadQuality {
-    /// The best available combined MP4.
+    /// The best available video up to 1080 pixels high.
     #[default]
     Best,
-    /// The best available combined MP4 up to 360 pixels high.
+    /// The best available video up to 360 pixels high.
     UpTo360p,
-    /// The best available combined MP4 up to 720 pixels high.
+    /// The best available video up to 720 pixels high.
     UpTo720p,
 }
 
