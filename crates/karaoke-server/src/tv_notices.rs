@@ -5,7 +5,9 @@
 
 use std::{collections::VecDeque, time::Duration};
 
-use karaoke_core::{ClientId, EntryId, Event, PlayToken, State};
+use std::collections::BTreeMap;
+
+use karaoke_core::{ClientId, EntryId, Event, Picture, PlayToken, State};
 use tokio::time::Instant;
 
 /// How long one notice stays on the TV.
@@ -83,6 +85,8 @@ pub(crate) struct Item {
 pub(crate) enum TvMessage {
     Show(Item),
     Renamed(ClientId, String),
+    /// A singer chose a picture, or went back to the default.
+    Picture(ClientId, Option<Picture>),
 }
 
 /// What led to the change being announced.
@@ -266,6 +270,8 @@ struct Queued {
 pub(crate) struct Board {
     queue: VecDeque<Queued>,
     showing: Option<(Item, Instant)>,
+    /// Each singer's chosen picture; singers missing here use the default.
+    pictures: BTreeMap<ClientId, u8>,
 }
 
 impl Board {
@@ -286,6 +292,31 @@ impl Board {
             self.queue.pop_front();
         }
         self.queue.push_back(Queued { item, since: now });
+    }
+
+    /// Remembers a singer's picture for the badge on their notices.
+    pub(crate) fn set_picture(&mut self, singer: ClientId, picture: Option<Picture>) {
+        match picture {
+            Some(picture) => {
+                self.pictures.insert(singer, picture.get());
+            }
+            None => {
+                self.pictures.remove(&singer);
+            }
+        }
+    }
+
+    /// The picture to badge a notice with: the singer's for a notice about one singer, with 0
+    /// for the default picture, and none for any other notice (picture layout B).
+    pub(crate) fn badge(&self, notice: &Notice) -> Option<u8> {
+        match notice {
+            Notice::Added { singer, .. }
+            | Notice::Joined { singer, .. }
+            | Notice::UpNext { singer, .. } => {
+                Some(self.pictures.get(singer).copied().unwrap_or(0))
+            }
+            Notice::Skipped { .. } | Notice::Ready { .. } | Notice::Failed { .. } => None,
+        }
     }
 
     /// Uses a singer's new name in notices that have not finished.
@@ -472,8 +503,83 @@ const LINE_GAP: usize = 6;
 const MAX_TEXT: usize = 600;
 const RADIUS: usize = 18;
 
-/// The ASS events that draw a notice as a card in the top-left corner.
+const BADGE: usize = 32;
+const BADGE_RING: usize = 3;
+/// How far the badge reaches past the icon's bottom-right edge.
+const BADGE_OUT: usize = 8;
+/// The pictures' outlines are 18 pixels wide inside the badge.
+const BADGE_INSET: usize = 7;
+
+/// The phone's preset pictures as ASS outlines, drawn at `\p4` (eighths of a pixel) from the
+/// same 24-unit icons as the page, so each is 18 overlay pixels wide. Every stroke traces back on
+/// itself, so a drawing encloses no area: closing a contour adds no line and no fill hides the
+/// inner strokes. Index 0 is the default person.
+pub(crate) const PICTURE_DRAWINGS: [&str; 5] = [
+    // Default person
+    "m 30 120 l 30 108 b 30 95 41 84 54 84 l 90 84 b 103 84 114 95 114 108 l 114 120 l 114 108 b 114 95 103 84 90 84 l 54 84 b 41 84 30 95 30 108 l 30 120 m 93 48 b 93 60 84 69 72 69 b 60 69 51 60 51 48 b 51 36 60 27 72 27 b 84 27 93 36 93 48 b 93 36 84 27 72 27 b 60 27 51 36 51 48 b 51 60 60 69 72 69 b 84 69 93 60 93 48",
+    // Cat
+    "m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90",
+    // Fox
+    "m 24 24 l 72 54 l 120 24 l 108 96 l 72 126 l 36 96 l 24 24 l 36 96 l 72 126 l 108 96 l 120 24 l 72 54 l 24 24 m 42 72 l 72 102 l 102 72 l 72 102 l 42 72 m 72 102 l 72 120 l 72 102",
+    // Bear
+    "m 30 48 b 18 45 10 33 12 21 b 14 9 25 0 38 1 b 50 2 60 12 60 24 l 84 24 b 84 12 94 2 106 1 b 119 0 130 9 132 21 b 134 33 126 45 114 48 l 114 78 b 114 101 95 120 72 120 b 49 120 30 101 30 78 l 30 48 l 30 78 b 30 101 49 120 72 120 b 95 120 114 101 114 78 l 114 48 b 126 45 134 33 132 21 b 130 9 119 0 106 1 b 94 2 84 12 84 24 l 60 24 b 60 12 50 2 38 1 b 25 0 14 9 12 21 b 10 33 18 45 30 48 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 84 90 b 84 93 79 96 72 96 b 65 96 60 93 60 90 b 60 87 65 84 72 84 b 79 84 84 87 84 90 b 84 87 79 84 72 84 b 65 84 60 87 60 90 b 60 93 65 96 72 96 b 79 96 84 93 84 90",
+    // Owl
+    "m 24 24 l 48 42 l 96 42 l 120 24 l 120 84 b 120 111 99 132 72 132 b 45 132 24 111 24 84 l 24 24 l 24 84 b 24 111 45 132 72 132 b 99 132 120 111 120 84 l 120 24 l 96 42 l 48 42 l 24 24 m 66 72 b 66 82 58 90 48 90 b 38 90 30 82 30 72 b 30 62 38 54 48 54 b 58 54 66 62 66 72 b 66 62 58 54 48 54 b 38 54 30 62 30 72 b 30 82 38 90 48 90 b 58 90 66 82 66 72 m 114 72 b 114 82 106 90 96 90 b 86 90 78 82 78 72 b 78 62 86 54 96 54 b 106 54 114 62 114 72 b 114 62 106 54 96 54 b 86 54 78 62 78 72 b 78 82 86 90 96 90 b 106 90 114 82 114 72 m 66 96 l 72 108 l 78 96 l 72 108 l 66 96",
+];
+
+/// The ASS events that draw a notice as a card in the top-left corner, without a badge.
+#[cfg(test)]
 pub(crate) fn drawing(notice: &Notice) -> String {
+    drawing_with(notice, None)
+}
+
+/// The card, with the singer's picture as a ringed badge on the icon's bottom-right edge when
+/// `picture` names one of [`PICTURE_DRAWINGS`] (picture layout B).
+pub(crate) fn drawing_with(notice: &Notice, picture: Option<u8>) -> String {
+    let card = card(notice);
+    let Some(outline) = picture.and_then(|picture| PICTURE_DRAWINGS.get(usize::from(picture)))
+    else {
+        return card;
+    };
+    let (icon_left, icon_top) = icon_origin();
+    let badge_left = icon_left
+        .saturating_add(ICON)
+        .saturating_add(BADGE_OUT)
+        .saturating_sub(BADGE);
+    let badge_top = icon_top
+        .saturating_add(ICON)
+        .saturating_add(BADGE_OUT)
+        .saturating_sub(BADGE);
+    let ring = BADGE.saturating_add(BADGE_RING.saturating_mul(2));
+    format!(
+        "{card}\n\
+         {{\\an7\\pos({},{})\\p1\\bord0\\shad0\\1c&H1E0F11&}}{}\n\
+         {{\\an7\\pos({badge_left},{badge_top})\\p1\\bord0\\shad0\\1c&H443138&}}{}\n\
+         {{\\an7\\pos({},{})\\p4\\bord1\\shad0\\1a&HFF&\\3c&H83DFFF&}}{outline}",
+        badge_left.saturating_sub(BADGE_RING),
+        badge_top.saturating_sub(BADGE_RING),
+        rounded(ring, ring, ring / 2),
+        rounded(BADGE, BADGE, BADGE / 2),
+        badge_left.saturating_add(BADGE_INSET),
+        badge_top.saturating_add(BADGE_INSET),
+    )
+}
+
+/// Where the round icon sits: centred down the card's left side.
+const fn icon_origin() -> (usize, usize) {
+    (
+        LEFT.saturating_add(PAD_X),
+        TOP.saturating_add(card_height().saturating_sub(ICON) / 2),
+    )
+}
+
+const HEADLINE_HEIGHT: usize = HEADLINE_PX + HEADLINE_PX / 6;
+
+const fn card_height() -> usize {
+    PAD_Y * 2 + HEADLINE_HEIGHT + LINE_GAP + DETAIL_PX + DETAIL_PX / 5
+}
+
+fn card(notice: &Notice) -> String {
     let (headline, detail) = notice.lines();
     let headline = fit(&clean(&headline), Weight::Bold);
     let detail = fit(&clean(&detail), Weight::Regular);
@@ -486,17 +592,11 @@ pub(crate) fn drawing(notice: &Notice) -> String {
         .saturating_sub(LEFT)
         .saturating_add(text_width)
         .saturating_add(PAD_RIGHT);
-    let headline_height = HEADLINE_PX.saturating_add(HEADLINE_PX / 6);
-    let card_height = PAD_Y
-        .saturating_mul(2)
-        .saturating_add(headline_height)
-        .saturating_add(LINE_GAP)
-        .saturating_add(DETAIL_PX.saturating_add(DETAIL_PX / 5));
-    let icon_left = LEFT.saturating_add(PAD_X);
-    let icon_top = TOP.saturating_add(card_height.saturating_sub(ICON) / 2);
+    let card_height = card_height();
+    let (icon_left, icon_top) = icon_origin();
     let headline_top = TOP.saturating_add(PAD_Y);
     let detail_top = headline_top
-        .saturating_add(headline_height)
+        .saturating_add(HEADLINE_HEIGHT)
         .saturating_add(LINE_GAP);
     let (glyph, colour) = notice.mark();
     let half = ICON / 2;

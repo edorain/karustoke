@@ -483,7 +483,11 @@ fn notices_about_one_singer_carry_their_picture_as_a_badge() {
         name: "Ean".to_owned(),
         title: "One".to_owned(),
     };
-    assert_eq!(board.badge(&other), Some(0), "the default until one is chosen");
+    assert_eq!(
+        board.badge(&other),
+        Some(0),
+        "the default until one is chosen"
+    );
     let ready = Notice::Ready {
         title: "One".to_owned(),
         place: Place::Now,
@@ -495,7 +499,10 @@ fn notices_about_one_singer_carry_their_picture_as_a_badge() {
     let plain = drawing(&joined);
     assert_eq!(drawing_with(&joined, None), plain, "no badge, same card");
     let badged = drawing_with(&joined, Some(2));
-    assert!(badged.starts_with(&plain), "the badge is drawn over the card");
+    assert!(
+        badged.starts_with(&plain),
+        "the badge is drawn over the card"
+    );
     assert_eq!(
         badged.lines().count(),
         plain.lines().count() + 3,
@@ -503,5 +510,9 @@ fn notices_about_one_singer_carry_their_picture_as_a_badge() {
     );
     assert!(badged.ends_with(PICTURE_DRAWINGS[2]), "{badged}");
     assert!(drawing_with(&joined, Some(0)).ends_with(PICTURE_DRAWINGS[0]));
-    assert_eq!(drawing_with(&joined, Some(9)), plain, "unknown pictures draw nothing");
+    assert_eq!(
+        drawing_with(&joined, Some(9)),
+        plain,
+        "unknown pictures draw nothing"
+    );
 }
