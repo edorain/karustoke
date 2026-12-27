@@ -211,6 +211,33 @@ fn make_three_second_video(root: &std::path::Path) {
     );
 }
 
+/// Fails if the loaded song reaches its end without being told to play.
+fn assert_stays_paused(player: &mut karaoke_player::MpvPlayer, period: Duration) {
+    let start = tokio::time::Instant::now();
+    while start.elapsed() < period {
+        let event = player
+            .poll_event(Duration::from_millis(100))
+            .expect("mpv IPC responds");
+        assert!(
+            !matches!(event, Some(karaoke_player::PlayerEvent::Ended(_))),
+            "a new song waits paused until it is told to play"
+        );
+    }
+}
+
+/// Plays the loaded song and returns how it ended and how long it took.
+fn play_to_end(player: &mut karaoke_player::MpvPlayer) -> (karaoke_player::PlayerEvent, Duration) {
+    use karaoke_player::{Player, PlayerEvent};
+    player.play().expect("start playback");
+    let start = tokio::time::Instant::now();
+    loop {
+        let event = next_engine_event(player);
+        if matches!(event, PlayerEvent::Ended(_) | PlayerEvent::Error { .. }) {
+            return (event, start.elapsed());
+        }
+    }
+}
+
 /// One TV window stays open from the first song to the last, black or idle in between.
 fn exercise_one_window(runtime: tokio::runtime::Handle) {
     use karaoke_core::{PitchTempoChange, PlayToken, Tempo};
@@ -234,7 +261,9 @@ fn exercise_one_window(runtime: tokio::runtime::Handle) {
     let window = player.window_process().expect("the TV window is running");
     assert_eq!(next_engine_event(&mut player), PlayerEvent::Loaded(first));
     player
-        .tune(PitchTempoChange::Tempo(Tempo::new(125).expect("valid tempo")))
+        .tune(PitchTempoChange::Tempo(
+            Tempo::new(125).expect("valid tempo"),
+        ))
         .expect("faster tempo");
     player.play().expect("start playback");
     player.stop().expect("the song ends");
@@ -262,27 +291,11 @@ fn exercise_one_window(runtime: tokio::runtime::Handle) {
         PlayerEvent::Loaded(second),
         "the next song has its own load"
     );
-    let start = std::time::Instant::now();
-    while start.elapsed() < Duration::from_millis(3500) {
-        let event = player
-            .poll_event(Duration::from_millis(100))
-            .expect("mpv IPC responds");
-        assert!(
-            !matches!(event, Some(PlayerEvent::Ended(_))),
-            "a new song waits paused until it is told to play"
-        );
-    }
-    player.play().expect("start playback");
-    let ended = std::time::Instant::now();
-    let end = loop {
-        let event = next_engine_event(&mut player);
-        if matches!(event, PlayerEvent::Ended(_) | PlayerEvent::Error { .. }) {
-            break event;
-        }
-    };
+    assert_stays_paused(&mut player, Duration::from_millis(3500));
+    let (end, length) = play_to_end(&mut player);
     assert_eq!(end, PlayerEvent::Ended(second));
     assert!(
-        ended.elapsed() >= Duration::from_millis(2800),
+        length >= Duration::from_millis(2800),
         "the next song plays at normal tempo, not the last song's 125%"
     );
     player.stop().expect("the song ends");
