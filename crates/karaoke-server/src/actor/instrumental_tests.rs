@@ -810,10 +810,7 @@ fn a_cache_check_keeps_the_claimed_song_preparing() {
     else {
         panic!("expected instrumental snapshot");
     };
-    assert_eq!(
-        songs.get("A.mp4"),
-        Some(&WireInstrumentalStatus::Preparing)
-    );
+    assert_eq!(songs.get("A.mp4"), Some(&WireInstrumentalStatus::Preparing));
     fake.assert_idle();
     session.instrumental_finished(a, Preparation::Ready);
     fake.take("B.mp4");
