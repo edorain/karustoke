@@ -890,7 +890,10 @@ pub(crate) async fn run_with_workers(
     seeks: Option<mpsc::Sender<SeekRequest>>,
     tuning: Option<mpsc::Sender<TuningRequest>>,
 ) {
-    let state = State::new_with_volume(BTreeSet::new(), BTreeMap::new(), workers.volume);
+    let mut state = State::new_with_volume(BTreeSet::new(), BTreeMap::new(), workers.volume);
+    if workers.screen.join_qr.is_none() {
+        state = state.without_join_qr();
+    }
     let mut session = Session::from_state(state);
     session.library.configure(workers.requests);
     session.player = Some(workers.player);

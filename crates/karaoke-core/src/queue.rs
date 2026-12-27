@@ -395,6 +395,15 @@ impl State {
         }
     }
 
+    /// Starts without the join QR or its first-song default, for a server whose TV cannot
+    /// draw the QR over playback.
+    #[must_use]
+    pub const fn without_join_qr(mut self) -> Self {
+        self.join_qr = false;
+        self.join_qr_default = false;
+        self
+    }
+
     /// Returns the committed revision of the session.
     #[must_use]
     pub const fn revision(&self) -> Revision {
