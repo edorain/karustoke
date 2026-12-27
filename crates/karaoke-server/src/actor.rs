@@ -260,6 +260,12 @@ impl Session {
         }
     }
 
+    /// Connects the TV's join QR switch, starting from the session's current choice.
+    fn attach_join_qr(&mut self, sender: watch::Sender<bool>) {
+        sender.send_replace(self.state.join_qr());
+        self.join_qr = Some(sender);
+    }
+
     fn authenticate(&self, token: SessionToken, reply: oneshot::Sender<bool>) {
         if reply.send(self.tokens.contains_key(&token)).is_err() {
             debug!("authentication requester disconnected");
@@ -888,7 +894,9 @@ pub(crate) async fn run_with_workers(
     let mut session = Session::from_state(state);
     session.library.configure(workers.requests);
     session.player = Some(workers.player);
-    session.join_qr = workers.screen.join_qr;
+    if let Some(sender) = workers.screen.join_qr {
+        session.attach_join_qr(sender);
+    }
     session.notices.sender = workers.screen.notices;
     session.lyrics.workers = workers.lyrics;
     session.seek.worker = seeks;
