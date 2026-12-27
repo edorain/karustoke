@@ -95,6 +95,10 @@ nav button{flex:1;min-width:0;white-space:nowrap;display:flex;align-items:center
 nav [aria-current]{background:var(--gold);color:#222039}
 .num{width:31px;flex:none;text-align:center;font-weight:800;color:var(--muted)}
 .mine{color:#c9abff}
+/* Picture layout B: a small picture before the singer's name in each queue row. */
+.with-avatar{display:flex;align-items:center;gap:6px}
+.avatar.mini{width:20px;height:20px}
+.avatar.mini svg{width:13px;height:13px}
 .queue-drag-handle{cursor:grab;color:var(--muted);padding:14px 4px;margin:-14px 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .dragging{opacity:.5}
 .drop-before{box-shadow:inset 0 3px var(--gold)}
@@ -184,7 +188,11 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .player-summary{display:flex;align-items:center;gap:8px}
 #player-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:0;border-radius:12px;user-select:none}
 #player-toggle:active{transform:none}
-.player-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--gold);color:#222039;flex:none}
+.player-icon{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--gold);color:#222039;flex:none}
+/* Picture layout B: the singer on the mic as a ringed badge on the tile's corner. The ring keeps it
+   readable on any tile, including a future video thumbnail. */
+.player-icon .badge{position:absolute;right:-7px;bottom:-7px;width:24px;height:24px;background:var(--soft);color:var(--gold);box-shadow:0 0 0 2px var(--panel)}
+.player-icon .badge svg{width:15px;height:15px}
 .player-summary .label{color:var(--coral);margin-bottom:2px}
 .player-summary strong{display:block;font-size:16px;line-height:1.25;letter-spacing:-.035em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .player-summary small{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
