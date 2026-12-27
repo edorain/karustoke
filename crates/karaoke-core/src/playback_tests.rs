@@ -8,6 +8,7 @@ use crate::{
     PlaybackObservation, Role, SongId, State, Volume, apply, apply_player_event,
 };
 
+mod join_qr;
 mod properties;
 mod subtitles;
 mod table;
