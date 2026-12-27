@@ -22,9 +22,25 @@ header,.between{justify-content:space-between}
 .mark i{width:5px;background:var(--coral);border-radius:8px;height:15px}
 .mark i:nth-child(2){height:30px}.mark i:nth-child(3){height:22px}
 .accent{color:var(--coral)}
-#profile{padding:4px 10px;background:var(--soft);display:flex;align-items:center;gap:7px;font-size:14px;border-radius:28px;max-width:55%;min-width:0}
-#profile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#profile:before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:#85d7ae}
+/* The join code switch and the singer's own button share the right of the header. */
+.header-actions{display:flex;align-items:center;gap:8px;min-width:0}
+#profile{padding:4px 11px 4px 4px;background:var(--soft);display:flex;align-items:center;gap:7px;font-size:14px;border-radius:28px;min-width:0}
+#profile-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The singer's chosen picture, so they can tell the button is theirs. */
+#profile .avatar{width:34px;height:34px;background:var(--gold);color:#222039}
+#profile .avatar svg{width:20px;height:20px}
+/* A QR icon and a small on/off switch: on shows the join code over the playing song on the TV. */
+#join-qr{flex:none;display:flex;align-items:center;gap:7px;padding:4px 9px 4px 11px;background:var(--soft);border-radius:28px}
+#join-qr svg{width:20px;height:20px}
+.switch{position:relative;flex:none;width:30px;height:18px;border-radius:9px;background:#5f566b}
+.switch:after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#e9e3f2}
+#join-qr[aria-pressed=true]{color:var(--gold)}
+#join-qr[aria-pressed=true] .switch{background:var(--gold)}
+#join-qr[aria-pressed=true] .switch:after{transform:translateX(12px);background:#222039}
+/* While the TV is idle it shows the code by itself: on, but not a switch to press. */
+#join-qr:disabled{opacity:.7}
+/* On phones the header keeps the logo and gives the wordmark's room to the singer's name. */
+@media(max-width:419px){.brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 .connection{font-size:14px;color:var(--muted);margin-top:6px}
 .connection[data-live=true]{display:none}
 .search{background:#211e2b;border:2px solid var(--rule);padding:0 14px;box-shadow:0 4px #0e0c13;border-radius:18px;margin-bottom:12px;gap:9px}
@@ -145,15 +161,13 @@ dialog input[type=search],dialog input[type=text],dialog select{width:100%}
 .picture-choice[aria-pressed=true] .avatar{background:var(--gold);color:#222039}
 .language-choice{display:grid;gap:4px;margin-top:16px;color:var(--muted);font-size:14px}
 #name-form label{font-weight:700}
-#join-qr{display:flex;align-items:center;justify-content:center;gap:8px}
-#join-qr[aria-pressed=true]{background:var(--gold);color:#222039}
 /* In Your session a disabled button keeps readable text instead of fading as a whole. Save is gold
-   when it can save and quiet when it cannot; the join code shown by itself while the TV is idle is
-   a gold outline, on but not a button to press. */
+   when it can save and quiet when it cannot. The name field and Save share one height and top edge. */
 #session-sheet button:disabled{opacity:1}
-#session-sheet .pair #save-name{background:var(--gold);color:#222039}
-#session-sheet .pair #save-name:disabled,#join-qr:disabled{background:var(--soft);color:#b3abc2}
-#join-qr[aria-pressed=true]:disabled{background:transparent;color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+#name-form .pair{align-items:stretch;margin-top:6px}
+#singer-name{min-height:52px;padding:8px 12px;border-radius:14px}
+#session-sheet .pair #save-name{flex:none;width:auto;margin:0;min-height:52px;padding-inline:24px;background:var(--gold);color:#222039}
+#session-sheet .pair #save-name:disabled{background:var(--soft);color:#b3abc2}
 #session-sheet .picture-choice:disabled{opacity:.7}
 /* DWF01: the requester's download stays in view while the card's list scrolls. */
 #notice{position:fixed;bottom:calc(100px + env(safe-area-inset-bottom));width:min(92%,480px);left:50%;transform:translateX(-50%);background:#c7f2d8;color:#202d27;z-index:22;padding:14px;border-radius:16px;box-shadow:0 6px 25px #22203922}
@@ -210,6 +224,7 @@ body:not([data-role=host]) [data-host]{display:none!important}
  #foreground-content{transition:opacity .12s ease-out}
  #foreground[data-exposed] #foreground-content{transition:opacity .12s ease-out .24s}
  #player-pages button,nav button{transition:background-color .18s,color .18s}
+ .switch,.switch:after{transition:background-color .18s,transform .18s}
 }
 @media(max-width:365px){.practice{padding:10px}.transport{flex-wrap:wrap}.increments button{font-size:12px}.knobs button{font-size:21px}}
 /* Three buttons only fit side by side on wider phones; below that the icon sits above the label. */

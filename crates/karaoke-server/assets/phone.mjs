@@ -79,8 +79,7 @@ const saveName = pick("save-name");
 const profileName = pick("profile-name");
 const profilePicture = pick("profile-picture");
 const joinQr = pick("join-qr");
-const joinQrControl = pick("join-qr-control");
-const joinQrStatus = pick("join-qr-status");
+const profileAvatar = pick("profile-avatar");
 const pictureChoices = document.querySelectorAll(".picture-choice");
 const notice = pick("notice");
 const noticeText = pick("notice-text");
@@ -352,10 +351,10 @@ function playable() {
 
 function syncControls() {
     const phase = view?.playback.type;
-    joinQrControl.hidden = view?.join_qr === undefined;
-    joinQr.disabled = !live || joinQrControl.hidden || phase === "idle";
+    joinQr.hidden = view?.join_qr === undefined;
+    joinQr.disabled = !live || joinQr.hidden || phase === "idle";
     joinQr.setAttribute("aria-pressed", String(phase === "idle" || view?.join_qr === true));
-    write(joinQrStatus, phase === "idle" ? t("The join QR is shown while the TV is idle.") : t("Let new guests scan the QR code during playback."));
+    joinQr.title = phase === "idle" ? t("The join QR is shown while the TV is idle.") : t("Show join code on TV");
     renderAudio();
     renderTuning();
     renderSubtitles();
@@ -593,8 +592,10 @@ function render(model, identity) {
         write(profileName, name);
     }
     const picture = view.singers.find(singer => singer.client_id === identity.clientId)?.picture ?? 0;
-    profilePicture.dataset.picture = String(picture);
-    profilePicture.querySelector("use").setAttribute("href", picture ? `#picture-${picture}` : "#i-person");
+    for (const avatar of [profilePicture, profileAvatar]) {
+        avatar.dataset.picture = String(picture);
+        avatar.querySelector("use").setAttribute("href", picture ? `#picture-${picture}` : "#i-person");
+    }
     for (const choice of pictureChoices) choice.setAttribute("aria-pressed", String(Number(choice.dataset.picture) === picture));
 
     // The ticket lives on Queue only.
