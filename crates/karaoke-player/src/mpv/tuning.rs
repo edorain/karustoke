@@ -14,7 +14,7 @@ impl MpvPlayer {
     /// # Errors
     /// Returns an error if the engine rejects the adjustment.
     pub fn tune(&mut self, change: PitchTempoChange) -> io::Result<()> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = super::song(&mut self.engine)?;
         match change {
             PitchTempoChange::Subtitle(choice) => self.select_subtitle(choice)?,
             PitchTempoChange::LyricOffset(_, offset) => {
@@ -76,7 +76,7 @@ impl MpvPlayer {
 
     /// Sets mpv's A-B loop to the practice loop, or turns it off.
     fn set_loop(&mut self, range: Option<PracticeLoop>) -> io::Result<()> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = super::song(&mut self.engine)?;
         let bounds = range.map_or_else(
             || [json!("no"), json!("no")],
             |range| {
