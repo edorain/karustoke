@@ -1,5 +1,13 @@
 # Status
 
+## Guest page names, join code switch and profile picture (2026-12-27)
+
+- Asked by the human on 2026-12-27: drop the random animal names and go back to Singer 1, Singer 2 in join order until a name is typed; put the join QR control beside the Profile button for every guest and make it clearly a toggle; keep the QR on the TV from the start of the session through the first song, then off until someone toggles it; line up the Singer name field and Save; show the chosen picture on the Profile button.
+- Implemented. New identities are named `Singer N` again (S02). The core state starts with the QR shown and a first-song default that the first end, skip or failure clears, telling phones with a QR change; any show or hide during the first song keeps that choice instead (QR03, D18). A server without the playback overlay starts with neither. The header holds a QR icon with an on/off switch beside a Profile button that leads with the picture; the old button in Your session is gone, and below 420 CSS pixels the wordmark gives its room to the name (QR02). Save and the field are one height.
+- VERIFIED. New core tests cover the default through Restart, its end by end, skip or failure, the quiet end into idle, a choice during the first song and a session without an overlay. A new actor test covers seeding the TV switch and the phone frames. Two existing name tests and two existing QR tests changed in reviewed `test-change:` commits. `cargo test --workspace --all-features` passed (one karaoke-jobs cache test fails now and then under `cargo test`, on main too, from a file lock in the shared process); formatting, clippy and docs passed. The new Chromium check (`tests/profile-button.mjs`) passed against the native server in Chromium 158, outside the full suite.
+- UNVERIFIED. `just check` and the full `check-browser` suite here (no just, cargo-nextest, cargo-deny, cargo-machete or mpv on this machine; CI runs them). The QR switch with a live LAN overlay in a browser, the TV overlay turning off after the first song on Omanja, and physical phones.
+- Not built: the picture in queue rows, the Now Playing bar and on the TV. Three layouts are drawn for the human to choose from.
+
 ## Faster hosted checks (2026-12-26)
 
 - Asked by the human on 2026-12-25: why the GitHub checks take so long. Measured on recent runs of the workspace check: about 9.5 to 12 minutes each, of which building just, cargo-nextest, cargo-deny and cargo-machete from source took 5m50s to 7m30s and `just check` itself about 2m45s to 3m15s (the Chromium regressions about 1m40s of that). Every push to a pull request branch also started two identical runs, one for the push and one for the pull request.
@@ -332,7 +340,7 @@ The approved lyrics and normalization slices below are already implemented. VERI
 ## Guest feedback backlog
 
 1. [x] **High priority. Dismiss the download success banner.** Let guests and hosts close their own “Downloaded” banner. Keep it closed through navigation and reconnect in the same tab, and show the next download outcome as usual. Preserve failure details and retry. See [private download feedback](SPEC.md#phase-2-private-download-feedback).
-2. [x] **Medium priority. Generate a default singer name.** When a guest first joins, pick an editable display name from a curated list of animals or popular foods. Keep the chosen or edited name when the guest reconnects with the same identity.
+2. [x] **Medium priority. Generate a default singer name.** When a guest first joins, pick an editable display name from a curated list of animals or popular foods. Keep the chosen or edited name when the guest reconnects with the same identity. Reverted by the human on 2026-12-27: new singers are Singer N again.
 3. [x] **Low priority. Offer preset profile pictures.** Add a picker in the guest Profile with a small set of bundled pictures that work offline.
 
 ## Subsequent work
