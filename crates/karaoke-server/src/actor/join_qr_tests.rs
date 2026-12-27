@@ -46,6 +46,7 @@ fn qr_visibility_is_shared_reconnectable_and_resets_after_playback() {
     );
     let play = session.state.current().unwrap().play_token;
     session.player_observed(PlaybackObservation::Loaded(play));
+    send(&mut session, host, 10, Intent::SetJoinQr { visible: false });
     send(&mut session, guest, 2, Intent::SetJoinQr { visible: true });
     assert!(*desired.borrow());
     assert!(std::iter::from_fn(|| host_frames.try_recv().ok()).any(|frame| matches!(frame, ServerMessage::Event { events, .. } if events.contains(&WireEvent::JoinQrChanged { visible: true }))));
