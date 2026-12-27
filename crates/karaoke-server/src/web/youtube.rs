@@ -12,6 +12,7 @@ use karaoke_protocol::{YouTubeQuery, YouTubeResult, encode_youtube};
 use tokio::sync::Semaphore;
 
 use super::{Listener, authorized, participant_authenticated};
+use crate::actor::Message;
 
 #[derive(Clone)]
 pub(super) struct SearchListener {
@@ -66,13 +67,26 @@ pub(super) async fn search(
             return status.into_response();
         }
     };
+    respond(&state.listener, matches)
+}
+
+/// Returns the found videos and hands their titles to the actor for queue labels.
+fn respond(listener: &Listener, matches: Vec<karaoke_jobs::VideoMatch>) -> Response {
     let results: Vec<_> = matches
-        .into_iter()
+        .iter()
         .map(|item| YouTubeResult {
-            title: item.title,
+            title: item.title.clone(),
             url: item.video.watch_url(),
         })
         .collect();
+    // A download from these results then waits in the queue under its title.
+    let titles = matches
+        .into_iter()
+        .map(|item| (item.video, item.title))
+        .collect();
+    if let Err(error) = listener.actor.try_send(Message::SearchTitles(titles)) {
+        tracing::debug!(%error, "search titles not passed to the actor");
+    }
     match encode_youtube(&results) {
         Ok(body) => (
             [

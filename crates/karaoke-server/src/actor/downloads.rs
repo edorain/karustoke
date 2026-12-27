@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use karaoke_core::{ClientId, Command, Ctx, EntryId, Event, Role, SongId, apply, discard_download};
 use karaoke_jobs::{
@@ -19,9 +19,14 @@ mod options_tests;
 #[cfg(test)]
 mod tests;
 
+/// How many recently found video titles the actor keeps for queue labels.
+pub(super) const SEARCH_TITLE_LIMIT: usize = 200;
+
 #[derive(Default)]
 pub(super) struct Downloads {
     jobs: Jobs,
+    /// Titles of recently found videos, oldest first.
+    titles: VecDeque<(VideoId, String)>,
     queue_entries: BTreeMap<JobId, BTreeSet<EntryId>>,
     worker: Option<mpsc::Sender<DownloadTask>>,
     running: Option<CancellationToken>,
@@ -102,6 +107,29 @@ impl Downloads {
         Ok(DownloadRequest { video, options })
     }
 
+    /// Remembers the titles a search found, replacing older titles of the same videos.
+    fn remember_titles(&mut self, found: Vec<(VideoId, String)>) {
+        for (video, title) in found {
+            self.titles.retain(|(known, _)| *known != video);
+            if self.titles.len() >= SEARCH_TITLE_LIMIT {
+                self.titles.pop_front();
+            }
+            self.titles.push_back((video, title));
+        }
+    }
+
+    /// The label a queued download shows until its media is installed.
+    fn provisional_title(&self, video: &VideoId) -> String {
+        self.titles
+            .iter()
+            .rev()
+            .find(|(known, _)| known == video)
+            .map_or_else(
+                || format!("YouTube video {}", video.as_str()),
+                |(_, title)| title.clone(),
+            )
+    }
+
     fn cancel(&mut self, role: Role, id: JobId) -> Result<(), WireRejection> {
         if self.jobs.cancel(role, id).map_err(rejection)?
             && let Some(running) = &self.running
@@ -126,6 +154,10 @@ impl Downloads {
 }
 
 impl Session {
+    pub(super) fn search_titles(&mut self, found: Vec<(VideoId, String)>) {
+        self.downloads.remember_titles(found);
+    }
+
     fn request_download_and_queue(
         &mut self,
         singer: ClientId,
@@ -141,7 +173,7 @@ impl Session {
             .ok_or(WireRejection::Internal)?;
         let applied = apply(
             &self.state,
-            Command::QueueDownload(format!("YouTube video {}", request.video.as_str())),
+            Command::QueueDownload(self.downloads.provisional_title(&request.video)),
             &Ctx {
                 client: singer,
                 role,

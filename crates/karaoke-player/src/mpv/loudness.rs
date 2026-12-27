@@ -11,7 +11,7 @@ impl MpvPlayer {
     /// # Errors
     /// Returns an error if the engine cannot report its audio tracks.
     pub fn primary_audio_selected(&mut self) -> io::Result<bool> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = super::song(&mut self.engine)?;
         let tracks = self
             .runtime
             .block_on(engine.exchange(json!(["get_property", "track-list"])))?;
@@ -50,7 +50,7 @@ impl MpvPlayer {
     }
 
     fn apply_loudness_graph(&mut self, graph: Option<String>) -> io::Result<()> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = super::song(&mut self.engine)?;
         self.runtime
             .block_on(engine.filters(engine.pitch, graph.as_deref()))?;
         engine.loudness = graph;

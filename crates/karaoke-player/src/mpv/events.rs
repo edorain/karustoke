@@ -27,6 +27,17 @@ impl IpcEvents {
         }
     }
 
+    /// Events for no generation: between songs nothing is observed.
+    pub(super) const fn finished() -> Self {
+        Self {
+            token: PlayToken::new(0),
+            entry_id: None,
+            ready: false,
+            terminal: true,
+            window_input: VecDeque::new(),
+        }
+    }
+
     pub(super) const fn ready(&self) -> bool {
         self.ready || self.terminal
     }

@@ -117,6 +117,8 @@ pub(crate) enum Message {
     ),
     LyricsInstalled(crate::player_worker::lyrics::Installed),
     DownloadFinished(JobId, Result<SongId, karaoke_jobs::JobStatus>),
+    /// Titles of videos a `YouTube` search just returned, for queue labels.
+    SearchTitles(Vec<(karaoke_jobs::VideoId, String)>),
     InstrumentalFinished(SongId, Preparation),
     InstrumentalsReconciled(Reconciled),
     BrowseLibrary {

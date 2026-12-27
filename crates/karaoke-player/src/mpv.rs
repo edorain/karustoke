@@ -2,7 +2,10 @@ use std::{
     collections::{BTreeSet, VecDeque},
     fs::File,
     io,
-    os::{fd::OwnedFd, unix::net::UnixStream as SocketPair},
+    os::{
+        fd::{AsRawFd as _, OwnedFd},
+        unix::net::UnixStream as SocketPair,
+    },
     path::{Path, PathBuf},
     process::Stdio,
     time::Duration,
@@ -73,15 +76,28 @@ impl Default for MpvOptions {
 
 /// Blocking player facade for a dedicated worker, backed by Tokio subprocess supervision.
 ///
-/// Each generation has its own subprocess and private IPC stream. The worker
-/// must run outside Tokio's async task threads because control methods block.
+/// One subprocess and its private IPC stream keep the TV window open across
+/// songs. Each load is a new generation inside that process, and the window
+/// stays black between songs. A failed engine is replaced by a new process on
+/// the next load. The worker must run outside Tokio's async task threads
+/// because control methods block.
 #[derive(Debug)]
 pub struct MpvPlayer {
     runtime: Handle,
     options: MpvOptions,
-    active: Option<Engine>,
-    idle: Option<Engine>,
+    engine: Option<Engine>,
     volume: Option<Volume>,
+}
+
+/// What the persistent window currently shows.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Showing {
+    /// A black window between songs.
+    Nothing,
+    /// A song generation.
+    Song,
+    /// The idle join screen.
+    Idle,
 }
 
 impl MpvPlayer {
@@ -91,37 +107,81 @@ impl MpvPlayer {
         Self {
             runtime,
             options,
-            active: None,
-            idle: None,
+            engine: None,
             volume: None,
         }
     }
 
     /// Loads a descriptor already opened by the media store.
     ///
-    /// mpv gets the descriptor on stdin and cannot reopen the original path
-    /// by name. The preceding generation is terminated first.
+    /// The player keeps the descriptor open for the whole generation, and mpv
+    /// opens it through this process's descriptor table, so it cannot reopen
+    /// the original path by name. The window of the preceding generation is
+    /// reused, and a new process starts only when none is running.
     ///
     /// # Errors
     ///
-    /// Returns an I/O error if the old generation cannot stop or the new
-    /// subprocess or its private IPC stream cannot start.
+    /// Returns an I/O error if the subprocess or its private IPC stream
+    /// cannot start, or mpv rejects the load. The engine is then discarded.
     pub fn load_file(&mut self, media: File, token: PlayToken) -> io::Result<()> {
-        self.stop()?;
-        let engine = self.runtime.block_on(Engine::start(
-            &self.options,
-            Some(media),
-            token,
-            self.volume,
-        ))?;
-        self.active = Some(engine);
-        Ok(())
+        let result = self.ensure_engine().and_then(|()| {
+            let engine = self.engine.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+            self.runtime.block_on(engine.load_song(media, token))
+        });
+        if result.is_err() {
+            self.close_engine();
+        }
+        result
     }
 
     /// Returns the generation owned by the running subprocess, if present.
     #[must_use]
     pub fn active_token(&self) -> Option<PlayToken> {
-        self.active.as_ref().map(|engine| engine.token)
+        self.engine
+            .as_ref()
+            .filter(|engine| engine.showing == Showing::Song)
+            .map(|engine| engine.token)
+    }
+
+    /// Returns the process ID of the persistent TV window, if one is running.
+    #[must_use]
+    pub fn window_process(&self) -> Option<u32> {
+        self.engine.as_ref().and_then(|engine| engine.child.id())
+    }
+
+    /// Stops the persistent window and its process.
+    ///
+    /// # Errors
+    /// Returns an error if the process does not exit after termination.
+    pub fn close(&mut self) -> io::Result<()> {
+        self.engine
+            .take()
+            .map_or(Ok(()), |engine| self.runtime.block_on(engine.stop()))
+    }
+
+    /// Starts the persistent window unless a live one is already running.
+    fn ensure_engine(&mut self) -> io::Result<()> {
+        // A window that exited or cannot be checked is replaced.
+        let alive = self
+            .engine
+            .as_mut()
+            .is_some_and(|engine| matches!(engine.child.try_wait(), Ok(None)));
+        if !alive {
+            self.close_engine();
+            let engine = self.runtime.block_on(Engine::start(
+                &self.options,
+                None,
+                PlayToken::new(0),
+                self.volume,
+            ))?;
+            self.engine = Some(engine);
+        }
+        Ok(())
+    }
+
+    /// Discards a failed engine. Its process is killed on drop if it does not exit.
+    fn close_engine(&mut self) {
+        drop(self.close());
     }
 
     /// Sets the application's QR drawing in the video OSD, or removes it.
@@ -129,7 +189,7 @@ impl MpvPlayer {
     /// # Errors
     /// Returns an error if the current engine cannot apply the overlay.
     pub fn set_join_qr(&mut self, drawing: Option<&str>) -> io::Result<()> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = song(&mut self.engine)?;
         self.runtime
             .block_on(engine.exchange(qr_command(drawing)))?;
         Ok(())
@@ -142,28 +202,25 @@ impl MpvPlayer {
     /// # Errors
     /// Returns an error if no song is loaded or mpv rejects the overlay.
     pub fn set_notice(&mut self, drawing: Option<&str>) -> io::Result<()> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = song(&mut self.engine)?;
         self.runtime
             .block_on(engine.exchange(notice_command(drawing)))?;
         Ok(())
     }
 
-    /// Presents the idle join screen using a supervised, paused background.
-    /// It has no active song generation and is stopped before loading a song.
+    /// Presents the idle join screen on a paused background in the persistent window.
+    /// It has no active song generation and is replaced when a song loads.
     /// # Errors
     /// Returns an error if the background or its overlay cannot be loaded.
     pub fn show_idle(&mut self, drawing: &str) -> io::Result<()> {
-        self.stop()?;
-        let idle = self.runtime.block_on(async {
-            let mut engine = Engine::start(&self.options, None, PlayToken::new(0), None).await?;
-            if let Err(error) = engine.present_idle(drawing).await {
-                engine.stop().await?;
-                return Err(error);
-            }
-            Ok::<_, io::Error>(engine)
-        })?;
-        self.idle = Some(idle);
-        Ok(())
+        let result = self.ensure_engine().and_then(|()| {
+            let engine = self.engine.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+            self.runtime.block_on(engine.present_idle(drawing))
+        });
+        if result.is_err() {
+            self.close_engine();
+        }
+        result
     }
 
     /// Reads at most one observation, waiting up to the supplied interval.
@@ -173,31 +230,34 @@ impl MpvPlayer {
     /// Returns an I/O error if the process exits, IPC fails, or the load
     /// deadline expires before mpv reports a ready file.
     pub fn poll_event(&mut self, interval: Duration) -> io::Result<Option<PlayerEvent>> {
-        let Some(engine) = self.active.as_mut() else {
+        let Ok(engine) = song(&mut self.engine) else {
             return Ok(None);
         };
         self.runtime.block_on(engine.poll_event(interval))
     }
 
-    /// Returns whether the idle TV window is currently supervised.
+    /// Returns whether the idle join screen is currently shown.
     #[must_use]
-    pub const fn has_idle_display(&self) -> bool {
-        self.idle.is_some()
+    pub fn has_idle_display(&self) -> bool {
+        self.engine
+            .as_ref()
+            .is_some_and(|engine| engine.showing == Showing::Idle)
     }
 
     /// Services local exit controls, including the idle window's IPC.
     /// # Errors
     /// Returns an I/O error if the current window cannot communicate with mpv.
     pub fn exit_requested(&mut self, interval: Duration) -> io::Result<bool> {
-        if let Some(engine) = self.idle.as_mut() {
-            self.runtime.block_on(async {
+        let Some(engine) = self.engine.as_mut() else {
+            return Ok(false);
+        };
+        match engine.showing {
+            Showing::Idle => self.runtime.block_on(async {
                 engine.poll_event(interval).await?;
                 engine.service_exit().await
-            })
-        } else if let Some(engine) = self.active.as_mut() {
-            self.runtime.block_on(engine.service_exit())
-        } else {
-            Ok(false)
+            }),
+            Showing::Song => self.runtime.block_on(engine.service_exit()),
+            Showing::Nothing => Ok(false),
         }
     }
 
@@ -206,18 +266,12 @@ impl MpvPlayer {
     /// # Errors
     /// Returns an error if mpv cannot attach or select the requested audio.
     pub fn select_audio(&mut self, instrumental: Option<&Path>) -> io::Result<()> {
-        let engine = self
-            .active
-            .as_mut()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::NotConnected, "no mpv process"))?;
+        let engine = song(&mut self.engine)?;
         self.runtime.block_on(engine.select_audio(instrumental))
     }
 
     fn send(&mut self, command: Value) -> io::Result<()> {
-        let engine = self
-            .active
-            .as_mut()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::NotConnected, "no mpv process"))?;
+        let engine = song(&mut self.engine)?;
         self.runtime.block_on(engine.send(command))
     }
 }
@@ -249,7 +303,7 @@ impl Player for MpvPlayer {
     }
 
     fn seek(&mut self, elapsed: Duration) -> io::Result<()> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = song(&mut self.engine)?;
         self.runtime.block_on(engine.exchange(json!([
             "seek",
             elapsed.as_secs_f64(),
@@ -259,21 +313,38 @@ impl Player for MpvPlayer {
     }
 
     fn set_volume(&mut self, volume: Volume) -> io::Result<()> {
-        if self.active.is_some() {
-            self.send(json!(["set_property", "volume", volume.get()]))?;
+        if let Some(engine) = self.engine.as_mut() {
+            self.runtime.block_on(engine.exchange(json!([
+                "set_property",
+                "volume",
+                volume.get()
+            ])))?;
         }
         self.volume = Some(volume);
         Ok(())
     }
 
+    /// Ends the current song or idle screen and leaves the window black.
+    ///
+    /// An engine that cannot do so is terminated, and the next load starts a
+    /// new process.
     fn stop(&mut self) -> io::Result<()> {
-        if let Some(idle) = self.idle.take() {
-            self.runtime.block_on(idle.stop())?;
+        let Some(engine) = self.engine.as_mut() else {
+            return Ok(());
+        };
+        if self.runtime.block_on(engine.unload()).is_err() {
+            return self.close();
         }
-        self.active
-            .take()
-            .map_or(Ok(()), |engine| self.runtime.block_on(engine.stop()))
+        Ok(())
     }
+}
+
+/// The engine, if it shows a song generation.
+fn song(engine: &mut Option<Engine>) -> io::Result<&mut Engine> {
+    engine
+        .as_mut()
+        .filter(|engine| engine.showing == Showing::Song)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotConnected, "no song is loaded"))
 }
 
 #[derive(Debug)]
@@ -291,9 +362,14 @@ struct Engine {
     loudness: Option<String>,
     queued: VecDeque<PlayerEvent>,
     window: window::Controls,
+    output: MpvOutput,
+    showing: Showing,
+    /// The descriptor of the loaded song, kept open while mpv may read it.
+    media: Option<File>,
 }
 
 impl Engine {
+    /// Starts the persistent window, and loads `media` into it when given.
     async fn start(
         options: &MpvOptions,
         media: Option<File>,
@@ -303,14 +379,13 @@ impl Engine {
         let (local, remote) = SocketPair::pair()?;
         local.set_nonblocking(true)?;
         let ipc = UnixStream::from_std(local)?;
-        let song = media.is_some();
-        let child = spawn(options, media, remote, volume)?;
+        let child = spawn(options, remote, volume)?;
         let mut engine = Self {
             child,
             ipc: BufReader::new(ipc),
             partial: Vec::new(),
-            events: IpcEvents::new(token),
-            token,
+            events: IpcEvents::finished(),
+            token: PlayToken::new(0),
             request: 0,
             started: Instant::now(),
             audio_tracks: None,
@@ -318,37 +393,116 @@ impl Engine {
             pitch: karaoke_core::Semitones::NEUTRAL,
             loudness: None,
             queued: VecDeque::new(),
-            window: if song {
-                window::Controls::Playing
-            } else {
-                window::Controls::Idle
-            },
+            window: window::Controls::Playing,
+            output: options.output,
+            showing: Showing::Nothing,
+            media: None,
         };
-        if options.output == MpvOutput::Fullscreen
-            && let Err(error) = engine.bind_exit().await
-        {
-            engine.stop().await?;
-            return Err(error);
-        }
-        let load = if song {
-            engine.begin_load(options.output).await
-        } else {
+        let ready = async {
+            if engine.output == MpvOutput::Fullscreen {
+                // Every control is bound once; the window state decides what each key does.
+                engine.window = window::Controls::Idle;
+                engine.bind_exit().await?;
+                engine.window = window::Controls::Playing;
+                engine.bind_exit().await?;
+            }
             engine
-                .send(json!([
-                    "loadfile",
-                    "av://lavfi:color=c=0x141321:s=1280x720:r=1",
-                    "replace"
-                ]))
-                .await
-        };
-        if let Err(error) = load {
+                .exchange(json!(["observe_property", 1_u8, "playback-time"]))
+                .await?;
+            engine
+                .exchange(json!(["observe_property", 2_u8, "duration"]))
+                .await?;
+            if let Some(media) = media {
+                engine.load_song(media, token).await?;
+            }
+            Ok::<_, io::Error>(())
+        }
+        .await;
+        if let Err(error) = ready {
             engine.stop().await?;
             return Err(error);
         }
         Ok(engine)
     }
 
+    /// Returns the window to the state a new process would have before a load.
+    async fn reset_window(&mut self) -> io::Result<()> {
+        for command in [
+            json!(["set_property", "pause", true]),
+            json!(["af", "set", ""]),
+            json!(["set_property", "speed", 1.0_f64]),
+            json!(["set_property", "audio-delay", 0.0_f64]),
+            json!(["set_property", "sub-delay", 0.0_f64]),
+            json!(["set_property", "ab-loop-a", "no"]),
+            json!(["set_property", "ab-loop-b", "no"]),
+            json!(["set_property", "aid", "auto"]),
+            json!(["set_property", "sid", "auto"]),
+            qr_command(None),
+            json!(["osd-overlay", 43_i32, "none", ""]),
+            notice_command(None),
+        ] {
+            self.exchange(command).await?;
+        }
+        Ok(())
+    }
+
+    /// Starts a new generation for whatever the reply to `loadfile` replaced.
+    ///
+    /// Frames read before the reply belong to the previous file and are dropped.
+    fn begin_generation(&mut self, token: PlayToken, showing: Showing) {
+        self.events = IpcEvents::new(token);
+        self.token = token;
+        self.started = Instant::now();
+        self.audio_tracks = None;
+        self.subtitle_files.clear();
+        self.pitch = karaoke_core::Semitones::NEUTRAL;
+        self.loudness = None;
+        self.queued.clear();
+        self.showing = showing;
+    }
+
+    /// Loads a song into the window, replacing what it showed.
+    async fn load_song(&mut self, media: File, token: PlayToken) -> io::Result<()> {
+        self.reset_window().await?;
+        self.window = window::Controls::Playing;
+        if self.output == MpvOutput::Fullscreen {
+            let binding = format!("nonrepeatable script-message {SKIP_MESSAGE}");
+            self.exchange(json!(["keybind", "ENTER", binding])).await?;
+        }
+        let path = format!("/proc/{}/fd/{}", std::process::id(), media.as_raw_fd());
+        self.media = Some(media);
+        self.exchange(load_command(&path, "mov")).await?;
+        self.begin_generation(token, Showing::Song);
+        Ok(())
+    }
+
+    /// Ends the current file and leaves the window black.
+    async fn unload(&mut self) -> io::Result<()> {
+        if self.showing == Showing::Nothing {
+            return Ok(());
+        }
+        self.showing = Showing::Nothing;
+        self.events = IpcEvents::finished();
+        self.queued.clear();
+        self.exchange(json!(["stop"])).await?;
+        self.reset_window().await?;
+        self.media = None;
+        self.subtitle_files.clear();
+        self.audio_tracks = None;
+        Ok(())
+    }
+
+    /// Shows the paused idle background with its join drawing and exit button.
     async fn present_idle(&mut self, drawing: &str) -> io::Result<()> {
+        self.reset_window().await?;
+        self.window = window::Controls::Idle;
+        self.exchange(load_command(
+            "av://lavfi:color=c=0x141321:s=1280x720:r=1",
+            "lavfi",
+        ))
+        .await?;
+        self.media = None;
+        self.begin_generation(PlayToken::new(0), Showing::Idle);
         loop {
             match self.poll_event(Duration::from_millis(100)).await? {
                 Some(PlayerEvent::Loaded(_)) => break,
@@ -364,18 +518,6 @@ impl Engine {
         }
         self.exchange(qr_command(Some(drawing))).await?;
         self.draw_exit_button().await
-    }
-
-    async fn begin_load(&mut self, output: MpvOutput) -> io::Result<()> {
-        if output == MpvOutput::Fullscreen {
-            let binding = format!("nonrepeatable script-message {SKIP_MESSAGE}");
-            self.send(json!(["keybind", "ENTER", binding])).await?;
-        }
-        self.send(json!(["observe_property", 1_u8, "playback-time"]))
-            .await?;
-        self.send(json!(["observe_property", 2_u8, "duration"]))
-            .await?;
-        self.send(json!(["loadfile", "fd://0", "replace"])).await
     }
 
     async fn send(&mut self, command: Value) -> io::Result<()> {
@@ -439,12 +581,7 @@ impl Engine {
     }
 }
 
-fn spawn(
-    options: &MpvOptions,
-    media: Option<File>,
-    remote: SocketPair,
-    volume: Option<Volume>,
-) -> io::Result<Child> {
+fn spawn(options: &MpvOptions, remote: SocketPair, volume: Option<Volume>) -> io::Result<Child> {
     let mut command = Command::new(&options.executable);
     command.args([
         "--no-config",
@@ -470,10 +607,17 @@ fn spawn(
         "--sub-shadow-offset=2",
         "--cover-art-auto=no",
         "--load-unsafe-playlists=no",
+        "--demuxer=lavf",
+        "--stop-screensaver=always",
     ]);
     match options.output {
         MpvOutput::Fullscreen => {
-            command.args(["--fullscreen=yes", "--input-vo-keyboard=yes"]);
+            // The window stays open and black between songs instead of closing.
+            command.args([
+                "--fullscreen=yes",
+                "--input-vo-keyboard=yes",
+                "--force-window=yes",
+            ]);
             if let Some(screen) = &options.fullscreen_screen {
                 command.arg(format!("--fs-screen-name={screen}"));
             }
@@ -485,17 +629,23 @@ fn spawn(
     if let Some(volume) = volume {
         command.arg(format!("--volume={}", volume.get()));
     }
-    if media.is_some() {
-        command.args(["--demuxer=lavf", "--demuxer-lavf-format=mov"]);
-    } else {
-        command.args(["--no-audio", "--stop-screensaver=always"]);
-    }
     command
-        .stdin(media.map_or_else(Stdio::null, Stdio::from))
+        .stdin(Stdio::null())
         .stdout(Stdio::from(OwnedFd::from(remote)))
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
+}
+
+/// Replaces the current file. The container format applies to this file only,
+/// because other commands change the global value while a song plays.
+fn load_command(url: &str, format: &str) -> Value {
+    json!({
+        "name": "loadfile",
+        "url": url,
+        "flags": "replace",
+        "options": {"demuxer-lavf-format": format},
+    })
 }
 
 fn qr_command(drawing: Option<&str>) -> Value {
