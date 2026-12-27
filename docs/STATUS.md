@@ -1,5 +1,13 @@
 # Status
 
+## Download titles and quality (2026-12-27)
+
+- Reported by the human on 2026-12-27: a download announced itself with its YouTube video ID, and download quality needed a look, with audio mattering most and video up to 1080p. Before this change every quality asked yt-dlp for `best[ext=mp4]`, one file with both audio and video. YouTube offers that only at 360p with its low-bitrate AAC track, so Best available and Up to 720p gave the same 360p copy.
+- Changed (DWL04, DWQ01): each quality takes the best audio stream as served (usually Opus) and the best video-only stream within its height, H.264 first, joined by yt-dlp and FFmpeg into one MP4 without re-encoding; Best available stops at 1080p. Separation and loudness analysis already decode the first audio stream with FFmpeg, so they start from the cleaner copy.
+- Changed (DWQ04): the search handler hands the titles it returned to the actor, which keeps the latest 200; a Download and Queue from a result waits in the queue and appears on the TV under that title. A pasted link that no search returned keeps the video label.
+- VERIFIED. The format test changed in a `test-change:` commit; three new actor tests cover the found title, the pasted-link fallback, the newest title winning and the bound. `cargo test` for the workspace passed (formatting and clippy too). FFmpeg 6.1 joined an H.264 1080p stream and an Opus stream into an MP4 that passes the downloader's probe and the separators' audio extraction.
+- UNVERIFIED. A real download through the pinned yt-dlp (this environment cannot reach YouTube), playback of an Opus track in mpv on Omanja, and the real file sizes and download times. Existing library copies keep their old quality; downloading the same video with the same settings again fails while the old copy exists, as before.
+
 ## Faster hosted checks (2026-12-26)
 
 - Asked by the human on 2026-12-25: why the GitHub checks take so long. Measured on recent runs of the workspace check: about 9.5 to 12 minutes each, of which building just, cargo-nextest, cargo-deny and cargo-machete from source took 5m50s to 7m30s and `just check` itself about 2m45s to 3m15s (the Chromium regressions about 1m40s of that). Every push to a pull request branch also started two identical runs, one for the push and one for the pull request.
