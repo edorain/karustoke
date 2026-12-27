@@ -39,3 +39,28 @@ export async function checkProfileButton(alex, maya) {
     await alex.viewport(width, height);
     console.log("PASS the profile button shows the singer's picture and the name row lines up");
 }
+
+// Picture layout B (the human's pick, 2026-12-27): a small picture by each queued singer's name and
+// a badge on the Now Playing tile for the singer on the mic. Alex sings First; Maya waits with Second.
+export async function checkQueuePictures(alex, maya) {
+    const badge = "document.querySelector('#current-avatar')";
+    const rowPicture = "document.querySelector('#queue-entries li .row-text small .avatar')";
+    const choose = async (client, picture) => {
+        await openSession(client);
+        await client.tap(`.picture-choice[data-picture="${picture}"]`);
+        await client.wait(`document.querySelector('#profile-avatar').dataset.picture === '${picture}'`);
+        await closeSheet(client, "session-sheet");
+    };
+    await alex.wait(`${rowPicture}?.dataset.picture === '0'`);
+    assert.equal(await alex.js("document.querySelector('#queue-entries li .row-text small').textContent"), "Maya",
+        "the picture adds no text to the singer's name");
+    await maya.wait(`!${badge}.hidden && ${badge}.dataset.picture === '0'`);
+    await choose(maya, "2");
+    await alex.wait(`${rowPicture}.dataset.picture === '2' &&
+        ${rowPicture}.querySelector('use').getAttribute('href') === '#picture-2'`);
+    await choose(alex, "4");
+    await maya.wait(`${badge}.dataset.picture === '4' && ${badge}.querySelector('use').getAttribute('href') === '#picture-4'`);
+    await choose(maya, "0");
+    await choose(alex, "0");
+    console.log("PASS queue rows and Now Playing show the singer's picture");
+}
