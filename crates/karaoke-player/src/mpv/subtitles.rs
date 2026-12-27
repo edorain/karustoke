@@ -53,7 +53,7 @@ impl MpvPlayer {
             return Err(io::ErrorKind::InvalidData.into());
         }
         let (previous, _) = self.subtitles()?;
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = super::song(&mut self.engine)?;
         let retained = file.try_clone()?;
         let path = format!("/proc/{}/fd/{}", std::process::id(), retained.as_raw_fd());
         engine.subtitle_files.push(retained);
@@ -87,7 +87,7 @@ impl MpvPlayer {
     /// # Errors
     /// Returns an error if the engine cannot report the track list.
     pub fn subtitles(&mut self) -> io::Result<(Vec<SubtitleTrack>, SubtitleChoice)> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = super::song(&mut self.engine)?;
         let data = self
             .runtime
             .block_on(engine.exchange(json!(["get_property", "track-list"])))?;
@@ -95,7 +95,7 @@ impl MpvPlayer {
     }
 
     pub(super) fn select_subtitle(&mut self, choice: SubtitleChoice) -> io::Result<()> {
-        let engine = self.active.as_mut().ok_or(io::ErrorKind::NotConnected)?;
+        let engine = super::song(&mut self.engine)?;
         let sid = if choice.get() == 0 {
             json!("no")
         } else {

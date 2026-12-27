@@ -84,7 +84,7 @@ impl Session {
         let Some(background) = &mut self.instrumentals.background else {
             return;
         };
-        self.instrumentals.statuses = result
+        let mut statuses: BTreeMap<_, _> = result
             .ready
             .into_iter()
             .map(|song| (song, WireInstrumentalStatus::Ready))
@@ -95,6 +95,18 @@ impl Session {
                     .map(|song| (song, WireInstrumentalStatus::Failed)),
             )
             .collect();
+        // A job claimed before this check is still being prepared.
+        if let Some(job) = self
+            .instrumentals
+            .running
+            .as_ref()
+            .filter(|job| !job.removed)
+        {
+            statuses
+                .entry(job.song.clone())
+                .or_insert(WireInstrumentalStatus::Preparing);
+        }
+        self.instrumentals.statuses = statuses;
         background.available = result.available;
         self.broadcast_instrumental_snapshot();
         self.switch_to_preferred_audio();
@@ -210,12 +222,8 @@ impl Session {
                 songs: std::sync::Arc::from(songs),
                 retry: background.retry,
             }));
-            if let Some(job) = &mut self.instrumentals.running {
-                job.removed = true;
-            }
-            self.instrumentals.statuses.clear();
-            self.broadcast_instrumental_snapshot();
-            return;
+            // The separator re-checks its cache only after the job it is running. Until then,
+            // songs still in the catalog keep their status and the running job stays published.
         }
         let previous_count = self.instrumentals.statuses.len();
         self.instrumentals
