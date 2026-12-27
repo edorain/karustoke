@@ -513,13 +513,30 @@ try {
     await Promise.all(names.slice(1).map(name => copyFile(join(library, "First.mp4"), join(library, name + ".mp4"))));
     const blocked = join(workspace, "block-load");
     const player = join(workspace, "fixture-mpv");
-    execFileSync("mkfifo", [join(workspace, "load-gate")]);
+    // One mpv window serves the whole session, so the fixture holds a load inside it: while
+    // block-load exists, the next file stays unopened until the playlist changes again.
+    await writeFile(join(workspace, "block-load.lua"), `local fixture = os.getenv("KARAOKE_BROWSER_FIXTURE")
+local held = nil
+mp.observe_property("playlist", "native", function()
+    if held then
+        local hook = held
+        held = nil
+        hook:cont()
+    end
+end)
+mp.add_hook("on_load", 50, function(hook)
+    local path = fixture .. "/block-load"
+    local file = io.open(path, "r")
+    if file then
+        file:close()
+        os.remove(path)
+        hook:defer()
+        held = hook
+    end
+end)
+`);
     await writeFile(player, `#!/bin/sh
-if [ -f "$KARAOKE_BROWSER_FIXTURE/block-load" ]; then
-    rm "$KARAOKE_BROWSER_FIXTURE/block-load"
-    exec cat "$KARAOKE_BROWSER_FIXTURE/load-gate"
-fi
-exec mpv "$@"
+exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
 `, { mode: 0o700 });
     sockets = await Promise.all([reservePort(), reservePort()]);
     const [guestBind, hostBind] = sockets.map(socket => `http://${socket.address().address}:${socket.address().port}`);
