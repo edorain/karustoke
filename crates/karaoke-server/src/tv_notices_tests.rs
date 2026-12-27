@@ -4,14 +4,14 @@ use std::{
 };
 
 use karaoke_core::{
-    Applied, ClientId, Command, Ctx, DisplayName, EntryId, PlayToken, PlaybackFailure,
+    Applied, ClientId, Command, Ctx, DisplayName, EntryId, Picture, PlayToken, PlaybackFailure,
     PlaybackObservation, Role, SongId, State, apply, apply_player_event, register_singer,
 };
 use tokio::time::Instant;
 
 use super::{
-    Board, Cause, Item, Next, Notice, Place, SHOWN_FOR, Screen, UP_NEXT_LEAD, UpNextWatch,
-    announce, drawing, ordinal,
+    Board, Cause, Item, Next, Notice, PICTURE_DRAWINGS, Place, SHOWN_FOR, Screen, UP_NEXT_LEAD,
+    UpNextWatch, announce, drawing, drawing_with, ordinal,
 };
 
 const MEI: ClientId = ClientId::new(1);
@@ -467,4 +467,41 @@ fn long_titles_give_way_before_the_place_in_line() {
         name: "Mei".to_owned(),
     };
     assert!(!drawing(&short).contains('…'), "short lines are left whole");
+}
+
+#[test]
+fn notices_about_one_singer_carry_their_picture_as_a_badge() {
+    let mut board = Board::default();
+    board.set_picture(MEI, Picture::new(2));
+    let joined = Notice::Joined {
+        singer: MEI,
+        name: "Mei".to_owned(),
+    };
+    assert_eq!(board.badge(&joined), Some(2), "the chosen picture");
+    let other = Notice::UpNext {
+        singer: EAN,
+        name: "Ean".to_owned(),
+        title: "One".to_owned(),
+    };
+    assert_eq!(board.badge(&other), Some(0), "the default until one is chosen");
+    let ready = Notice::Ready {
+        title: "One".to_owned(),
+        place: Place::Now,
+    };
+    assert_eq!(board.badge(&ready), None, "no badge without one singer");
+    board.set_picture(MEI, None);
+    assert_eq!(board.badge(&joined), Some(0), "back to the default");
+
+    let plain = drawing(&joined);
+    assert_eq!(drawing_with(&joined, None), plain, "no badge, same card");
+    let badged = drawing_with(&joined, Some(2));
+    assert!(badged.starts_with(&plain), "the badge is drawn over the card");
+    assert_eq!(
+        badged.lines().count(),
+        plain.lines().count() + 3,
+        "ring, disc and picture"
+    );
+    assert!(badged.ends_with(PICTURE_DRAWINGS[2]), "{badged}");
+    assert!(drawing_with(&joined, Some(0)).ends_with(PICTURE_DRAWINGS[0]));
+    assert_eq!(drawing_with(&joined, Some(9)), plain, "unknown pictures draw nothing");
 }
