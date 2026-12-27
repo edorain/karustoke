@@ -57,7 +57,7 @@ fn shown(messages: &[TvMessage]) -> Vec<(String, String)> {
         .iter()
         .filter_map(|message| match message {
             TvMessage::Show(item) => Some(item.notice.lines()),
-            TvMessage::Renamed(..) => None,
+            TvMessage::Renamed(..) | TvMessage::Picture(..) => None,
         })
         .collect()
 }
