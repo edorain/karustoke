@@ -12,6 +12,7 @@ import {
 } from "./harness.mjs";
 import { checkLocalization } from "./localization.mjs";
 import { checkPitchTempo } from "./pitch-tempo.mjs";
+import { checkProfileButton } from "./profile-button.mjs";
 import { checkQueueDrag } from "./queue-drag.mjs";
 import { checkSeekAndLoop } from "./seek-loop.mjs";
 import { checkToast } from "./toast.mjs";
@@ -628,6 +629,7 @@ exec mpv "$@"
     await rename(alex, "Alex");
     await rename(maya, "Maya");
     await checkPictures(alex, maya);
+    await checkProfileButton(alex, maya);
     await add(alex, "First");
     await alex.wait("!document.querySelector('#pause').disabled");
     await search(alex, "");
