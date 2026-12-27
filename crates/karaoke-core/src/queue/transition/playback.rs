@@ -23,9 +23,11 @@ pub fn apply_player_event(
     }
     let events = match observation {
         PlaybackObservation::Loaded(_) => start(&mut next),
-        PlaybackObservation::Ended(_) => vec![advance(&mut next)?],
+        PlaybackObservation::Ended(_) => advance(&mut next)?,
         PlaybackObservation::Error { token, reason } => {
-            vec![Event::PlaybackFailed { token, reason }, advance(&mut next)?]
+            let mut events = vec![Event::PlaybackFailed { token, reason }];
+            events.extend(advance(&mut next)?);
+            events
         }
         PlaybackObservation::Position { token, elapsed } => {
             update_position(&mut next, token, elapsed)
@@ -44,13 +46,20 @@ pub(super) fn load(state: &mut State, entry: QueueEntry) -> Result<Event, Reject
     Ok(Event::PlaybackLoading(current))
 }
 
-fn advance(state: &mut State) -> Result<Event, Rejection> {
+/// Moves past the current song. The first song ending also ends the join QR default.
+fn advance(state: &mut State) -> Result<Vec<Event>, Rejection> {
+    let hide_default_qr = std::mem::take(&mut state.join_qr_default) && state.join_qr;
     if let Some(event) = load_next(state)? {
-        return Ok(event);
+        if hide_default_qr {
+            state.join_qr = false;
+            // The QR change comes first, so the load stays the batch's last event.
+            return Ok(vec![Event::JoinQrChanged(false), event]);
+        }
+        return Ok(vec![event]);
     }
     state.playback = Playback::Idle;
     state.join_qr = false;
-    Ok(Event::PlaybackIdle)
+    Ok(vec![Event::PlaybackIdle])
 }
 
 fn load_next(state: &mut State) -> Result<Option<Event>, Rejection> {
@@ -91,13 +100,13 @@ pub(super) fn skip(state: &mut State) -> Result<Vec<Event>, Rejection> {
         .entry
         .clone();
     let position = state.playback.position().unwrap_or_default();
-    let event = advance(state)?;
+    let events = advance(state)?;
     state.skipped = Some(Skipped {
         entry: current,
         position,
         replacement: state.current().map(|current| current.play_token),
     });
-    Ok(vec![event])
+    Ok(events)
 }
 
 /// Reloads the skipped song and returns its replacement, if any, to the front of the queue.

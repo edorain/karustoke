@@ -79,8 +79,8 @@ const saveName = pick("save-name");
 const profileName = pick("profile-name");
 const profilePicture = pick("profile-picture");
 const joinQr = pick("join-qr");
-const joinQrControl = pick("join-qr-control");
-const joinQrStatus = pick("join-qr-status");
+const profileAvatar = pick("profile-avatar");
+const currentAvatar = pick("current-avatar");
 const pictureChoices = document.querySelectorAll(".picture-choice");
 const notice = pick("notice");
 const noticeText = pick("notice-text");
@@ -341,6 +341,27 @@ function singerName(id) {
     return view?.singers.find(singer => singer.client_id === id)?.name ?? "";
 }
 
+function singerPicture(id) {
+    return view?.singers.find(singer => singer.client_id === id)?.picture ?? 0;
+}
+
+function showPicture(avatar, picture) {
+    avatar.dataset.picture = String(picture);
+    avatar.querySelector("use").setAttribute("href", picture ? `#picture-${picture}` : "#i-person");
+}
+
+// A small picture of the singer, decoration beside their name (picture layout B).
+function miniAvatar(id) {
+    const avatar = document.createElement("span");
+    avatar.className = "avatar mini";
+    avatar.setAttribute("aria-hidden", "true");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.append(document.createElementNS("http://www.w3.org/2000/svg", "use"));
+    avatar.append(svg);
+    showPicture(avatar, singerPicture(id));
+    return avatar;
+}
+
 function isHost() {
     return member?.role === "host";
 }
@@ -352,10 +373,10 @@ function playable() {
 
 function syncControls() {
     const phase = view?.playback.type;
-    joinQrControl.hidden = view?.join_qr === undefined;
-    joinQr.disabled = !live || joinQrControl.hidden || phase === "idle";
+    joinQr.hidden = view?.join_qr === undefined;
+    joinQr.disabled = !live || joinQr.hidden || phase === "idle";
     joinQr.setAttribute("aria-pressed", String(phase === "idle" || view?.join_qr === true));
-    write(joinQrStatus, phase === "idle" ? t("The join QR is shown while the TV is idle.") : t("Let new guests scan the QR code during playback."));
+    joinQr.title = phase === "idle" ? t("The join QR is shown while the TV is idle.") : t("Show join code on TV");
     renderAudio();
     renderTuning();
     renderSubtitles();
@@ -564,6 +585,8 @@ function render(model, identity) {
     write(playerLabel, !current ? t("Room is quiet") : loading ? t("Loading") : paused ? t("Paused") : t("Now playing"));
     write(currentTitle, current?.title ?? t("Ready to sing?"));
     write(currentSinger, current ? t("{singer} on the mic", { singer: singerName(current.singer_id) }) : t("Pick a song"));
+    currentAvatar.hidden = !current;
+    if (current) showPicture(currentAvatar, singerPicture(current.singer_id));
     currentInstrumental.dataset.instrumentalSong = current?.song_id ?? "";
     renderInstrumental(currentInstrumental);
     playerIdle.hidden = Boolean(current);
@@ -592,9 +615,8 @@ function render(model, identity) {
         nameField.value = name;
         write(profileName, name);
     }
-    const picture = view.singers.find(singer => singer.client_id === identity.clientId)?.picture ?? 0;
-    profilePicture.dataset.picture = String(picture);
-    profilePicture.querySelector("use").setAttribute("href", picture ? `#picture-${picture}` : "#i-person");
+    const picture = singerPicture(identity.clientId);
+    for (const avatar of [profilePicture, profileAvatar]) showPicture(avatar, picture);
     for (const choice of pictureChoices) choice.setAttribute("aria-pressed", String(Number(choice.dataset.picture) === picture));
 
     // The ticket lives on Queue only.
@@ -837,6 +859,9 @@ function renderQueue() {
         const actions = [edit];
         const own = entry.singer_id === member.clientId;
         const item = row(entry.title, queueSubtitle(entry), actions, entry.song_id, own ? "mine" : "");
+        const subtitle = item.querySelector(".row-text small");
+        subtitle.classList.add("with-avatar");
+        subtitle.prepend(miniAvatar(entry.singer_id));
         const number = document.createElement("span");
         number.className = "num";
         number.textContent = String(index + 1);

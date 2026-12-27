@@ -65,11 +65,7 @@ pub(crate) const OUTBOUND_CAPACITY: usize = 64;
 const DEDUPE_CAPACITY: usize = 256;
 const SINGER_CAPACITY: usize = 1024;
 const CONNECTION_CAPACITY: usize = 256;
-const GUEST_NAMES: [&str; 16] = [
-    "Otter", "Panda", "Fox", "Koala", "Penguin", "Capybara", "Dolphin", "Gecko", "Hedgehog",
-    "Quokka", "Tiger", "Raccoon", "Turtle", "Owl", "Badger", "Alpaca",
-];
-type JoinRandomness = fn(u64) -> Result<(SessionToken, u8), ErrorCode>;
+type TokenSource = fn(u64) -> Result<SessionToken, ErrorCode>;
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) struct ConnectionId(u64);
@@ -197,7 +193,7 @@ struct Receipt {
 
 pub(crate) struct Session {
     state: State,
-    join_randomness: JoinRandomness,
+    issue_token: TokenSource,
     tokens: BTreeMap<SessionToken, ClientId>,
     receipts: BTreeMap<ClientId, VecDeque<Receipt>>,
     connections: BTreeMap<ConnectionId, Connection>,
@@ -232,7 +228,7 @@ impl Session {
     fn from_state(state: State) -> Self {
         Self {
             state,
-            join_randomness: os_join_randomness,
+            issue_token: issue_os_token,
             tokens: BTreeMap::new(),
             receipts: BTreeMap::new(),
             connections: BTreeMap::new(),
@@ -259,14 +255,17 @@ impl Session {
     }
 
     #[cfg(test)]
-    pub(crate) fn with_join_randomness(
-        catalog: BTreeSet<SongId>,
-        join_randomness: JoinRandomness,
-    ) -> Self {
+    pub(crate) fn with_token_source(catalog: BTreeSet<SongId>, issue_token: TokenSource) -> Self {
         Self {
-            join_randomness,
+            issue_token,
             ..Self::new(catalog)
         }
+    }
+
+    /// Connects the TV's join QR switch, starting from the session's current choice.
+    fn attach_join_qr(&mut self, sender: watch::Sender<bool>) {
+        sender.send_replace(self.state.join_qr());
+        self.join_qr = Some(sender);
     }
 
     fn authenticate(&self, token: SessionToken, reply: oneshot::Sender<bool>) {
@@ -298,7 +297,7 @@ impl Session {
                 .map(|singer| (singer, None))
                 .ok_or(ErrorCode::InvalidSession),
             (true, None) => self
-                .create_singer(role)
+                .create_singer()
                 .map(|(singer, token)| (singer, Some(token))),
         };
         let (singer, issued) = match singer {
@@ -411,7 +410,7 @@ impl Session {
         Some(())
     }
 
-    fn create_singer(&mut self, role: WireRole) -> Result<(ClientId, SessionToken), ErrorCode> {
+    fn create_singer(&mut self) -> Result<(ClientId, SessionToken), ErrorCode> {
         if self.tokens.len() >= SINGER_CAPACITY {
             return Err(ErrorCode::Unavailable);
         }
@@ -419,25 +418,20 @@ impl Session {
             .last_singer
             .checked_add(1)
             .ok_or(ErrorCode::Unavailable)?;
-        let (token, name_seed) = (self.join_randomness)(id)?;
+        let token = (self.issue_token)(id)?;
         if self.tokens.contains_key(&token) {
             return Err(ErrorCode::Unavailable);
         }
-        let name = match role {
-            WireRole::Host => format!("Singer {id}"),
-            WireRole::Guest => usize::from(name_seed)
-                .checked_rem(GUEST_NAMES.len())
-                .and_then(|index| GUEST_NAMES.get(index))
-                .copied()
-                .ok_or(ErrorCode::Unavailable)?
-                .to_owned(),
-        };
         let singer = ClientId::new(id);
-        let joined =
-            register_singer(&self.state, singer, DisplayName::new(name)).map_err(|reason| {
-                warn!(%reason, "singer registration failed");
-                ErrorCode::Unavailable
-            })?;
+        let joined = register_singer(
+            &self.state,
+            singer,
+            DisplayName::new(format!("Singer {id}")),
+        )
+        .map_err(|reason| {
+            warn!(%reason, "singer registration failed");
+            ErrorCode::Unavailable
+        })?;
         self.tokens.insert(token, singer);
         self.last_singer = id;
         self.publish(joined);
@@ -798,15 +792,13 @@ impl Session {
     }
 }
 
-fn os_join_randomness(_id: u64) -> Result<(SessionToken, u8), ErrorCode> {
-    let mut bytes = [0; 17];
+fn issue_os_token(_id: u64) -> Result<SessionToken, ErrorCode> {
+    let mut bytes = [0; 16];
     getrandom::fill(&mut bytes).map_err(|error| {
         warn!(%error, "session token generation failed");
         ErrorCode::Unavailable
     })?;
-    // Keep the public name selection independent of all 128 secret token bits.
-    let [name_seed, token @ ..] = bytes;
-    Ok((SessionToken::new(token), name_seed))
+    Ok(SessionToken::new(bytes))
 }
 
 pub(crate) async fn run(
@@ -900,11 +892,16 @@ pub(crate) async fn run_with_workers(
     seeks: Option<mpsc::Sender<SeekRequest>>,
     tuning: Option<mpsc::Sender<TuningRequest>>,
 ) {
-    let state = State::new_with_volume(BTreeSet::new(), BTreeMap::new(), workers.volume);
+    let mut state = State::new_with_volume(BTreeSet::new(), BTreeMap::new(), workers.volume);
+    if workers.screen.join_qr.is_none() {
+        state = state.without_join_qr();
+    }
     let mut session = Session::from_state(state);
     session.library.configure(workers.requests);
     session.player = Some(workers.player);
-    session.join_qr = workers.screen.join_qr;
+    if let Some(sender) = workers.screen.join_qr {
+        session.attach_join_qr(sender);
+    }
     session.notices.sender = workers.screen.notices;
     session.lyrics.workers = workers.lyrics;
     session.seek.worker = seeks;

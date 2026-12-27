@@ -57,8 +57,13 @@ fn pending_ids(state: &State) -> Vec<EntryId> {
 #[test]
 fn shared_join_qr_is_idempotent_and_resets_when_the_queue_ends() {
     let idle = initial_state();
-    assert!(!idle.join_qr());
+    assert!(idle.join_qr(), "the first song shows the QR by default");
     let loading = updated(&idle, add(), &ctx(GUEST, Role::Guest, 1));
+    let loading = updated(
+        &loading,
+        Command::SetJoinQr(false),
+        &ctx(HOST, Role::Host, 8),
+    );
     let shown = apply(
         &loading,
         Command::SetJoinQr(true),

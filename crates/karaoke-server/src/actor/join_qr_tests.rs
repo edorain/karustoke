@@ -46,6 +46,7 @@ fn qr_visibility_is_shared_reconnectable_and_resets_after_playback() {
     );
     let play = session.state.current().unwrap().play_token;
     session.player_observed(PlaybackObservation::Loaded(play));
+    send(&mut session, host, 10, Intent::SetJoinQr { visible: false });
     send(&mut session, guest, 2, Intent::SetJoinQr { visible: true });
     assert!(*desired.borrow());
     assert!(std::iter::from_fn(|| host_frames.try_recv().ok()).any(|frame| matches!(frame, ServerMessage::Event { events, .. } if events.contains(&WireEvent::JoinQrChanged { visible: true }))));
@@ -66,4 +67,38 @@ fn qr_visibility_is_shared_reconnectable_and_resets_after_playback() {
     send(&mut session, host, 4, Intent::SetJoinQr { visible: true });
     session.player_observed(PlaybackObservation::Ended(play));
     assert!(!*desired.borrow());
+}
+
+#[test]
+fn a_new_session_shows_the_qr_until_the_first_song_ends() {
+    let song = || SongId::new("song.mp4".into()).unwrap();
+    let mut session = Session::new(BTreeSet::from([song()]));
+    let (sender, desired) = watch::channel(false);
+    session.attach_join_qr(sender);
+    assert!(*desired.borrow(), "the TV starts with the QR on");
+    let (guest, mut frames) = join(&mut session, WireRole::Guest);
+    assert!(
+        std::iter::from_fn(|| frames.try_recv().ok())
+            .any(|frame| matches!(frame, ServerMessage::JoinQr { visible: true, .. })),
+        "phones see the QR as on"
+    );
+    for command_id in 1..=2 {
+        send(
+            &mut session,
+            guest,
+            command_id,
+            Intent::AddToQueue {
+                song_id: "song.mp4".into(),
+            },
+        );
+    }
+    let first = session.state.current().unwrap().play_token;
+    session.player_observed(PlaybackObservation::Loaded(first));
+    assert!(*desired.borrow(), "the first song keeps it");
+    session.player_observed(PlaybackObservation::Ended(first));
+    assert!(!*desired.borrow(), "the TV hides it after the first song");
+    assert!(
+        std::iter::from_fn(|| frames.try_recv().ok()).any(|frame| matches!(frame, ServerMessage::Event { events, .. } if events.contains(&WireEvent::JoinQrChanged { visible: false }))),
+        "phones see it turn off"
+    );
 }

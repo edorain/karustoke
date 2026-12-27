@@ -1,5 +1,13 @@
 # Status
 
+## Guest page names, join code switch and profile picture (2026-12-27)
+
+- Asked by the human on 2026-12-27: drop the random animal names and go back to Singer 1, Singer 2 in join order until a name is typed; put the join QR control beside the Profile button for every guest and make it clearly a toggle; keep the QR on the TV from the start of the session through the first song, then off until someone toggles it; line up the Singer name field and Save; show the chosen picture on the Profile button.
+- Implemented. New identities are named `Singer N` again (S02). The core state starts with the QR shown and a first-song default that the first end, skip or failure clears, telling phones with a QR change; any show or hide during the first song keeps that choice instead (QR03, D18). A server without the playback overlay starts with neither. The header holds a QR icon with an on/off switch beside a Profile button that leads with the picture; the old button in Your session is gone, and below 420 CSS pixels the wordmark gives its room to the name (QR02). Save and the field are one height.
+- VERIFIED. New core tests cover the default through Restart, its end by end, skip or failure, the quiet end into idle, a choice during the first song and a session without an overlay. A new actor test covers seeding the TV switch and the phone frames. Two existing name tests and two existing QR tests changed in reviewed `test-change:` commits. `cargo test --workspace --all-features` passed (one karaoke-jobs cache test fails now and then under `cargo test`, on main too, from a file lock in the shared process); formatting, clippy and docs passed. The new Chromium check (`tests/profile-button.mjs`) passed against the native server in Chromium 158, outside the full suite.
+- UNVERIFIED. `just check` and the full `check-browser` suite here (no just, cargo-nextest, cargo-deny, cargo-machete or mpv on this machine; CI runs them). The QR switch with a live LAN overlay in a browser, the TV overlay turning off after the first song on Omanja, and physical phones.
+- Picture layout B, picked by the human on 2026-12-27 from three drawn layouts: a small picture before each singer's name in queue rows, a ringed badge on the Now Playing tile (placed so it still works on the video thumbnail the human wants there later), and a small badge on the TV notice card's icon for notices about one singer. The TV draws the same five icons as ASS outlines; the badge was checked by rendering the card's ASS through FFmpeg's libass. New tests cover the board's picture per singer, the badge lines, the actor passing picture changes on, and a Chromium check of queue rows and the Now Playing badge (CI only: it needs playback). One existing notice test helper changed in a reviewed `test-change:` commit.
+
 ## Download titles and quality (2026-12-27)
 
 - Reported by the human on 2026-12-27: a download announced itself with its YouTube video ID, and download quality needed a look, with audio mattering most and video up to 1080p. Before this change every quality asked yt-dlp for `best[ext=mp4]`, one file with both audio and video. YouTube offers that only at 360p with its low-bitrate AAC track, so Best available and Up to 720p gave the same 360p copy.
@@ -350,7 +358,7 @@ The approved lyrics and normalization slices below are already implemented. VERI
 ## Guest feedback backlog
 
 1. [x] **High priority. Dismiss the download success banner.** Let guests and hosts close their own “Downloaded” banner. Keep it closed through navigation and reconnect in the same tab, and show the next download outcome as usual. Preserve failure details and retry. See [private download feedback](SPEC.md#phase-2-private-download-feedback).
-2. [x] **Medium priority. Generate a default singer name.** When a guest first joins, pick an editable display name from a curated list of animals or popular foods. Keep the chosen or edited name when the guest reconnects with the same identity.
+2. [x] **Medium priority. Generate a default singer name.** When a guest first joins, pick an editable display name from a curated list of animals or popular foods. Keep the chosen or edited name when the guest reconnects with the same identity. Reverted by the human on 2026-12-27: new singers are Singer N again.
 3. [x] **Low priority. Offer preset profile pictures.** Add a picker in the guest Profile with a small set of bundled pictures that work offline.
 
 ## Subsequent work

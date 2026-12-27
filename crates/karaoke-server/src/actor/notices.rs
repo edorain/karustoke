@@ -58,6 +58,12 @@ impl Session {
             if let Event::SingerRenamed { singer, name, .. } = event {
                 messages.push(TvMessage::Renamed(*singer, name.as_str().to_owned()));
             }
+            if let Event::SingerPictureChanged {
+                singer, picture, ..
+            } = event
+            {
+                messages.push(TvMessage::Picture(*singer, *picture));
+            }
         }
         for message in messages {
             if sender.try_send(message).is_err() {

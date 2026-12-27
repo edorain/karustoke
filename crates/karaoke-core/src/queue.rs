@@ -340,6 +340,9 @@ pub struct State {
     playback: Playback,
     volume: Option<Volume>,
     join_qr: bool,
+    /// True until the first song of the session ends or someone sets the join QR, while
+    /// the QR follows its default of being shown through the first song.
+    join_qr_default: bool,
     pending: Vec<PendingEntry>,
     skipped: Option<Skipped>,
 }
@@ -372,7 +375,8 @@ impl State {
             last_entry_id: None,
             playback: Playback::Idle,
             volume: None,
-            join_qr: false,
+            join_qr: true,
+            join_qr_default: true,
             pending: Vec::new(),
             skipped: None,
         }
@@ -389,6 +393,15 @@ impl State {
             volume: Some(volume),
             ..Self::new(catalog, names)
         }
+    }
+
+    /// Starts without the join QR or its first-song default, for a server whose TV cannot
+    /// draw the QR over playback.
+    #[must_use]
+    pub const fn without_join_qr(mut self) -> Self {
+        self.join_qr = false;
+        self.join_qr_default = false;
+        self
     }
 
     /// Returns the committed revision of the session.

@@ -57,7 +57,7 @@ fn shown(messages: &[TvMessage]) -> Vec<(String, String)> {
         .iter()
         .filter_map(|message| match message {
             TvMessage::Show(item) => Some(item.notice.lines()),
-            TvMessage::Renamed(..) => None,
+            TvMessage::Renamed(..) | TvMessage::Picture(..) => None,
         })
         .collect()
 }
@@ -150,5 +150,27 @@ fn without_a_tv_board_nothing_is_queued() {
     assert!(
         session.notices.sender.is_none(),
         "the notice board is optional"
+    );
+}
+
+#[test]
+fn picture_changes_reach_the_tv_board() {
+    let (mut session, mut notices) = session();
+    let (mei, _frames) = join(&mut session);
+    drain(&mut notices);
+    send(&mut session, mei, 1, Intent::SelectPicture { picture: 3 });
+    assert!(
+        drain(&mut notices).iter().any(|message| matches!(
+            message,
+            TvMessage::Picture(_, Some(picture)) if picture.get() == 3
+        )),
+        "the board learns the new picture"
+    );
+    send(&mut session, mei, 2, Intent::SelectPicture { picture: 0 });
+    assert!(
+        drain(&mut notices)
+            .iter()
+            .any(|message| matches!(message, TvMessage::Picture(_, None))),
+        "and the return to the default"
     );
 }

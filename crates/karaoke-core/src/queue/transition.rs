@@ -41,6 +41,7 @@ pub fn apply(state: &State, command: Command, ctx: &Ctx) -> Result<Applied, Reje
             if next.current().is_none() {
                 return Err(Rejection::InvalidPlaybackState);
             }
+            next.join_qr_default = false;
             if next.join_qr == visible {
                 Vec::new()
             } else {

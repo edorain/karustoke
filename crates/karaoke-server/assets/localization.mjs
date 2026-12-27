@@ -19,7 +19,6 @@ const chinese = {
     "Open TV display": "打开电视画面",
     "TV display": "电视画面",
     "Show join QR on TV": "在电视上显示加入二维码",
-    "Let new guests scan the QR code during playback.": "允许新来宾在播放时扫描二维码。",
     "The join QR is shown while the TV is idle.": "电视空闲时会显示加入二维码。",
     "Your profile": "个人资料",
     "Profile picture": "头像",

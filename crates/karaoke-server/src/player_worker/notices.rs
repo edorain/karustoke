@@ -5,7 +5,7 @@ use karaoke_player::MpvPlayer;
 use tokio::{sync::mpsc, time::Instant};
 
 use super::{Mode, Selection};
-use crate::tv_notices::{Board, Screen, TvMessage, drawing};
+use crate::tv_notices::{Board, Screen, TvMessage, drawing_with};
 
 pub(crate) struct TvNotices {
     messages: mpsc::Receiver<TvMessage>,
@@ -28,6 +28,7 @@ impl TvNotices {
             match message {
                 TvMessage::Show(item) => self.board.push(item, now),
                 TvMessage::Renamed(singer, name) => self.board.rename(singer, &name),
+                TvMessage::Picture(singer, picture) => self.board.set_picture(singer, picture),
             }
         }
         let screen = track
@@ -39,7 +40,8 @@ impl TvNotices {
         let wanted = self
             .board
             .current(screen, now)
-            .map(|item| drawing(&item.notice));
+            .map(|item| item.notice.clone())
+            .map(|notice| drawing_with(&notice, self.board.badge(&notice)));
         let Screen::Song(token) = screen else {
             self.drawn = None;
             return;
