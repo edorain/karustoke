@@ -62,6 +62,7 @@ pub(super) fn dispatch(session: &mut Session, message: Message) {
             Ok(song) => session.download_installed(id, song),
             Err(status) => session.download_finished(id, status),
         },
+        Message::SearchTitles(titles) => session.search_titles(titles),
         Message::InstrumentalFinished(song, ready) => {
             session.instrumental_finished(song, ready);
         }

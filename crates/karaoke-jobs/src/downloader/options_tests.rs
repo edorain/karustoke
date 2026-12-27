@@ -11,9 +11,18 @@ fn selected_download_options_map_to_fixed_formats_and_creator_caption_arguments(
         binary: "yt-dlp".to_owned(),
     };
     for (quality, format) in [
-        (DownloadQuality::Best, "best[ext=mp4]"),
-        (DownloadQuality::UpTo360p, "best[ext=mp4][height<=360]"),
-        (DownloadQuality::UpTo720p, "best[ext=mp4][height<=720]"),
+        (
+            DownloadQuality::Best,
+            "bv[height<=1080][vcodec^=avc1]+ba/bv[height<=1080]+ba/b[height<=1080]",
+        ),
+        (
+            DownloadQuality::UpTo360p,
+            "bv[height<=360][vcodec^=avc1]+ba/bv[height<=360]+ba/b[height<=360]",
+        ),
+        (
+            DownloadQuality::UpTo720p,
+            "bv[height<=720][vcodec^=avc1]+ba/bv[height<=720]+ba/b[height<=720]",
+        ),
     ] {
         for captions in [false, true] {
             let command = adapter.command(
@@ -24,6 +33,17 @@ fn selected_download_options_map_to_fixed_formats_and_creator_caption_arguments(
             );
             let args: Vec<_> = command.as_std().get_args().collect();
             assert!(args.windows(2).any(|pair| pair == ["--format", format]));
+            assert!(
+                args.windows(2)
+                    .any(|pair| pair == ["--merge-output-format", "mp4"]),
+                "separate streams are joined into one MP4"
+            );
+            assert!(
+                !args.iter().any(|arg| *arg == "--recode-video"
+                    || *arg == "--audio-format"
+                    || *arg == "--extract-audio"),
+                "audio and video are copied, never re-encoded"
+            );
             assert_eq!(args.iter().any(|arg| *arg == "--embed-subs"), captions);
             assert_eq!(
                 args.windows(2)

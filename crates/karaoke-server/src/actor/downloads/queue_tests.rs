@@ -202,3 +202,49 @@ fn cancelling_a_waiting_job_and_clearing_the_queue_do_not_restore_removed_entrie
     assert_eq!(session.state.pending(), []);
     assert!(session.state.current().is_none());
 }
+
+fn video(id: &str) -> karaoke_jobs::VideoId {
+    karaoke_jobs::VideoId::from_url(&format!("https://youtu.be/{id}")).expect("fixture video")
+}
+
+fn queued_title(session: &mut Session) -> String {
+    let (work, mut worker) = mpsc::channel(1);
+    session.downloads.configure(work);
+    let (guest, _frames) = connect(session, WireRole::Guest);
+    command(session, guest, 1, queue_intent());
+    assert!(worker.try_recv().is_ok(), "job dispatched");
+    session.state.pending().first().unwrap().title.clone()
+}
+
+#[test]
+fn a_download_from_search_results_waits_under_the_found_title() {
+    let mut session = Session::new(BTreeSet::new());
+    session.search_titles(vec![
+        (video("zzzzzzzzzz0"), "Another song".to_owned()),
+        (video("abcdefghij0"), "Chanson [Live]".to_owned()),
+    ]);
+    assert_eq!(queued_title(&mut session), "Chanson [Live]");
+}
+
+#[test]
+fn a_pasted_link_without_a_search_result_keeps_the_video_label() {
+    let mut session = Session::new(BTreeSet::new());
+    session.search_titles(vec![(video("zzzzzzzzzz0"), "Another song".to_owned())]);
+    assert_eq!(queued_title(&mut session), "YouTube video abcdefghij0");
+}
+
+#[test]
+fn remembered_search_titles_are_bounded_and_the_newest_title_wins() {
+    let mut session = Session::new(BTreeSet::new());
+    session.search_titles(vec![(video("abcdefghij0"), "Old title".to_owned())]);
+    session.search_titles(vec![(video("abcdefghij0"), "New title".to_owned())]);
+    assert_eq!(queued_title(&mut session), "New title");
+
+    let mut session = Session::new(BTreeSet::new());
+    session.search_titles(vec![(video("abcdefghij0"), "Evicted".to_owned())]);
+    for round in 0..super::super::SEARCH_TITLE_LIMIT {
+        let id = format!("{round:0>11}");
+        session.search_titles(vec![(video(&id), format!("Filler {round}"))]);
+    }
+    assert_eq!(queued_title(&mut session), "YouTube video abcdefghij0");
+}
