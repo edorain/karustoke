@@ -715,3 +715,106 @@ fn full_cache_keeps_ready_songs_and_waits_for_reconciliation_after_host_rescan()
     reconcile(&mut session, &mut updates, &[]);
     fake.take("B.mp4");
 }
+
+/// A finished download changes the catalog while a queued song is being prepared.
+#[test]
+fn a_finished_download_keeps_the_song_being_prepared_and_ready_songs() {
+    use WireInstrumentalStatus::{Preparing, Ready};
+    use karaoke_library::{Catalog, Song};
+
+    let (work, receiver) = mpsc::channel(1);
+    let mut fake = FakeSeparator(receiver);
+    let mut session = Session::new(BTreeSet::new());
+    session.configure_separator(work);
+    let (catalog, mut updates) = watch::channel(None);
+    session.enable_background_preparation(catalog);
+    session.library_scanned(Ok(crate::library_worker::Scanned {
+        catalog: Catalog::new(
+            ["A.mp4", "B.mp4", "C.mp4"]
+                .into_iter()
+                .map(|name| Song {
+                    id: SongId::new(name.to_owned()).expect("fixture"),
+                    title: name.to_owned(),
+                })
+                .collect(),
+        ),
+        warnings: Vec::new(),
+    }));
+    let c = SongId::new("C.mp4".to_owned()).expect("fixture");
+    reconcile(&mut session, &mut updates, std::slice::from_ref(&c));
+    let a = fake.take("A.mp4");
+    let (guest, _, _frames) = connect(&mut session, WireRole::Guest, None);
+    add(&mut session, guest, 1, "C.mp4");
+    add(&mut session, guest, 2, "A.mp4");
+    add(&mut session, guest, 3, "B.mp4");
+
+    assert!(session.publish_download_song(SongId::new("D.mp4".to_owned()).expect("fixture")));
+    let shared = |session: &mut Session| {
+        let (_, _, mut frames) = connect(session, WireRole::Guest, None);
+        let ServerMessage::Instrumentals { songs, .. } = frames.try_recv().expect("shared status")
+        else {
+            panic!("expected instrumental snapshot");
+        };
+        songs
+    };
+    let songs = shared(&mut session);
+    assert_eq!(
+        songs.get("A.mp4"),
+        Some(&Preparing),
+        "the song being prepared stays preparing"
+    );
+    assert_eq!(songs.get("C.mp4"), Some(&Ready), "a ready song stays ready");
+    assert!(!songs.contains_key("B.mp4"));
+
+    session.instrumental_finished(a.clone(), Preparation::Ready);
+    assert_eq!(
+        shared(&mut session).get("A.mp4"),
+        Some(&Ready),
+        "the finished preparation is published at once"
+    );
+    fake.assert_idle();
+    reconcile(&mut session, &mut updates, &[a, c]);
+    assert_eq!(shared(&mut session).get("A.mp4"), Some(&Ready));
+    fake.take("B.mp4");
+}
+
+/// The cache check can answer while a claimed job has not started yet.
+#[test]
+fn a_cache_check_keeps_the_claimed_song_preparing() {
+    use karaoke_library::{Catalog, Song};
+
+    let (work, receiver) = mpsc::channel(1);
+    let mut fake = FakeSeparator(receiver);
+    let mut session = Session::new(BTreeSet::new());
+    session.configure_separator(work);
+    let (catalog, mut updates) = watch::channel(None);
+    session.enable_background_preparation(catalog);
+    session.library_scanned(Ok(crate::library_worker::Scanned {
+        catalog: Catalog::new(
+            ["A.mp4", "B.mp4"]
+                .into_iter()
+                .map(|name| Song {
+                    id: SongId::new(name.to_owned()).expect("fixture"),
+                    title: name.to_owned(),
+                })
+                .collect(),
+        ),
+        warnings: Vec::new(),
+    }));
+    reconcile(&mut session, &mut updates, &[]);
+    let a = fake.take("A.mp4");
+    assert!(session.publish_download_song(SongId::new("C.mp4".to_owned()).expect("fixture")));
+    reconcile(&mut session, &mut updates, &[]);
+    let (_, _, mut frames) = connect(&mut session, WireRole::Guest, None);
+    let ServerMessage::Instrumentals { songs, .. } = frames.try_recv().expect("shared status")
+    else {
+        panic!("expected instrumental snapshot");
+    };
+    assert_eq!(
+        songs.get("A.mp4"),
+        Some(&WireInstrumentalStatus::Preparing)
+    );
+    fake.assert_idle();
+    session.instrumental_finished(a, Preparation::Ready);
+    fake.take("B.mp4");
+}
