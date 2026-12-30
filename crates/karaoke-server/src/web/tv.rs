@@ -88,14 +88,30 @@ impl Display {
         self.join.as_ref().and_then(|join| overlay(&join.code))
     }
 
+    /// The idle screen's words and QR code, drawn over the moving edge glow: the app's mark and
+    /// name top-left, the invitation on the left, and a large QR on a white card on the right.
     pub(super) fn idle_overlay(&self) -> Option<String> {
         let join = self.join.as_ref()?;
-        let size = qr_size(&join.code, 400);
-        let left = 1280_usize.saturating_sub(size) / 2;
-        let top = 720_usize.saturating_sub(size) / 2;
-        let qr = draw_qr(&join.code, size, left, top)?;
+        let size = qr_size(&join.code, 300);
+        let card = size.saturating_add(IDLE_QR_PAD.saturating_mul(2));
+        let card_left = IDLE_QR_CENTRE.saturating_sub(card / 2);
+        let qr = draw_qr(
+            &join.code,
+            size,
+            card_left.saturating_add(IDLE_QR_PAD),
+            IDLE_QR_TOP.saturating_add(IDLE_QR_PAD),
+        )?;
+        let caption_top = IDLE_QR_TOP.saturating_add(card).saturating_add(16);
         Some(format!(
-            "{{\\an5\\pos(640,100)\\fs52\\bord0\\shad0}}Add a song to get started\n{qr}\n{{\\an5\\pos(640,610)\\fs36\\bord0\\shad0}}Scan the QR code to join"
+            "{mark}\n\
+             {{\\an4\\pos(130,110)\\b1\\fs30\\bord0\\shad0\\1c&HFFFFFF&}}Karustoke\n\
+             {{\\an7\\pos(90,250)\\b1\\fs68\\bord0\\shad0\\1c&HFFFFFF&}}Add a song\\Nto get started\n\
+             {{\\an7\\pos(90,412)\\fs30\\bord0\\shad0\\1c&HEED0D9&}}Scan with your phone camera to join\n\
+             {{\\an7\\pos({card_left},{IDLE_QR_TOP})\\p1\\bord0\\shad0\\1c&HFFFFFF&}}{}\n\
+             {qr}\n\
+             {{\\an8\\pos({IDLE_QR_CENTRE},{caption_top})\\fs26\\bord0\\shad0\\1c&HEED0D9&}}Scan to join",
+            crate::tv_notices::rounded(card, card, 22),
+            mark = MARK,
         ))
     }
 
@@ -129,6 +145,17 @@ impl Display {
         )
     }
 }
+
+/// The centre line of the idle QR card, its top edge and the white margin around the symbol.
+const IDLE_QR_CENTRE: usize = 998;
+const IDLE_QR_TOP: usize = 170;
+const IDLE_QR_PAD: usize = 20;
+
+/// The app's mark: three coral bars, tilted like the phone header's logo.
+const MARK: &str = "{\\an7\\pos(92,100)\\org(103,110)\\frz12\\p1\\bord0\\shad0\\1c&H6880FF&}\
+                    m 0 9 b 0 6 6 6 6 9 l 6 18 b 6 21 0 21 0 18 \
+                    m 9 0 b 9 -3 15 -3 15 0 l 15 27 b 15 30 9 30 9 27 \
+                    m 18 5 b 18 2 24 2 24 5 l 24 22 b 24 25 18 25 18 22";
 
 fn overlay(code: &QrCode) -> Option<String> {
     let size = qr_size(code, 180);
