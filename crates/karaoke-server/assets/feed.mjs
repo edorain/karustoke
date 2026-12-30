@@ -106,7 +106,7 @@ const SCRIPT_CHIPS = [
     { kind: "ready", label: "Ready to sing" },
 ];
 
-export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, queued = () => false }) {
+export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, songState = () => null }) {
     let songs = [];
     let tonight = [];
     let downloading = [];
@@ -114,6 +114,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
     let lastAdded = null;
     let live = false;
     let pageRow = null;
+    let feedScroll = 0;
     const covers = new Map();
     const chips = root.querySelector("#feed-chips");
     const rows = root.querySelector("#feed-rows");
@@ -167,16 +168,19 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         return url;
     }
 
-    // The cover is the Add button; its corner badge reads + or, while the song waits in the queue, ✓.
+    // The cover is the Add button; its corner badge reads +, ✓ while the song waits in the queue,
+    // or ▶ while it plays.
     function coverButton(song, big) {
         const control = element("button", "feed-cover");
         control.type = "button";
         control.disabled = !live;
         control.dataset.addSong = song.song_id;
         control.setAttribute("aria-label", t("Add {title}", { title: songTitle(song) }));
-        const badge = element("span", "feed-badge", queued(song.song_id) ? "✓" : "+");
+        const state = songState(song.song_id);
+        const badge = element("span", "feed-badge", { playing: "▶", queued: "✓" }[state] ?? "+");
         badge.setAttribute("aria-hidden", "true");
-        control.toggleAttribute("data-queued", queued(song.song_id));
+        control.toggleAttribute("data-queued", state === "queued");
+        control.toggleAttribute("data-playing", state === "playing");
         control.append(art(song, big), badge);
         control.addEventListener("click", () => add(song));
         return control;
@@ -312,7 +316,13 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         root.closest("section").classList.add("feed-page-open");
         // A See all page comes in from the right, and Back returns the feed from the left.
         if (opening && push) slideIn(page, 24);
-        if (push) page.querySelector("button").focus();
+        if (push) {
+            // It opens at its own top, with the back row first; Back returns the feed where it was.
+            const list = root.closest("#foreground-content");
+            if (opening) feedScroll = list?.scrollTop ?? 0;
+            list?.scrollTo({ top: 0 });
+            page.querySelector("button").focus({ preventScroll: true });
+        }
     }
 
     function closePage() {
@@ -320,6 +330,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         pageRow = null;
         page.hidden = true;
         root.closest("section").classList.remove("feed-page-open");
+        root.closest("#foreground-content")?.scrollTo({ top: feedScroll });
         slideIn(root.closest("section"), -24);
     }
 

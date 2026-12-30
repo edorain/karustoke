@@ -369,6 +369,7 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .feed-card small{min-height:1.3em}
 .round-add{min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;font-weight:700;line-height:1}
 .add.round-add[data-queued]{background:var(--gold);color:#222039}
+.add.round-add[data-playing],.feed-cover[data-playing] .feed-badge{background:var(--coral);color:#222039;font-size:15px}
 .add.round-add.added::after{content:"✓"}
 .feed-art{position:relative;display:flex;align-items:flex-end;aspect-ratio:16/10;border-radius:14px;overflow:hidden;padding:8px;font-weight:850;font-size:22px;letter-spacing:-.04em;color:#fff9}
 .feed-art.big{aspect-ratio:1}
@@ -387,6 +388,9 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .feed-grid .feed-card,.feed-grid .feed-artist{width:auto}
 .feed-grid.artists{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 .feed-page-open>:not(#feed-page){display:none}
+/* A See all page is a page of its own: the app header steps aside and its back row stays in reach. */
+#foreground-content:has(.feed-page-open)>:is(header,#connection){display:none}
+.feed-page-head{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:6px}
 #songs li[data-feed-hidden]{display:none}
 /* UI08: the motion pass (docs/design/phone-motion.html). Only position, scale and opacity move; with
    reduced motion nothing slides or loops, and the states still show. */

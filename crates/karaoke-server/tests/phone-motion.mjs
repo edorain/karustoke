@@ -46,8 +46,9 @@ async function checkAddAndLeave(adder, watcher) {
         "the flash goes after a moment");
     await adder.wait(`(() => {
         const button = document.querySelector('#songs button[aria-label="Add First"]');
-        return button.textContent === (button.hasAttribute('data-queued') ? '✓' : '+');
-    })()`, "the button then reads ✓ while the song waits in the queue, + otherwise");
+        const mark = button.hasAttribute('data-playing') ? '▶' : button.hasAttribute('data-queued') ? '✓' : '+';
+        return button.textContent === mark;
+    })()`, "the button then reads ▶ while the song plays, ✓ while it waits in the queue, + otherwise");
     await search(adder, "");
     await watcher.wait(`(() => {
         const shown = Array.from(document.querySelectorAll('#queue-entries .row-text strong'), title => title.textContent);

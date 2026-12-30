@@ -6,7 +6,8 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::Song;
 
-/// A searchable catalog ordered by transliterated title and exact relative path.
+/// A searchable catalog ordered by the transliterated song name, then the
+/// whole title and exact relative path.
 #[derive(Debug, Default)]
 pub struct Catalog {
     entries: Vec<IndexedSong>,
@@ -35,7 +36,7 @@ impl Catalog {
             .into_iter()
             .map(|song| IndexedSong {
                 search_key: search_key(&song.title),
-                sort_key: sort_key(&song.title),
+                sort_key: title_order(&song.title),
                 song,
             })
             .collect();
@@ -81,6 +82,13 @@ fn search_key(text: &str) -> String {
     // Start with canonical decomposition so case folding handles combining
     // characters consistently, then compose both operands into NFC.
     text.nfd().default_case_fold().nfc().collect()
+}
+
+/// Orders by the song's own name, as the Songs page shows it, so "Damien Rice
+/// - Delicate" files under D for Delicate. The whole title breaks ties.
+fn title_order(title: &str) -> String {
+    let name = crate::title::title_parts(title).title;
+    format!("{}\u{0}{}", sort_key(&name), sort_key(title))
 }
 
 fn sort_key(text: &str) -> String {
