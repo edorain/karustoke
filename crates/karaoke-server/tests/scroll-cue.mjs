@@ -35,11 +35,23 @@ export async function checkScrollCue(host) {
     await host.js(`${page(2)}.scrollTop = 0`);
     await host.wait(cue(true, false), "back at the top the cue returns");
 
-    // The cue follows the page on screen, so a page that fits shows none.
+    // The cue follows the page on screen and only counts real content, not the room left at the
+    // bottom for More below itself (the human's report, 2026-12-30: Playback showed More below
+    // with nothing under it). The panel is set just taller, then shorter, than Playback's content.
     await host.viewport(390, 844);
     await showControls(host, 0);
-    await host.wait(`${page(0)}.scrollHeight <= ${page(0)}.clientHeight + 2 ? ${cue(false, false)} : ${cue(true, false)}`,
-        "the Playback page's cue matches its own length");
+    const contentEnd = `(() => {
+        const page = ${page(0)};
+        const parts = [...page.children].filter(part => part.getClientRects().length);
+        return Math.max(...parts.map(part => part.getBoundingClientRect().bottom)) - page.getBoundingClientRect().top + page.scrollTop;
+    })()`;
+    const end = await host.js(contentEnd);
+    await host.js(`${panel}.style.height = '${Math.ceil(end + 24)}px'`);
+    await host.wait(`${page(0)}.scrollHeight > ${page(0)}.clientHeight + 2 && ${cue(false, false)}`,
+        "a page whose content fits shows no cue, though its bottom room would scroll");
+    await host.js(`${panel}.style.height = '${Math.floor(end - 40)}px'`);
+    await host.wait(cue(true, false), "the same page shows the cue once content is cut off");
     await host.viewport(width, height);
+    await host.js("dispatchEvent(new Event('resize'))");
     console.log("PASS control pages show when they scroll: panel, fade, More below and top shadow");
 }

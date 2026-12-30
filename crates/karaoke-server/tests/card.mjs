@@ -193,6 +193,15 @@ export async function checkNativeScrolling(client) {
     await client.tap("#foreground-handle");
     await client.wait(closed);
 
+    // A sideways row of the Songs feed is a scroller of its own; a pull that starts on it still
+    // reaches the card instead of being taken by the browser and cancelled.
+    await client.wait("getComputedStyle(document.querySelector('.feed-track')).touchAction === 'pan-x pan-down'",
+        "feed rows copy the list's pull rule");
+    await client.swipe(await client.point(".feed-track .feed-card"), 0, 320);
+    await client.wait(open, "a pull from the top that starts on a feed row reveals Now Playing");
+    await client.tap("#foreground-handle");
+    await client.wait(closed);
+
     await client.js("{ const list = document.querySelector('#foreground-content'); list.scrollTop = list.scrollHeight; }");
     assert(await client.js(`document.querySelector('#songs .row:last-child').getBoundingClientRect().bottom <=
         document.querySelector('nav').getBoundingClientRect().top`), "the last result clears the navigation bar");

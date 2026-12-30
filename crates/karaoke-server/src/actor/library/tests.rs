@@ -133,10 +133,10 @@ fn an_idle_room_gives_each_older_download_to_the_details_worker_once() {
     let ask = |session: &mut Session| {
         let (reply, mut answer) = tokio::sync::oneshot::channel();
         session.details_message(crate::actor::DetailsMessage::Next(reply));
-        answer
-            .try_recv()
-            .unwrap()
-            .map(|video| video.as_str().to_owned())
+        match answer.try_recv().unwrap() {
+            crate::actor::DetailsTurn::Fetch(video) => Some(video.as_str().to_owned()),
+            crate::actor::DetailsTurn::Wait | crate::actor::DetailsTurn::BackOff => None,
+        }
     };
     assert_eq!(
         ask(&mut session).as_deref(),

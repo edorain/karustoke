@@ -184,7 +184,14 @@ impl Session {
 
     /// Gives the details worker one older download to fill in, but only
     /// while downloads and vocal separation have nothing to do.
-    fn next_details(&mut self, reply: tokio::sync::oneshot::Sender<Option<karaoke_jobs::VideoId>>) {
+    fn next_details(&mut self, reply: tokio::sync::oneshot::Sender<super::DetailsTurn>) {
+        if self.downloads.take_blocked() {
+            tracing::debug!("a download was blocked; details worker backs off");
+            if reply.send(super::DetailsTurn::BackOff).is_err() {
+                tracing::debug!("details worker stopped");
+            }
+            return;
+        }
         let video = if self.downloads.idle() && self.instrumentals.idle() {
             let library = &self.library;
             crate::details_worker::candidate(
@@ -199,7 +206,8 @@ impl Session {
             self.library.details_tried.insert(video.as_str().to_owned());
             tracing::debug!(video = video.as_str(), "details fetch started");
         }
-        if reply.send(video).is_err() {
+        let turn = video.map_or(super::DetailsTurn::Wait, super::DetailsTurn::Fetch);
+        if reply.send(turn).is_err() {
             tracing::debug!("details worker stopped");
         }
     }

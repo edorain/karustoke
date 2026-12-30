@@ -197,14 +197,28 @@ fn idle_display_shares_the_song_window_without_a_song_generation() {
 }
 
 #[test]
-fn exit_controls_require_confirmation_only_during_playback() {
+fn exit_controls_always_confirm_and_return_to_where_they_were() {
     use super::window::{Action, Controls, Input};
     let mut idle = Controls::Idle;
-    assert_eq!(idle.apply(Input::Escape), Action::Exit);
+    assert_eq!(idle.apply(Input::Confirm), Action::None);
+    assert_eq!(idle.apply(Input::Escape), Action::ShowPrompt);
+    assert_eq!(idle.apply(Input::Escape), Action::HidePrompt);
+    assert!(
+        matches!(idle, Controls::Idle),
+        "cancel returns to the idle screen"
+    );
+    assert_eq!(idle.apply(Input::Escape), Action::ShowPrompt);
+    assert_eq!(idle.apply(Input::Cancel), Action::HidePrompt);
+    assert_eq!(idle.apply(Input::Escape), Action::ShowPrompt);
+    assert_eq!(idle.apply(Input::Confirm), Action::Exit);
     let mut playing = Controls::Playing;
     assert_eq!(playing.apply(Input::Confirm), Action::None);
     assert_eq!(playing.apply(Input::Escape), Action::ShowPrompt);
     assert_eq!(playing.apply(Input::Escape), Action::HidePrompt);
+    assert!(
+        matches!(playing, Controls::Playing),
+        "cancel returns to the song"
+    );
     assert_eq!(playing.apply(Input::Confirm), Action::None);
     assert_eq!(playing.apply(Input::Escape), Action::ShowPrompt);
     assert_eq!(playing.apply(Input::Cancel), Action::HidePrompt);
@@ -213,13 +227,61 @@ fn exit_controls_require_confirmation_only_during_playback() {
 }
 
 #[test]
-fn idle_exit_button_only_accepts_clicks_inside_its_bounds() {
+fn clicks_open_the_prompt_from_the_idle_hint_and_press_its_keys() {
     use super::window::{Action, Controls, Input};
     let mut idle = Controls::Idle;
     assert_eq!(idle.apply(Input::Click(100.0, 100.0)), Action::None);
-    assert_eq!(idle.apply(Input::Click(640.0, 660.0)), Action::Exit);
+    assert_eq!(idle.apply(Input::Click(1150.0, 110.0)), Action::ShowPrompt);
+    assert_eq!(idle.apply(Input::Click(100.0, 100.0)), Action::None);
+    assert_eq!(idle.apply(Input::Click(775.0, 440.0)), Action::HidePrompt);
+    assert_eq!(idle.apply(Input::Click(1150.0, 110.0)), Action::ShowPrompt);
+    assert_eq!(idle.apply(Input::Click(505.0, 440.0)), Action::Exit);
     let mut playing = Controls::Playing;
-    assert_eq!(playing.apply(Input::Click(640.0, 660.0)), Action::None);
+    assert_eq!(
+        playing.apply(Input::Click(1150.0, 110.0)),
+        Action::None,
+        "no hint is drawn over a song"
+    );
+    assert_eq!(playing.apply(Input::Escape), Action::ShowPrompt);
+    assert_eq!(playing.apply(Input::Click(505.0, 440.0)), Action::Exit);
+}
+
+#[test]
+fn exit_card_shows_both_keys_and_the_goodbye_thanks_the_room() {
+    let card = super::window::prompt();
+    assert!(card.contains("End tonight's session?"));
+    assert!(card.contains("End session"));
+    assert!(card.contains("Keep going"));
+    assert!(super::window::goodbye(true).contains("Thanks for singing"));
+    assert!(super::window::goodbye(false).contains("Thanks for singing"));
+}
+
+#[test]
+fn idle_background_is_a_moving_edge_glow_on_the_app_colour() {
+    let command = super::idle_background_command();
+    let url = command["url"].as_str().unwrap();
+    assert!(url.starts_with("av://lavfi:"));
+    assert!(url.contains("0x100e16"), "night colour in the middle");
+    assert!(url.contains("maskedmerge"), "colour only at the edges");
+    assert!(url.contains("r=30"), "moves smoothly");
+    assert!(url.ends_with("[out0]"));
+}
+
+#[test]
+#[ignore = "requires FFmpeg"]
+fn idle_background_graph_runs_in_ffmpeg() {
+    let graph = super::IDLE_BACKGROUND;
+    let output = std::process::Command::new("ffmpeg")
+        .args([
+            "-v", "error", "-f", "lavfi", "-i", graph, "-t", "2", "-f", "null", "-",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[test]
@@ -267,15 +329,17 @@ fn actual_mpv_exit_bindings_confirm_or_cancel_and_exit_from_idle() {
         }
         engine.window = Controls::Idle;
         engine.bind_exit().await.unwrap();
-        engine.exchange(json!(["keypress", "ESC"])).await.unwrap();
-        tokio::time::timeout(Duration::from_secs(2), async {
-            while engine.events.window_input.is_empty() {
-                engine.poll_event(Duration::from_millis(40)).await.unwrap();
-            }
-        })
-        .await
-        .unwrap();
-        assert!(engine.service_exit().await.unwrap());
+        for (key, exit) in [("ESC", false), ("y", true)] {
+            engine.exchange(json!(["keypress", key])).await.unwrap();
+            tokio::time::timeout(Duration::from_secs(2), async {
+                while engine.events.window_input.is_empty() {
+                    engine.poll_event(Duration::from_millis(40)).await.unwrap();
+                }
+            })
+            .await
+            .unwrap();
+            assert_eq!(engine.service_exit().await.unwrap(), exit);
+        }
         engine.stop().await.unwrap();
     });
 }

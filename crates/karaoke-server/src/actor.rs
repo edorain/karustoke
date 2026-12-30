@@ -137,10 +137,21 @@ pub(crate) enum Message {
     Details(DetailsMessage),
 }
 
+/// The actor's answer when the details worker asks for work.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum DetailsTurn {
+    /// Fill in this older download.
+    Fetch(karaoke_jobs::VideoId),
+    /// Nothing to do now; ask again after the usual pause.
+    Wait,
+    /// A download was blocked by `YouTube` since the last ask; pause longer.
+    BackOff,
+}
+
 /// Messages between the actor and the idle-only details worker.
 pub(crate) enum DetailsMessage {
     /// The worker asks for a video to fill in, while the room is idle.
-    Next(oneshot::Sender<Option<karaoke_jobs::VideoId>>),
+    Next(oneshot::Sender<DetailsTurn>),
     /// The worker finished one fetch, successfully or not.
     Fetched(bool),
 }

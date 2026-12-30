@@ -41,8 +41,13 @@ function cardPositions() {
 // The list scrolls natively, so it keeps the browser's momentum. Only a downward pull that starts
 // with the list at its top is left to script, where it reveals Now Playing.
 const pullFromTop = globalThis.CSS?.supports?.("touch-action", "pan-down") ? "pan-down" : "pan-y";
+// Sideways rows inside the list scroll on their own, and a browser takes the touch-action of the
+// nearest scroller, not the list's. They copy the list's vertical rule beside pan-x, so a pull down
+// from the top over a row still reaches script instead of being taken and cancelled by the browser.
 function updateContentTouch() {
-    foregroundContent.style.touchAction = playerOpen ? "none" : foregroundContent.scrollTop > 0 ? "pan-y" : pullFromTop;
+    const vertical = playerOpen ? "none" : foregroundContent.scrollTop > 0 ? "pan-y" : pullFromTop;
+    foregroundContent.style.touchAction = vertical;
+    foregroundContent.style.setProperty("--row-touch", vertical === "none" ? "none" : "pan-x " + vertical);
 }
 foregroundContent.addEventListener("scroll", updateContentTouch, { passive: true });
 
@@ -103,7 +108,11 @@ function updateScrollCue() {
     const pages = controls.children;
     const page = pages[Math.max(0, Math.min(Math.round(controls.scrollLeft / (controls.clientWidth || 1)), pages.length - 1))];
     if (!page) return;
-    const below = page.scrollHeight - page.clientHeight - page.scrollTop > 2;
+    // Only content counts: the page keeps room at its bottom so its last part clears More below,
+    // and that room alone is nothing to show.
+    const parts = [...page.children].filter(part => part.getClientRects().length);
+    const end = Math.max(0, ...parts.map(part => part.getBoundingClientRect().bottom));
+    const below = parts.length > 0 && end - page.getBoundingClientRect().bottom > 2;
     panel.toggleAttribute("data-scrolled", page.scrollTop > 2);
     panel.toggleAttribute("data-more", below);
     if (!below && document.activeElement === more) tabs[controlIndex].focus({ preventScroll: true });

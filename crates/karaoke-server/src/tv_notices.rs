@@ -613,7 +613,7 @@ fn card(notice: &Notice) -> String {
     )
 }
 
-fn rounded(width: usize, height: usize, radius: usize) -> String {
+pub(crate) fn rounded(width: usize, height: usize, radius: usize) -> String {
     let (w, h, r) = (width, height, radius.min(width / 2).min(height / 2));
     let (wr, hr) = (w.saturating_sub(r), h.saturating_sub(r));
     // Bezier handles 0.552 of the radius long draw quarter circles.

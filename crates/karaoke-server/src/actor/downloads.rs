@@ -31,12 +31,19 @@ pub(super) struct Downloads {
     worker: Option<mpsc::Sender<DownloadTask>>,
     running: Option<CancellationToken>,
     generation: Option<watch::Sender<u64>>,
+    /// Whether `YouTube` blocked a download since the details worker last asked.
+    blocked: bool,
 }
 
 impl Downloads {
     /// Whether no download is running or waiting.
     pub(super) fn idle(&self) -> bool {
         self.running.is_none() && self.jobs.active().next().is_none()
+    }
+
+    /// Whether `YouTube` blocked a download since the last call.
+    pub(super) fn take_blocked(&mut self) -> bool {
+        std::mem::take(&mut self.blocked)
     }
 
     pub(super) fn configure(&mut self, worker: mpsc::Sender<DownloadTask>) {
@@ -313,6 +320,7 @@ impl Session {
     pub(super) fn download_finished(&mut self, id: JobId, status: JobStatus) {
         if self.downloads.jobs.finish(id, status) {
             self.downloads.running = None;
+            self.downloads.blocked |= status == JobStatus::Blocked;
             self.remove_download_entries(id);
             tracing::info!(job_id = id.get(), ?status, "download finished");
             self.notify_download(id);
