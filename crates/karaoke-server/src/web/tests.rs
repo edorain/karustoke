@@ -435,6 +435,7 @@ fn every_brand_file_that_a_page_links_is_served_with_its_type() {
         let expected = match path.rsplit('.').next() {
             Some("svg") => "image/svg+xml",
             Some("png") => "image/png",
+            Some("webp") => "image/webp",
             Some("webmanifest") => "application/manifest+json",
             other => panic!("{path} has an unexpected kind {other:?}"),
         };
