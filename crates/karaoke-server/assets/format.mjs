@@ -38,6 +38,31 @@ export function separatorCounts(statuses) {
         .map(([status, count]) => ({ status, count }));
 }
 
+// The Original and Instrumental switch (VOC04). Instrumental can be tapped while it is still being
+// made: that makes it the room's choice, the switch shows it armed, and the session switches by
+// itself once it is ready. Both sides stay in place, disabled, while nothing can change (LAY00).
+export function audioSwitch({ connected, loaded, selection, status }) {
+    const blocked = !connected || !loaded || !selection || selection.switching;
+    const mode = selection?.mode ?? "original";
+    const making = status === "waiting" || status === "preparing";
+    const armed = Boolean(loaded && selection && making && mode === "original" && selection.preference === "instrumental");
+    return {
+        originalDisabled: Boolean(blocked),
+        originalPressed: mode === "original",
+        instrumentalDisabled: Boolean(blocked) || !status || status === "failed",
+        instrumentalPressed: mode === "instrumental",
+        armed,
+        note: armed ? "armed" : making || status === "failed" ? status : "",
+    };
+}
+
+// Whether the session moved to Instrumental by itself: the same song, which the room was waiting
+// to hear as Instrumental, now plays it.
+export function autoSwitched(before, after) {
+    return Boolean(before && after && before.play_token === after.play_token && before.mode === "original" &&
+        before.preference === "instrumental" && after.mode === "instrumental");
+}
+
 // Host download jobs with no queue row left to show them: library-only requests, and queued
 // downloads whose rows were all removed.
 export function unqueuedJobs(jobs, pendingEntryIds) {
