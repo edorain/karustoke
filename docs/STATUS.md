@@ -1,5 +1,10 @@
 # Status
 
+## YouTube search on the keyboard's search key (2026-12-30)
+
+- The human tried the search after a typing pause on an Android phone on 2026-12-30 and asked for it to start on the keyboard's Enter instead (LAY04 revised). The field now has `enterkeyhint="search"`; the search key closes the keyboard and searches YouTube when the library has no match, or previews a pasted link. With library matches it only closes the keyboard, so YouTube results do not push them down. The Search YouTube button is unchanged.
+- VERIFIED. Node tests cover no match, library matches, a link and no downloads. UNVERIFIED. On the phone; the Chromium suite runs in CI.
+
 ## Phone motion pass (2026-12-30)
 
 - The human asked for a visuals and motion pass on the phone pages, compared it with the motion already in main, and chose to build all eleven ideas (UI08, [phone motion](design/phone-motion.html)). Their verdicts: keep the armed Instrumental outline from LAY06 and add only a closing ring and a sliding pill; no +1 on the Queue tab, since the toast already offers Queue; the row exit adds to the existing reorder glide.
