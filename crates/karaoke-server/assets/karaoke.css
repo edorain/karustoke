@@ -62,6 +62,15 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .row-actions button,.add,.soft{background:var(--soft);font-size:14px}
 .add-song,.add{border-radius:25px;min-width:70px}
+/* Host Library rows: only Add sits beside the title; Rename and Delete follow the song's details as
+   quieter buttons, so long titles keep most of a phone's width. */
+#songs .row{align-items:flex-start}
+#songs .row>.row-actions{margin-top:-4px}
+.row-tools{justify-content:flex-start;margin:8px 0 0;letter-spacing:normal}
+.row-tools button{background:transparent;border:1px solid var(--rule);color:var(--muted);font-size:14px;font-weight:650;min-height:44px;padding:6px 14px;border-radius:22px}
+/* Resolution and codecs of the song file; below 480p is marked as low quality. */
+.quality{font-variant-numeric:tabular-nums}
+.quality[data-low=true]{color:var(--coral)}
 .ticket{position:relative;background:var(--gold);color:#222039;display:flex;align-items:center;gap:14px;padding:16px 19px;border-radius:16px;width:100%;text-align:left;margin:18px 0 24px;overflow:hidden}
 .ticket:before,.ticket:after{content:'';position:absolute;top:calc(50% - 8px);left:-8px;background:var(--paper);width:16px;height:16px;border-radius:50%}
 .ticket:after{left:auto;right:-8px}

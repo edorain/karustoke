@@ -281,6 +281,7 @@ export function createSessionClient({
                     break;
                 case "loudness_catalog":
                 case "loudness_changed":
+                case "media_quality_changed":
                 case "normalization_settings":
                 case "normalization":
                     if (ready) onLoudness(frame);

@@ -3,7 +3,9 @@
 use std::{collections::BTreeMap, fs::File, io, sync::Arc};
 
 use karaoke_core::{Revision, SongId};
-use karaoke_jobs::{Loudness, LoudnessFormat, Separator, analyze_loudness_raw};
+use karaoke_jobs::{
+    Loudness, LoudnessFormat, MediaQuality, Separator, analyze_loudness_raw, probe_quality,
+};
 use karaoke_library::FileMediaStore;
 use karaoke_protocol::WireAudioMode;
 use tokio::{sync::mpsc, task::JoinSet};
@@ -35,16 +37,23 @@ pub(crate) fn start(
     actor: mpsc::Sender<Message>,
     shutdown: CancellationToken,
 ) -> mpsc::Sender<Job> {
-    let (sender, mut jobs) = mpsc::channel(1);
+    let (sender, mut jobs) = mpsc::channel::<Job>(1);
     let runtime = tokio::runtime::Handle::current();
     workers.spawn_blocking(move || {
         let mut cache = BTreeMap::new();
+        let mut qualities = BTreeMap::new();
         while let Some(job) = runtime.block_on(async {
             tokio::select! {
                 () = shutdown.cancelled() => None,
                 job = jobs.recv() => job,
             }
         }) {
+            if job.mode == WireAudioMode::Original
+                && let Some(quality) = probe(&store, &job.song, &mut qualities, &shutdown, &runtime)
+                && actor.blocking_send(Message::Loudness(LoudnessMessage::Probed(job.song.clone(), quality))).is_err()
+            {
+                break;
+            }
             let result = measure((&store, separator.as_deref()), &job, &mut cache, &shutdown, &runtime);
             if let Err(error) = &result {
                 tracing::warn!(song_id = job.song.as_str(), mode = ?job.mode, %error, "loudness analysis failed");
@@ -56,6 +65,45 @@ pub(crate) fn start(
         Ok(())
     });
     sender
+}
+
+type Qualities = BTreeMap<SourceVersion, MediaQuality>;
+
+/// Reads a song's stream details. A failed read only leaves the details
+/// unknown; loudness analysis still runs.
+fn probe(
+    store: &FileMediaStore,
+    song: &SongId,
+    cache: &mut Qualities,
+    shutdown: &CancellationToken,
+    runtime: &tokio::runtime::Handle,
+) -> Option<MediaQuality> {
+    read_quality(store, song, cache, shutdown, runtime)
+        .inspect_err(|error| {
+            tracing::warn!(song_id = song.as_str(), %error, "song quality read failed");
+        })
+        .ok()
+}
+
+/// Reuses the details while the song file is unchanged.
+fn read_quality(
+    store: &FileMediaStore,
+    song: &SongId,
+    cache: &mut Qualities,
+    shutdown: &CancellationToken,
+    runtime: &tokio::runtime::Handle,
+) -> io::Result<MediaQuality> {
+    let media = store.open_song(song)?;
+    let version = SourceVersion::from(&media.metadata()?);
+    if let Some(cached) = cache.get(&version) {
+        return Ok(cached.clone());
+    }
+    let quality = runtime.block_on(probe_quality(media, shutdown))?;
+    if cache.len() >= 512 {
+        cache.pop_first();
+    }
+    cache.insert(version, quality.clone());
+    Ok(quality)
 }
 
 pub(crate) type RawAnalysis = (Analysis, Arc<Vec<i32>>);

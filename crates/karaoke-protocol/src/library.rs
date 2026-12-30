@@ -68,6 +68,41 @@ pub struct LibrarySong {
     pub song_id: String,
     /// Original title.
     pub title: String,
+    /// Stream details of the song file, once the server has read them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<WireMediaQuality>,
+}
+
+/// Video and audio details of a library song file.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WireMediaQuality {
+    /// The first video stream that is not cover art.
+    pub video: Option<WireVideoQuality>,
+    /// The first audio stream.
+    pub audio: Option<WireAudioQuality>,
+}
+
+/// Picture size and codec of a video stream.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WireVideoQuality {
+    /// `FFmpeg` codec name, such as `h264`.
+    pub codec: String,
+    /// Width in pixels.
+    pub width: u32,
+    /// Height in pixels.
+    pub height: u32,
+}
+
+/// Codec and average bit rate of an audio stream.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WireAudioQuality {
+    /// `FFmpeg` codec name, such as `opus`.
+    pub codec: String,
+    /// Average bit rate in kilobits per second, when the container reports one.
+    pub kbps: Option<u32>,
 }
 
 /// A path omitted by the scanner.
@@ -102,7 +137,52 @@ pub fn encode_library(page: &LibraryPage) -> serde_json::Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{ClientMessage, DecodeError, Intent, decode_client, encode_client};
+    use crate::{
+        ClientMessage, DecodeError, Intent, LibrarySong, ServerMessage, VERSION, WireAudioQuality,
+        WireMediaQuality, WireVideoQuality, decode_client, decode_server, encode_client,
+        encode_server,
+    };
+
+    fn quality() -> WireMediaQuality {
+        WireMediaQuality {
+            video: Some(WireVideoQuality {
+                codec: "h264".into(),
+                width: 854,
+                height: 480,
+            }),
+            audio: Some(WireAudioQuality {
+                codec: "opus".into(),
+                kbps: None,
+            }),
+        }
+    }
+
+    #[test]
+    fn library_songs_carry_quality_only_once_known() {
+        let unknown = LibrarySong {
+            song_id: "a.mp4".into(),
+            title: "a".into(),
+            quality: None,
+        };
+        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a"}"#);
+        let known = LibrarySong {
+            quality: Some(quality()),
+            ..unknown
+        };
+        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
+    }
+
+    #[test]
+    fn media_quality_change_is_a_host_frame() {
+        let frame = ServerMessage::MediaQualityChanged {
+            protocol_version: VERSION,
+            song_id: "a.mp4".into(),
+            quality: quality(),
+        };
+        let json = encode_server(&frame).unwrap();
+        insta::assert_snapshot!(json, @r#"{"type":"media_quality_changed","protocol_version":1,"song_id":"a.mp4","quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
+        assert_eq!(decode_server(&json).unwrap(), frame, "round trip");
+    }
 
     #[test]
     fn library_delete_is_a_strict_host_intent() {

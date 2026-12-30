@@ -173,6 +173,7 @@ const chinese = {
     "Decrease {label}": "降低{label}",
     "Increase {label}": "提高{label}",
     "Waiting for analysis": "等待分析",
+    "Low quality": "低画质",
     "Analyzing…": "正在分析…",
     "Analysis unavailable": "无法分析",
     "Bypassed for this session": "本次会话已关闭均衡",

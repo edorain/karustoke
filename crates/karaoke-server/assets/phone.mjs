@@ -203,6 +203,8 @@ function renderNormalizationSettings() {
 normalizationReset?.addEventListener("click", () => dispatch({type: "reset_normalization"}));
 
 let loudness = null;
+// Host-only stream details of library songs, filled from library pages and live updates.
+const qualities = new Map();
 let seekGesture = null;
 // Loudness outlines of the current load by audio variant, from the server.
 let waveforms = null;
@@ -945,19 +947,60 @@ function refreshLoudness(song) {
 }
 
 
+const codecNames = { h264: "H.264", hevc: "HEVC", vp9: "VP9", av1: "AV1", aac: "AAC", opus: "Opus", mp3: "MP3", vorbis: "Vorbis", flac: "FLAC" };
+
+function codecName(codec) {
+    return codecNames[codec] ?? codec.toUpperCase();
+}
+
+/** Picture size by its shorter side, as video sites name it. Below 480p reads as low quality. */
+function describeQuality(quality) {
+    const video = quality.video;
+    const audio = quality.audio;
+    const lines = [];
+    if (video) lines.push(`${Math.min(video.width, video.height)}p ${codecName(video.codec)}`);
+    if (audio) lines.push(audio.kbps ? `${codecName(audio.codec)} ${audio.kbps} kbps` : codecName(audio.codec));
+    const low = Boolean(video) && Math.min(video.width, video.height) < 480;
+    return { text: lines.join(" · "), low };
+}
+
+function renderQualityRow(element) {
+    const quality = qualities.get(element.dataset.qualitySong);
+    element.hidden = !quality;
+    if (!quality) return;
+    const { text, low } = describeQuality(quality);
+    element.dataset.low = String(low);
+    write(element, low ? `${text} · ${t("Low quality")}` : text);
+}
+
+function refreshQuality(song) {
+    for (const element of songs.querySelectorAll("[data-quality-song]")) {
+        if (song === element.dataset.qualitySong) renderQualityRow(element);
+    }
+}
+
 function renderLibrary(page, offset) {
     const entries = page.songs.map(song => {
         songTitles.set(song.song_id, song.title);
+        if (song.quality) qualities.set(song.song_id, song.quality);
         const actions = [
             button(t("+ Add"), { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add"),
         ];
-        if (isHost()) actions.unshift(renameButton(song), deleteButton(song));
         const item = row(song.title, "", actions, song.song_id);
         if (isHost()) {
+            const text = item.querySelector(".row-text");
+            const quality = document.createElement("small");
+            quality.className = "quality";
+            quality.dataset.qualitySong = song.song_id;
+            renderQualityRow(quality);
             const details = document.createElement("small");
             details.dataset.loudnessSong = song.song_id;
             renderLoudnessRow(details);
-            item.querySelector(".row-text").append(details);
+            // Rename and Delete sit under the details so the title keeps the row's width on phones.
+            const tools = document.createElement("span");
+            tools.className = "row-actions row-tools";
+            tools.append(renameButton(song), deleteButton(song));
+            text.append(quality, details, tools);
         }
         return item;
     });
@@ -1131,6 +1174,7 @@ const session = createSessionClient({
             normalizationSettings = null;
             renderNormalizationSettings();
             loudness = null;
+            qualities.clear();
             refreshLoudness();
             seekGesture = null;
             browseRequest?.abort();
@@ -1193,6 +1237,9 @@ const session = createSessionClient({
         } else if (frame.type === "loudness_catalog") {
             loudness = { original: new Map(Object.entries(frame.original)), instrumental: new Map(Object.entries(frame.instrumental)) };
             refreshLoudness();
+        } else if (frame.type === "media_quality_changed") {
+            qualities.set(frame.song_id, frame.quality);
+            refreshQuality(frame.song_id);
         } else if (loudness) {
             loudness[frame.mode].set(frame.song_id, frame.analysis);
             refreshLoudness(frame.song_id);
