@@ -73,3 +73,25 @@ fn download_copy_names_are_unique_and_keep_the_legacy_default() {
     }
     assert!(names.contains("Chanson 🎶 [abcdefghij0].mp4"));
 }
+
+#[test]
+fn downloads_pace_their_requests_to_youtube() {
+    let adapter = YtDlp {
+        root: "unused".into(),
+        binary: "yt-dlp".to_owned(),
+    };
+    let command = adapter.command(
+        Path::new("payload.mp4"),
+        Path::new("title"),
+        "https://www.youtube.com/watch?v=abcdefghij0",
+        DownloadOptions::default(),
+    );
+    let args: Vec<_> = command.as_std().get_args().collect();
+    for pair in [
+        ["--sleep-requests", "1"],
+        ["--sleep-interval", "3"],
+        ["--max-sleep-interval", "8"],
+    ] {
+        assert!(args.windows(2).any(|found| found == pair), "{pair:?}");
+    }
+}
