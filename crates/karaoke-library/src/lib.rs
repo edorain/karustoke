@@ -2,12 +2,14 @@
 
 mod catalog;
 mod filesystem;
+mod title;
 
 #[cfg(test)]
 mod tests;
 
 pub use catalog::Catalog;
 pub use filesystem::{FileMediaStore, SongRename, SubtitleCandidate};
+pub use title::{Script, TitleParts, title_parts};
 
 use std::{io, path::PathBuf};
 

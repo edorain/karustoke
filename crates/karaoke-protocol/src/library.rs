@@ -68,9 +68,37 @@ pub struct LibrarySong {
     pub song_id: String,
     /// Original title.
     pub title: String,
+    /// Artist and song title guessed from the original title.
+    pub parsed: WireTitleParts,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,
+}
+
+/// Artist and song title guessed from a song's original title.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct WireTitleParts {
+    /// The performing artist, when the title names one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub artist: Option<String>,
+    /// The song title without the artist or video noise.
+    pub title: String,
+    /// The writing system of the song title.
+    pub script: WireScript,
+    /// Whether the title followed a pattern clear enough to trust.
+    pub sure: bool,
+}
+
+/// The writing system of a song title.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WireScript {
+    /// Chinese characters without Japanese kana.
+    Han,
+    /// Latin letters and no Chinese characters.
+    Latin,
+    /// Any other script.
+    Other,
 }
 
 /// Video and audio details of a library song file.
