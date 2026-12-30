@@ -331,3 +331,13 @@ test("lyric search pills keep at least one word on and join within the field lim
     assert.equal(lyricQueryText(parts).length, 128);
     assert.equal(lyricQueryText([{ text: "One", on: true }, { text: "Two", on: false }, { text: "Three", on: true }]), "One Three");
 });
+
+test("lyric search pills split Chinese and English words and keep a song name in 【】 on", () => {
+    const parts = title => lyricQueryParts(title).map(({ text, on }) => [text, on]);
+    assert.deepEqual(parts("林憶蓮 Sandy Lam【傷痕 Scar】Official Music Video"),
+        [["林憶蓮", true], ["Sandy Lam", true], ["傷痕", true], ["Scar", true], ["Official Music Video", false]]);
+    assert.deepEqual(parts("周杰伦Jay Chou - 晴天Sunny Day"),
+        [["周杰伦", true], ["Jay Chou", true], ["晴天", true], ["Sunny Day", true]]);
+    assert.deepEqual(parts("王妃MV"), [["王妃", true], ["MV", false]]);
+    assert.deepEqual(parts("Song (Live 现场版)"), [["Song", true], ["Live", false], ["现场版", false]]);
+});
