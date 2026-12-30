@@ -488,75 +488,44 @@ test("UI08: a selection pill sits over its button and moves part of the way duri
     assert.deepEqual(blendFrames(sound, lyrics, .5), { x: 177, y: 4, width: 110, height: 44 });
 });
 
-test("with no library match, YouTube is searched once typing pauses, once per term", async () => {
+test("the keyboard's search key asks YouTube only with no library match or for a link", async () => {
     const node = () => ({ hidden: false, textContent: "", children: [], replaceChildren(...items) { this.children = items; } });
     const elements = Object.fromEntries(["youtube", "heading", "term", "availability", "searchButton", "status", "results",
         "downloadForm", "downloadSubmit"].map(name => [name, node()]));
     const search = { value: "" };
     let libraryMatch = false;
-    let timers = [];
+    let available = true;
     const fetched = [];
-    const answers = [];
     const realFetch = globalThis.fetch;
     globalThis.fetch = async url => {
         fetched.push(String(url));
-        const status = answers.shift() ?? 200;
-        return { ok: status === 200, status, json: async () => [{ title: "Found", url: "https://youtu.be/abcdefghij0" }] };
+        return { ok: true, status: 200, json: async () => [{ title: "Found", url: "https://youtu.be/abcdefghij0" }] };
     };
     const view = createYoutube({
         t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]),
-        elements, search, isLive: () => true, downloadsAvailable: () => true, libraryHasResults: () => libraryMatch,
+        elements, search, isLive: () => true, downloadsAvailable: () => available, libraryHasResults: () => libraryMatch,
         authorizationHeaders: () => ({}), resultRow: item => item.title, afterResults() {},
-        setTimer: (run, delay) => { timers.push({ run, delay }); return timers.length; }, clearTimer: () => { timers = []; },
     });
-    const fire = async () => { const due = timers; timers = []; for (const timer of due) timer.run(); await new Promise(resolve => setTimeout(resolve, 0)); };
 
     search.value = "Nothing here";
-    view.searchIfNoMatch();
-    assert.equal(timers[0].delay, 1200, "it waits for typing to pause");
-    await fire();
-    assert.equal(fetched.length, 1, "one search without a tap");
+    await view.searchIfNoMatch();
+    assert.equal(fetched.length, 1, "no library match: the search key asks YouTube");
     assert.deepEqual(elements.results.children, ["Found"]);
-    view.searchIfNoMatch();
-    assert.equal(timers.length, 0, "a term with results is not searched again");
 
     view.reset();
-    view.searchIfNoMatch();
-    await fire();
-    assert.equal(fetched.length, 1, "the same term is searched by itself only once");
+    search.value = "First";
+    libraryMatch = true;
+    assert.equal(view.searchIfNoMatch(), null, "library matches: the search key only closes the keyboard");
+    search.value = "https://youtu.be/abcdefghij1";
+    await view.searchIfNoMatch();
+    assert.equal(fetched.length, 1, "a link is previewed without a YouTube search");
+    assert.equal(elements.downloadForm.hidden, false, "and its download form shows");
 
-    for (const [term, match, reason] of [["https://youtu.be/abcdefghij1", false, "a link is previewed by tap"],
-        ["x", false, "one character is too short"], ["First", true, "a library match needs no YouTube search"]]) {
-        view.reset();
-        search.value = term;
-        libraryMatch = match;
-        view.searchIfNoMatch();
-        assert.equal(timers.length, 0, reason);
-    }
-
+    view.reset();
     libraryMatch = false;
-    view.reset();
-    search.value = "Busy term";
-    answers.push(429);
-    view.searchIfNoMatch();
-    await fire();
-    assert.equal(fetched.length, 2);
-    view.reset();
-    search.value = "Next term";
-    view.searchIfNoMatch();
-    assert.equal(timers.length, 0, "after YouTube is busy, searching waits for a tap");
-    await view.search();
-    assert.equal(fetched.length, 3, "a tap still searches");
-    view.reset();
-    search.value = "Later term";
-    view.searchIfNoMatch();
-    assert.equal(timers.length, 1, "after a tap, terms search by themselves again");
-
-    view.reset();
-    view.searchIfNoMatch();
-    search.value = "Later ter";
-    await fire();
-    assert.equal(fetched.length, 3, "a term changed before the pause ends is not searched");
+    available = false;
+    search.value = "Offline term";
+    assert.equal(view.searchIfNoMatch(), null, "without downloads nothing is asked");
     globalThis.fetch = realFetch;
 });
 
