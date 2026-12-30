@@ -89,6 +89,12 @@ pub enum Intent {
         /// The exact current song ID.
         song_id: String,
     },
+    /// Download an older song's video again in the best quality, replacing its file,
+    /// with host authority.
+    RedownloadSong {
+        /// The exact current song ID.
+        song_id: String,
+    },
     /// Rename another singer with host authority.
     RenameSinger {
         /// The singer to rename.
@@ -333,6 +339,7 @@ impl Intent {
             | Self::RemoveSinger { .. }
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
+            | Self::RedownloadSong { .. }
             | Self::SetNormalization { .. } => true,
             Self::RequestDownload { .. }
             | Self::RequestDownloadWithOptions { .. }
@@ -386,6 +393,7 @@ impl Intent {
             | Self::RemoveSinger { .. }
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
+            | Self::RedownloadSong { .. }
             | Self::RemoveOwnEntry { .. }
             | Self::RemoveAnyEntry { .. }
             | Self::Reorder { .. }
@@ -445,6 +453,7 @@ impl TryFrom<Intent> for Command {
             | Intent::RefreshSongDetails { .. }
             | Intent::RetryInstrumental { .. }
             | Intent::RetryLoudness { .. }
+            | Intent::RedownloadSong { .. }
             | Intent::CancelDownload { .. } => return Err(invalid),
             Intent::SetNormalizationParameter { parameter, value } => {
                 karaoke_core::NormalizationSettings::default()

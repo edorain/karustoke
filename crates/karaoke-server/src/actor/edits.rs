@@ -155,6 +155,7 @@ impl Session {
             | Intent::RefreshSongDetails { .. }
             | Intent::RetryInstrumental { .. }
             | Intent::RetryLoudness { .. }
+            | Intent::RedownloadSong { .. }
             | Intent::SelectPicture { .. }
             | Intent::Skip
             | Intent::UndoSkip

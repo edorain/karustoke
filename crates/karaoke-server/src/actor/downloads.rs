@@ -16,6 +16,9 @@ use super::{DownloadTask, Outcome, Session};
 
 #[cfg(test)]
 mod options_tests;
+mod redownload;
+#[cfg(test)]
+mod redownload_tests;
 #[cfg(test)]
 mod tests;
 
@@ -33,6 +36,10 @@ pub(super) struct Downloads {
     generation: Option<watch::Sender<u64>>,
     /// Whether `YouTube` blocked a download since the details worker last asked.
     blocked: bool,
+    /// Library songs that a host's download again will replace, by job.
+    replacing: BTreeMap<JobId, SongId>,
+    /// Whether the latest finished download was blocked; a later success clears it.
+    youtube_blocking: bool,
 }
 
 impl Downloads {
@@ -283,6 +290,8 @@ impl Session {
             )
         } else if let Intent::CancelDownload { job_id } = *intent {
             self.cancel_download(role, JobId::new(job_id))
+        } else if let Intent::RedownloadSong { song_id } = intent {
+            self.redownload_song(singer, song_id)
         } else {
             return None;
         })
@@ -302,6 +311,9 @@ impl Session {
         if self.downloads.jobs.finish(id, status) {
             self.downloads.running = None;
             self.downloads.blocked |= status == JobStatus::Blocked;
+            self.downloads.youtube_blocking = status == JobStatus::Blocked
+                || (self.downloads.youtube_blocking && status != JobStatus::Succeeded);
+            self.downloads.replacing.remove(&id);
             self.remove_download_entries(id);
             tracing::info!(job_id = id.get(), ?status, "download finished");
             self.notify_download(id);
@@ -383,6 +395,7 @@ impl Session {
                 id,
                 request,
                 cancel: cancel.clone(),
+                replace: self.downloads.replacing.get(&id).cloned(),
             };
             if self
                 .downloads

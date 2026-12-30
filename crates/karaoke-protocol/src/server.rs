@@ -74,6 +74,8 @@ pub enum WireRejection {
     DownloadQueueFull,
     /// The download job does not exist or has already ended.
     DownloadNotActive,
+    /// `YouTube` blocked the latest download, so a download again waits.
+    DownloadsBlocked,
     /// The server could not complete the operation.
     Internal,
 }

@@ -4,10 +4,11 @@ import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
-import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
+import { buildConfirmSheet } from "./sheets.mjs";
 import { buildSingerDialogs, fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
@@ -133,6 +134,7 @@ const queueForSinger = pick("queue-for-singer");
 const entrySingerControl = pick("entry-singer-control");
 const entrySinger = pick("entry-singer");
 const singerDialogs = buildSingerDialogs(t);
+const redownloadSheet = buildConfirmSheet("redownload-dialog", t, t("Download again"));
 const renameSingerDialog = singerDialogs.rename;
 const renameSingerName = singerDialogs.field;
 const removeSingerDialog = singerDialogs.remove;
@@ -372,6 +374,8 @@ function showAccepted(intent) {
             ? t("Added · {title}", { title })
             : t("Added for {singer} · {title}", { singer: singerName(intent.singer), title }), "undoAdd");
         flashAdded(intent.song_id, t("✓ Added"));
+    } else if (intent.type === "redownload_song") {
+        showNotice(t("Downloading a better copy · {title}", { title: songTitles.get(intent.song_id) ?? intent.song_id }));
     } else if (intent.type === "request_download_and_queue") {
         showNotice(t("Downloading · In queue"), "queue");
     } else if (intent.type === "edit_song_details") {
@@ -525,7 +529,7 @@ function syncControls() {
     if (!live) {
         queueDrag.cancel();
         for (const handle of queueRows.querySelectorAll(".queue-drag-handle")) handle.draggable = false;
-        for (const dialog of [renameSongDialog, songDetailsDialog, deleteSongDialog, entryDialog, lyricsDialog, renameSingerDialog, removeSingerDialog]) {
+        for (const dialog of [renameSongDialog, songDetailsDialog, deleteSongDialog, entryDialog, lyricsDialog, renameSingerDialog, removeSingerDialog, redownloadSheet.dialog]) {
             if (dialog.open) dialog.close();
         }
         for (const action of document.querySelectorAll(".row-actions button")) action.disabled = true;
@@ -1076,6 +1080,30 @@ function renderRetryInstrumental(control) {
     control.hidden = instrumentals?.get(control.dataset.retryInstrumental) !== "failed";
 }
 
+// Download again appears only on a low-quality song that came from YouTube.
+function renderRedownload(control) {
+    const quality = qualities.get(control.dataset.redownload);
+    control.hidden = !quality || !describeQuality(quality).low || !songVideoId(control.dataset.redownload);
+}
+
+function redownloadButton(song) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.disabled = !live;
+    control.textContent = t("Download again in HD");
+    control.setAttribute("aria-haspopup", "dialog");
+    control.setAttribute("aria-label", t("Download {title} again in HD", { title: song.title }));
+    control.dataset.redownload = song.song_id;
+    control.addEventListener("click", () => {
+        redownloadSheet.dialog.dataset.songId = song.song_id;
+        write(redownloadSheet.heading, t("Download {title} again?", { title: songTitle(song) }));
+        write(redownloadSheet.text, t("A copy up to 1080p replaces this one once it finishes. Its lyrics stay. One song at a time, so YouTube is less likely to block this server."));
+        redownloadSheet.dialog.showModal();
+    });
+    renderRedownload(control);
+    return control;
+}
+
 // Check again appears only on a song whose loudness analysis failed.
 function renderRetryLoudness(control) {
     const song = control.dataset.retryLoudness;
@@ -1392,6 +1420,9 @@ function refreshQuality(song) {
     for (const element of songs.querySelectorAll("[data-quality-song]")) {
         if (song === element.dataset.qualitySong) renderQualityRow(element);
     }
+    for (const control of songs.querySelectorAll("[data-redownload]")) {
+        if (song === control.dataset.redownload) renderRedownload(control);
+    }
 }
 
 function renderLibrary(page, offset) {
@@ -1417,7 +1448,8 @@ function renderLibrary(page, offset) {
             // Rename and Delete sit under the details so the title keeps the row's width on phones.
             const tools = document.createElement("span");
             tools.className = "row-actions row-tools";
-            tools.append(detailsButton(song), renameButton(song), deleteButton(song), retryInstrumentalButton(song), retryLoudnessButton(song));
+            tools.append(detailsButton(song), renameButton(song), deleteButton(song), retryInstrumentalButton(song),
+                retryLoudnessButton(song), redownloadButton(song));
             text.append(countsLine(song), quality, details, tools);
         }
         return item;
@@ -2128,6 +2160,11 @@ pick("confirm-remove-singer").addEventListener("click", () => {
     if (!live || !removeSingerDialog.open || !isHost()) return;
     removeSingerDialog.close();
     dispatch({ type: "remove_singer", singer: Number(removeSingerDialog.dataset.singerId) }, revision);
+});
+redownloadSheet.confirm.addEventListener("click", () => {
+    if (!live || !redownloadSheet.dialog.open || !isHost()) return;
+    redownloadSheet.dialog.close();
+    dispatch({ type: "redownload_song", song_id: redownloadSheet.dialog.dataset.songId }, revision);
 });
 queueForSinger.addEventListener("change", () => {
     queueForChoice = Number(queueForSinger.value);

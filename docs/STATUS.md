@@ -1,5 +1,10 @@
 # Status
 
+## Host control: download an older song again in HD (2026-12-30)
+
+- Third batch of the host controls the human chose on 2026-12-30 (HOSTUI13). New host-only intent `redownload_song` and rejection `downloads_blocked`. The actor keeps which job replaces which song in `actor/downloads/redownload.rs`; the download worker passes it to the downloader, which then persists over the old file with its name instead of making a new one. Per the coordinator's note it is one song at a time, only on the host's tap, through the paced queue, and refused after a blocked download until a download succeeds. The Library row shows the button only for a low-quality `YouTube` song, behind a confirmation sheet built in the new `sheets.mjs`.
+- VERIFIED. New actor tests cover the job's quality and replaced song, one at a time, the wait after a block, host-only admission, local files and songs in use. A new opt-in downloader test with real FFmpeg replaces the old file in place (run here with `--ignored`). A node test covers reading the video from a song's name. The known separator cache test failed in a parallel workspace run here, as before. UNVERIFIED. A real download again on Omanja while `YouTube` is not blocking it.
+
 ## Host controls: try again, check again, original key and tempo (2026-12-30)
 
 - Second batch of the seven host controls the human chose on 2026-12-30 (HOSTUI10 to HOSTUI12). New host-only intents `retry_instrumental` and `retry_loudness`, handled in `actor/maintenance.rs`; the Library row shows "Try instrumental again" or "Check loudness again" only for a song whose preparation or analysis failed. The separator worker now forgets a song's failure when a retry succeeds; before, the next scan would have reported it failed again. "Reset a song's saved settings" became "Original key and tempo" on the Sound tab: the only remembered settings without a reset were key and tempo, and video and lyric timing already have one.

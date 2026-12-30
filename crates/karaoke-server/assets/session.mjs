@@ -127,6 +127,7 @@ const rejectionText = {
     download_client_busy: "Wait for your current download to finish.",
     download_queue_full: "The download queue is full. Try again in a moment.",
     download_not_active: "That download has already ended.",
+    downloads_blocked: "YouTube is blocking downloads from this server for now. Try again later.",
     library_unavailable: "The library is unavailable.",
     song_in_use: "This song is playing or queued. Try again once the requests have cleared.",
     library_name_conflict: "A video or subtitle name is already in use.",

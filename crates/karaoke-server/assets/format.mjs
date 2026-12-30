@@ -163,3 +163,8 @@ export function tuningResetStep(tuning) {
     if (tuning.tempo_percent !== 100) return { type: "set_tempo", percent: 100 };
     return null;
 }
+
+// The YouTube video a downloaded song came from, read from its "Title [id].mp4" name.
+export function songVideoId(songId) {
+    return /\[([A-Za-z0-9_-]{11})(?: [^\]]*)?\]\.mp4$/i.exec(songId)?.[1] ?? null;
+}

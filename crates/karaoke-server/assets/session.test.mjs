@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
-import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
@@ -594,4 +594,11 @@ test("putting the key and tempo back takes the key first, one change at a time",
     assert.deepEqual(tuningResetStep({ ...tuning, semitones: 0 }), { type: "set_tempo", percent: 100 });
     assert.equal(tuningResetStep({ ...tuning, semitones: 0, tempo_percent: 100 }), null);
     assert.equal(tuningResetStep(null), null);
+});
+
+test("a downloaded song's video comes from its name, with or without a copy suffix", () => {
+    assert.equal(songVideoId("Over You [abcdefghij0].mp4"), "abcdefghij0");
+    assert.equal(songVideoId("folder/搁浅 [abc_ef-hij0 360p cc].mp4"), "abc_ef-hij0");
+    assert.equal(songVideoId("Home Video.mp4"), null);
+    assert.equal(songVideoId("Bracket [not an id].mp4"), null);
 });

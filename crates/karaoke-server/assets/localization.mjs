@@ -1,4 +1,10 @@
 const chinese = {
+    "Download again": "重新下载",
+    "Download again in HD": "重新下载高清版",
+    "Download {title} again in HD": "重新下载 {title} 的高清版",
+    "Download {title} again?": "重新下载 {title}？",
+    "A copy up to 1080p replaces this one once it finishes. Its lyrics stay. One song at a time, so YouTube is less likely to block this server.": "下载完成后，最高 1080p 的新版本会替换这一份，歌词会保留。一次只下载一首，以免 YouTube 屏蔽这台服务器。",
+    "Downloading a better copy · {title}": "正在下载更清晰的版本 · {title}",
     "Check loudness again": "重新检测响度",
     "Check the loudness of {title} again": "重新检测 {title} 的响度",
     "Try instrumental again": "重新制作伴奏",
