@@ -169,6 +169,20 @@ dialog .between{margin-bottom:15px}
 dialog p{margin:10px 0}
 dialog input[type=search],dialog input[type=text],dialog select{width:100%}
 .close{width:46px;padding:0;background:var(--soft);border-radius:50%}
+/* Find lyrics: the video title as pills. On is gold with a tick; off stays readable, struck through
+   with a plus, so a wrong guess is one tap. Typing in the field pauses the pills (dashed). */
+#lyric-parts-control .hint{margin:0 0 8px}
+.lyric-parts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.lyric-part{min-height:40px;padding:7px 14px;border-radius:22px;background:transparent;border:1px solid var(--rule);color:var(--muted);font-weight:600;text-decoration:line-through;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.lyric-part::before{content:"+";display:inline-block;margin-right:6px;text-decoration:none}
+.lyric-part[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#222039;text-decoration:none}
+.lyric-part[aria-pressed=true]::before{content:"✓"}
+.lyric-parts.paused .lyric-part{border-style:dashed}
+.lyric-parts.paused .lyric-part[aria-pressed=true]{background:transparent;color:var(--gold)}
+.lyric-query-label{display:block;color:var(--muted);font-size:14px;margin-bottom:6px}
+.lyric-query-edited{margin:8px 0 0}
+.lyric-query-edited small{margin:0}
+.lyric-query-edited button{min-height:38px;padding:6px 12px}
 .profile-card{margin-bottom:16px}
 .avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--gold);flex:none}
 .picture-picker{border:0;padding:0;margin:16px 0}

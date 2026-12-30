@@ -49,3 +49,68 @@ export function unqueuedJobs(jobs, pendingEntryIds) {
 export function jobForEntry(jobs, entryId) {
     return jobs.find(job => (job.entries ?? []).includes(entryId)) ?? null;
 }
+
+// Splits a video title into the words a lyrics search can use: artist, song and the video's own tags.
+// Song and artist start on and tags start off. The singer can turn any part on or off, so a wrong
+// guess costs a tap and nothing is lost.
+const brackets = { "(": ")", "[": "]", "（": "）", "【": "】", "〔": "〕", "《": "》", "「": "」", "『": "』" };
+// These quote a song's name in Chinese and Japanese titles rather than tagging the video.
+const songBrackets = new Set(["《", "「", "『"]);
+const tagWords = new Set(["official", "music", "video", "videos", "lyric", "lyrics", "audio", "hd", "hq", "uhd", "mv", "m", "v",
+    "visualizer", "visualiser", "karaoke", "with", "full", "remaster", "remastered", "explicit", "clean", "new", "pinyin", "sub",
+    "subs", "subtitles", "subtitled", "eng", "english"]);
+const tagCharacters = /动态|動態|歌词|歌詞|官方|完整|高清|高音质|高音質|字幕|中文|拼音|无损|無損|伴奏|纯享|純享|版/g;
+const featuring = /^(?:ft|feat|featuring|prod)\.?(?:\s|$)/i;
+const cjk = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}]";
+const cjkSpace = new RegExp(`(?<=${cjk})\\s+|\\s+(?=${cjk})`, "u");
+
+function isTag(text) {
+    if (featuring.test(text)) return true;
+    const words = text.toLowerCase().replace(tagCharacters, " ").split(/[\s/\-_.,:·]+/).filter(Boolean);
+    return words.every(word => tagWords.has(word) || /^\d{3,4}p$/.test(word) || /^\d+k$/.test(word) || /^(?:19|20)\d\d$/.test(word));
+}
+
+function plainParts(text) {
+    const parts = [];
+    for (const segment of text.split(/\s+[-–—~]\s+|\s*[|｜]\s*/)) {
+        const feat = segment.search(/\s(?:ft|feat|featuring|prod)\.?\s/i);
+        const head = feat < 0 ? segment : segment.slice(0, feat);
+        for (const word of head.split(cjkSpace)) parts.push({ text: word, on: !isTag(word) });
+        if (feat >= 0) parts.push({ text: segment.slice(feat), on: false });
+    }
+    return parts;
+}
+
+export function lyricQueryParts(title) {
+    const raw = [];
+    let plain = "";
+    const characters = Array.from(title ?? "");
+    for (let index = 0; index < characters.length; index += 1) {
+        const opener = characters[index];
+        const close = Object.hasOwn(brackets, opener) ? characters.indexOf(brackets[opener], index + 1) : -1;
+        if (close < 0) {
+            plain += opener;
+            continue;
+        }
+        raw.push(...plainParts(plain));
+        plain = "";
+        raw.push({ text: characters.slice(index + 1, close).join(""), on: songBrackets.has(opener) });
+        index = close;
+    }
+    raw.push(...plainParts(plain));
+    const seen = new Set();
+    const parts = [];
+    for (const part of raw) {
+        const text = part.text.replace(/^[\s"'“”‘’:：,，.]+|[\s"'“”‘’:：,，]+$/gu, "");
+        const key = text.toLowerCase();
+        if (!text || seen.has(key)) continue;
+        seen.add(key);
+        parts.push({ text, on: part.on });
+    }
+    if (!parts.some(part => part.on)) for (const part of parts) part.on = true;
+    return parts;
+}
+
+export function lyricQueryText(parts) {
+    return Array.from(parts.filter(part => part.on).map(part => part.text).join(" ")).slice(0, 128).join("").trim();
+}
