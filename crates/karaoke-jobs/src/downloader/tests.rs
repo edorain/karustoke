@@ -139,3 +139,45 @@ async fn diagnostics_keep_the_start_and_the_end_of_long_output() {
         kept.len()
     );
 }
+
+#[test]
+fn details_move_into_the_private_folder_by_video_id() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    let details = fixture.path().join("details");
+    fs::write(&details, "1200\t20260101\tChannel\tArtist\tTrack\n").expect("write details");
+    let root = fixture.path().join("library");
+    fs::create_dir(&root).expect("create library");
+    super::keep_details(&root, &details, "abcdefghij0").expect("details kept");
+    let kept = root.join(crate::DETAILS_FOLDER).join("abcdefghij0.tsv");
+    assert_eq!(
+        fs::read_to_string(kept).expect("read kept details"),
+        "1200\t20260101\tChannel\tArtist\tTrack\n",
+        "the line moves unchanged"
+    );
+    assert!(!details.exists(), "the staging file is gone");
+    fs::write(&details, vec![b'x'; 5000]).expect("write oversized details");
+    assert!(
+        super::keep_details(&root, &details, "abcdefghij1").is_err(),
+        "oversized details are refused"
+    );
+}
+
+#[test]
+fn covers_move_beside_the_details() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    let root = fixture.path().join("library");
+    fs::create_dir(&root).expect("create library");
+    let thumb = fixture.path().join("thumb.jpg");
+    fs::write(&thumb, b"\xff\xd8 jpeg").expect("write cover");
+    super::keep_thumbnail(&root, &thumb, "abcdefghij0").expect("cover kept");
+    assert_eq!(
+        fs::read(root.join(crate::DETAILS_FOLDER).join("abcdefghij0.jpg"))
+            .expect("read kept cover"),
+        b"\xff\xd8 jpeg",
+        "the picture moves unchanged"
+    );
+    assert!(
+        super::keep_thumbnail(&root, &thumb, "abcdefghij1").is_err(),
+        "a missing cover is an error to log"
+    );
+}

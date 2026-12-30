@@ -3,13 +3,15 @@
 mod catalog;
 mod filesystem;
 mod title;
+mod youtube;
 
 #[cfg(test)]
 mod tests;
 
 pub use catalog::Catalog;
-pub use filesystem::{FileMediaStore, SongRename, SubtitleCandidate};
+pub use filesystem::{FileMediaStore, SongRename, SubtitleCandidate, YoutubeRecord};
 pub use title::{Script, TitleParts, title_parts};
+pub use youtube::{DETAILS_FOLDER, YoutubeDetails};
 
 use std::{io, path::PathBuf};
 
@@ -36,6 +38,15 @@ impl Song {
         let stem = path.file_stem()?;
         let title = download_title(stem).unwrap_or(stem).to_owned();
         Some(Self { id, title })
+    }
+
+    /// The `YouTube` video ID of a recognized download, from its filename suffix.
+    #[must_use]
+    pub fn video_id(&self) -> Option<&str> {
+        let stem = Utf8Path::new(self.id.as_str()).file_stem()?;
+        download_title(stem)?;
+        let (_, suffix) = stem.strip_suffix(']')?.rsplit_once(" [")?;
+        Some(suffix.split_once(' ').map_or(suffix, |(video, _)| video))
     }
 
     /// Returns the exact path to the song's parent folder relative to the library root.

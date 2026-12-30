@@ -534,3 +534,108 @@ fn retrieval_supports_a_maximum_length_song_name_and_deletes_the_private_cache()
     store.delete_song(long.destination()).unwrap();
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn downloads_name_their_video_and_local_files_do_not() {
+    let song = |path: &str| {
+        crate::Song::from_id(SongId::new(path.into()).expect("valid id")).expect("an MP4")
+    };
+    assert_eq!(
+        song("Album/Song [E_ECT9D0Ydk 720p cc].mp4").video_id(),
+        Some("E_ECT9D0Ydk"),
+        "options follow the ID"
+    );
+    assert_eq!(
+        song("Song [abcdefghij0].mp4").video_id(),
+        Some("abcdefghij0"),
+        "a bare suffix"
+    );
+    assert_eq!(
+        song("Song [not a video].mp4").video_id(),
+        None,
+        "other brackets are not downloads"
+    );
+    assert_eq!(song("Song.mp4").video_id(), None, "a local file");
+}
+
+#[test]
+fn kept_youtube_details_are_read_by_video_id() {
+    let (root, store) = fixture();
+    assert!(
+        store
+            .read_youtube_details()
+            .expect("no folder")
+            .0
+            .is_empty(),
+        "a new library has none"
+    );
+    let folder = root.path().join(crate::DETAILS_FOLDER);
+    fs::create_dir(&folder).expect("create details folder");
+    fs::write(
+        folder.join("abcdefghij0.tsv"),
+        "42\t20260101\tChannel\tArtist\tTrack\n",
+    )
+    .expect("write details");
+    fs::write(folder.join("notes.tsv"), "1\t\t\t\t").expect("write a stray file");
+    fs::write(folder.join("abcdefghij1.tsv"), vec![b'1'; 5000]).expect("write oversized details");
+    symlink(
+        folder.join("abcdefghij0.tsv"),
+        folder.join("abcdefghij2.tsv"),
+    )
+    .expect("link details");
+    let (details, skipped) = store.read_youtube_details().expect("read details");
+    assert_eq!(
+        details.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["abcdefghij0"],
+        "only valid entries"
+    );
+    assert_eq!(details["abcdefghij0"].views, Some(42), "the parsed line");
+    assert_eq!(skipped, 2, "the oversized file and the link are skipped");
+    assert_eq!(
+        Catalog::new(store.scan().expect("scan").songs)
+            .folders()
+            .len(),
+        0,
+        "the details folder holds no songs"
+    );
+}
+
+#[test]
+fn kept_covers_open_by_video_id_only() {
+    let (root, store) = fixture();
+    let missing = store
+        .open_youtube_cover("abcdefghij0")
+        .expect_err("no folder yet");
+    assert_eq!(
+        missing.kind(),
+        io::ErrorKind::NotFound,
+        "an unknown cover is not found"
+    );
+    let folder = root.path().join(crate::DETAILS_FOLDER);
+    fs::create_dir(&folder).expect("create details folder");
+    fs::write(folder.join("abcdefghij0.jpg"), b"\xff\xd8 cover").expect("write cover");
+    symlink(
+        folder.join("abcdefghij0.jpg"),
+        folder.join("abcdefghij1.jpg"),
+    )
+    .expect("link cover");
+    let mut bytes = Vec::new();
+    store
+        .open_youtube_cover("abcdefghij0")
+        .expect("open cover")
+        .read_to_end(&mut bytes)
+        .expect("read cover");
+    assert_eq!(bytes, b"\xff\xd8 cover", "the kept picture");
+    assert!(
+        store.open_youtube_cover("abcdefghij1").is_err(),
+        "links are refused"
+    );
+    assert_eq!(
+        store
+            .open_youtube_cover("../escape")
+            .expect_err("bad id")
+            .kind(),
+        io::ErrorKind::InvalidInput,
+        "only video IDs are accepted"
+    );
+}

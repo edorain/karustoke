@@ -1,10 +1,16 @@
-use std::{collections::BTreeSet, io};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+};
 
 use karaoke_core::{EntryId, Revision, SongId, install_download, replace_catalog};
-use karaoke_library::{Catalog, ScanWarningReason, Script, Song, title_parts};
+use karaoke_library::{
+    Catalog, ScanWarningReason, Script, Song, TitleParts, YoutubeDetails, YoutubeRecord,
+    title_parts,
+};
 use karaoke_protocol::{
     LibraryPage, LibraryQuery, LibrarySong, LibrarySort, LibraryStatus, LibraryWarning,
-    LibraryWarningReason, WireRejection, WireScript, WireTitleParts,
+    LibraryWarningReason, WireRejection, WireScript, WireTitleParts, WireYoutubeDetails,
 };
 use tokio::sync::mpsc;
 use tracing::warn;
@@ -26,6 +32,10 @@ pub(super) struct Library {
     status: LibraryStatus,
     warnings: Vec<LibraryWarning>,
     warning_count: usize,
+    youtube: YoutubeRecord,
+    added: BTreeMap<SongId, i64>,
+    /// Videos the details worker was given in this run, so each is tried once.
+    details_tried: BTreeSet<String>,
 }
 
 impl Library {
@@ -52,6 +62,8 @@ impl Library {
     fn install(&mut self, scan: Scanned) {
         self.status = LibraryStatus::Ready;
         self.catalog = scan.catalog;
+        self.youtube = scan.youtube;
+        self.added = scan.added;
         self.warning_count = scan.warnings.len();
         self.warnings = scan
             .warnings
@@ -163,6 +175,45 @@ impl Session {
         }
     }
 
+    pub(super) fn details_message(&mut self, message: super::DetailsMessage) {
+        match message {
+            super::DetailsMessage::Next(reply) => self.next_details(reply),
+            super::DetailsMessage::Fetched(fetched) => self.details_fetched(fetched),
+        }
+    }
+
+    /// Gives the details worker one older download to fill in, but only
+    /// while downloads and vocal separation have nothing to do.
+    fn next_details(&mut self, reply: tokio::sync::oneshot::Sender<Option<karaoke_jobs::VideoId>>) {
+        let video = if self.downloads.idle() && self.instrumentals.idle() {
+            let library = &self.library;
+            crate::details_worker::candidate(
+                library.catalog.search("").filter_map(Song::video_id),
+                |video| library.youtube.contains_key(video),
+                &library.details_tried,
+            )
+        } else {
+            None
+        };
+        if let Some(video) = &video {
+            self.library.details_tried.insert(video.as_str().to_owned());
+            tracing::debug!(video = video.as_str(), "details fetch started");
+        }
+        if reply.send(video).is_err() {
+            tracing::debug!("details worker stopped");
+        }
+    }
+
+    /// A finished fetch left new details on disk; a scan reads them.
+    fn details_fetched(&self, fetched: bool) {
+        if fetched
+            && let Err(reason) = self.library.request()
+            && reason != WireRejection::Busy
+        {
+            warn!(%reason, "details refresh unavailable");
+        }
+    }
+
     pub(super) fn browse_reply(
         &self,
         query: &LibraryQuery,
@@ -178,11 +229,16 @@ impl Session {
         let catalog = &self.library.catalog;
         let text = query.q.as_deref().unwrap_or("");
         let folder = query.folder.as_deref();
-        let qualities = &self.qualities;
+        let known = Known {
+            qualities: &self.qualities,
+            youtube: &self.library.youtube,
+            added: &self.library.added,
+            plays: &self.plays,
+        };
         let mut songs = match query.sort {
-            LibrarySort::TitleAsc => page_songs(catalog.search(text), folder, offset, qualities),
+            LibrarySort::TitleAsc => page_songs(catalog.search(text), folder, offset, &known),
             LibrarySort::TitleDesc => {
-                page_songs(catalog.search_descending(text), folder, offset, qualities)
+                page_songs(catalog.search_descending(text), folder, offset, &known)
             }
         };
         let next_offset = if songs.len() > PAGE_SIZE {
@@ -199,33 +255,63 @@ impl Session {
             warning_count: self.library.warning_count,
             warnings: self.library.warnings.clone(),
             folders: catalog.folders().to_vec(),
+            sung_tonight: self
+                .plays
+                .tonight()
+                .iter()
+                .filter(|song| self.state.has_song(song))
+                .map(|song| song.as_str().to_owned())
+                .collect(),
         }
     }
+}
+
+/// What the server has learned about songs beyond their files.
+struct Known<'a> {
+    qualities: &'a Qualities,
+    youtube: &'a YoutubeRecord,
+    added: &'a BTreeMap<SongId, i64>,
+    plays: &'a super::plays::Plays,
 }
 
 fn page_songs<'a>(
     songs: impl Iterator<Item = &'a Song>,
     folder: Option<&str>,
     offset: usize,
-    qualities: &Qualities,
+    known: &Known<'_>,
 ) -> Vec<LibrarySong> {
     songs
         .filter(|song| folder.is_none_or(|folder| song.folder() == folder))
         .skip(offset)
         .take(PAGE_SIZE.saturating_add(1))
-        .map(|song| LibrarySong {
-            song_id: song.id.as_str().to_owned(),
-            title: song.title.clone(),
-            parsed: parsed_title(&song.title),
-            quality: qualities.get(&song.id),
+        .map(|song| {
+            let youtube = song.video_id().and_then(|video| known.youtube.get(video));
+            LibrarySong {
+                song_id: song.id.as_str().to_owned(),
+                title: song.title.clone(),
+                parsed: parsed_title(&song.title, youtube),
+                youtube: youtube.map(wire_youtube),
+                added: known.added.get(&song.id).copied(),
+                plays: known.plays.count(&song.id),
+                quality: known.qualities.get(&song.id),
+            }
         })
         .collect()
 }
 
-/// The rules' first guess at artist and song title. Cheap enough to run for
-/// each page, so it needs no cache and always follows a rename.
-fn parsed_title(title: &str) -> WireTitleParts {
-    let parts = title_parts(title);
+/// `YouTube`'s own artist and track when it lists both, otherwise the rules'
+/// guess. Cheap enough to run for each page, so it needs no cache and always
+/// follows a rename.
+fn parsed_title(title: &str, youtube: Option<&YoutubeDetails>) -> WireTitleParts {
+    let parts = youtube.and_then(YoutubeDetails::song).map_or_else(
+        || title_parts(title),
+        |(artist, track)| TitleParts {
+            artist: Some(artist.to_owned()),
+            script: title_parts(track).script,
+            title: track.to_owned(),
+            sure: true,
+        },
+    );
     WireTitleParts {
         artist: parts.artist,
         title: parts.title,
@@ -235,5 +321,13 @@ fn parsed_title(title: &str) -> WireTitleParts {
             Script::Other => WireScript::Other,
         },
         sure: parts.sure,
+    }
+}
+
+fn wire_youtube(details: &YoutubeDetails) -> WireYoutubeDetails {
+    WireYoutubeDetails {
+        views: details.views,
+        uploaded: details.uploaded.clone(),
+        channel: details.channel.clone(),
     }
 }

@@ -6,6 +6,7 @@ import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
 import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
+import { createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 
 const t = initializeLocalization();
@@ -181,6 +182,20 @@ let revision = null;
 let nextOffset = null;
 let libraryRevision = null;
 let instrumentals = null;
+const librarySongs = new Map();
+let feedFilter = () => true;
+const feed = createFeed({
+    t,
+    root: pick("feed"),
+    page: pick("feed-page"),
+    coverHeaders: () => session.authorizationHeaders(),
+    add: song => dispatch({ type: "add_to_queue", song_id: song.song_id }),
+    ready: song => instrumentals?.get(song) === "ready",
+    onFilter(matches) {
+        feedFilter = matches;
+        applyFeedFilter();
+    },
+});
 let audioSelection = null;
 let seekRange = null;
 let confirmedTuning = null;
@@ -295,6 +310,7 @@ function dispatch(intent, expectedRevision = null) {
     } : intent;
     const sent = session.command(command, expectedRevision);
     if (sent) showNotice("");
+    if (sent && intent.type === "add_to_queue") feed.noteAdded(intent.song_id);
     // A requested download leaves the search empty, ready for the next song.
     if (sent && intent.type === "download_and_queue") setSearch("");
     return sent;
@@ -601,6 +617,7 @@ function render(model, identity) {
     }
     if (entryDialog.open && !view.pending.some(entry => entry.entry_id === selectedEntry)) entryDialog.close();
     const current = view.playback.entry;
+    void refreshFeed(current?.entry_id ?? null);
     const loading = view.playback.type === "loading";
     const paused = view.playback.type === "paused";
     write(playerLabel, !current ? t("Room is quiet") : loading ? t("Loading") : paused ? t("Paused") : t("Now playing"));
@@ -896,6 +913,7 @@ function renderQueueSeparator() {
 }
 
 function refreshInstrumentals(song) {
+    feed.readinessChanged();
     renderQueueSeparator();
     instrumentalAvailability.hidden = !live || instrumentals !== null;
     renderAudio();
@@ -1100,7 +1118,9 @@ function renderLibrary(page, offset) {
             button(t("+ Add"), { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add"),
         ];
         // The parsed song title leads, with the artist under it once the title names one.
-        const item = row(song.parsed?.title || song.title, song.parsed?.artist ?? "", actions, song.song_id);
+        librarySongs.set(song.song_id, song);
+        const item = row(songTitle(song), songArtist(song), actions, song.song_id);
+        item.dataset.songId = song.song_id;
         if (isHost()) {
             const text = item.querySelector(".row-text");
             const quality = document.createElement("small");
@@ -1120,11 +1140,12 @@ function renderLibrary(page, offset) {
     });
     if (offset === 0) songs.replaceChildren(...entries);
     else songs.append(...entries);
+    applyFeedFilter();
     libraryRevision = page.catalog_revision;
     nextOffset = page.next_offset;
     more.hidden = nextOffset === null;
     librarySummary.hidden = songs.children.length === 0;
-    write(libraryCount, t("{count} songs", { count: songs.children.length }) + (nextOffset === null ? "" : "+"));
+    writeLibraryCount();
     if (page.status === "failed") write(libraryStatus, t("The latest scan failed. Previous results are still available."));
     else if (page.status === "starting") write(libraryStatus, t("Scanning the library…"));
     else if (page.status === "not_configured") write(libraryStatus, t("The host has yet to set a song folder."));
@@ -1167,6 +1188,51 @@ function deleteButton(song) {
 
 
 
+
+// Chips narrow the full list too, so rows they leave out are set aside, not removed.
+function applyFeedFilter() {
+    for (const item of songs.children) {
+        const song = librarySongs.get(item.dataset.songId);
+        item.toggleAttribute("data-feed-hidden", Boolean(song) && !feedFilter(song));
+    }
+    writeLibraryCount();
+}
+
+function writeLibraryCount() {
+    const shown = Array.from(songs.children).filter(item => !item.hasAttribute("data-feed-hidden")).length;
+    write(libraryCount, t("{count} songs", { count: shown }) + (nextOffset === null ? "" : "+"));
+}
+
+// The feed shows the whole library while nothing narrows the list: no search,
+// the default order and every folder.
+function showFeed(page) {
+    const browsing = !search.value.trim() && librarySort.value === "title_asc" && !libraryFolder.value;
+    if (!browsing || page.next_offset !== null || !page.songs.length) {
+        feed.hide();
+        return;
+    }
+    feed.show(page.songs, page.sung_tonight ?? []);
+}
+
+// When a song ends, the Sung tonight and Room favourites rows change. Refresh
+// only the feed, so the list under it keeps its place.
+let feedSong = null;
+async function refreshFeed(entry) {
+    if (entry === feedSong) return;
+    const ended = feedSong !== null;
+    feedSong = entry;
+    if (!ended || !live || !feed.visible() || browseRequest) return;
+    try {
+        const params = new URLSearchParams({ q: "", offset: "0", sort: "title_asc" });
+        const response = await fetch(`/library?${params}`, { cache: "no-store", headers: session.authorizationHeaders() });
+        if (!response.ok || browseRequest) return;
+        const page = await response.json();
+        if (page.catalog_revision === libraryRevision && feed.visible()) showFeed(page);
+    } catch {
+        // The next browse redraws the feed.
+    }
+}
+
 async function browse(offset = 0) {
     clearTimeout(searchTimer);
     if (!live) return;
@@ -1193,6 +1259,7 @@ async function browse(offset = 0) {
             return;
         }
         renderLibrary(page, offset);
+        if (offset === 0) showFeed(page);
         renderYoutube();
     } catch {
         if (!request.signal.aborted) write(libraryStatus, t("Search unavailable. Try again."));
@@ -1269,6 +1336,7 @@ const session = createSessionClient({
     },
     onStatus(status) {
         live = status === "Live";
+        feed.setLive(live);
         lyricStyle.setLive(live);
         hostAccess.hidden = !live || lanHost || localHost;
         if (joinPrompt && status === "Join required" && !joinPrompt.open) joinPrompt.showModal();
@@ -1463,6 +1531,7 @@ search.addEventListener("input", () => {
     browseRequest?.abort();
     nextOffset = null;
     songs.replaceChildren();
+    if (search.value.trim()) feed.hide();
     more.hidden = true;
     write(libraryStatus, t("Searching…"));
     resetYoutube();

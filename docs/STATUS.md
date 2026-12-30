@@ -1,5 +1,32 @@
 # Status
 
+## Songs page: play counts (2026-12-30)
+
+- Last step of the Songs home feed. LIB16. The actor counts a song when a position report passes half the length the player reported, once per load; `play_counts.rs` saves the counts the same way lyric style is saved. The feed's Sung tonight and Room favourites rows use them.
+- Not built: Not sung in a while. The server has no wall clock, so it would need dates from the player or the phone; left for later.
+- VERIFIED. New tests: counts round-trip through the file format (Unicode and newlines in paths), downloads count by video ID, a song counts once at halfway and not again, the library page lists tonight's songs, and the feed rows' order and thresholds. Formatting, clippy and the touched tests pass locally.
+- UNVERIFIED. Counting on Omanja with real mpv position reports; the Chromium suite runs only in CI.
+
+## Songs page: the home feed (2026-12-30)
+
+- Layout A from the redesign the human picked on 2026-12-30, with the changes they asked for: no song sheet or artist page (an artist tap is a filter chip, cards add directly), Popular on YouTube in place of Ready to sing, and the revised UI rule (rows with nothing in them are left out, a chip leaves no disabled rows). LIB15. New `feed.mjs` holds a pure row model, tested in `session.test.mjs`, and the drawing; `phone.mjs` shows it only while browsing the whole library and hides list rows a chip leaves out. Rows that need play history (Sung tonight, Room favourites, Not sung in a while) come with play counts in a later step.
+- Left for later from the proposal: letter headings in the A–Z list, a search that asks YouTube by itself after no library match, and downloads in progress shown in New this week.
+- VERIFIED. New node tests cover row order and contents, the Recently added fallback, chips and tiles; `node crates/karaoke-server/assets/session.test.mjs` passes here. A jsdom smoke run of `feed.mjs` drew the rows, chips, See all page and back, and disabled the controls offline. The server serves the new module.
+- UNVERIFIED. The Chromium suite runs only in CI (no Chromium here), so the feed's look, sideways scrolling and the existing checks with a feed above the list are first seen there. Not seen on a physical phone.
+
+## Songs page: covers kept with downloads (2026-12-30)
+
+- Third step of the Songs home feed. yt-dlp writes the thumbnail as JPEG (`--write-thumbnail --convert-thumbnails jpg`, with its own `--output thumbnail:` placed before the payload's so test fixtures still read the payload), kept as `.karaoke-youtube/<video id>.jpg`; `/art/cover` serves it (LIB13).
+- VERIFIED. New tests: the command asks for a JPEG cover and keeps the payload output last, the cover moves by video ID, the store opens covers by ID only and refuses links, and the route needs a session and a real JPEG. Formatting, clippy and the touched crates' tests pass locally.
+- Older downloads (LIB14): a details worker asks the actor for one video every three minutes and gets one only while downloads and vocal separation are idle; it fetches details and the cover without the media, then a rescan reads them. A block pauses it for an hour. The human approved filling in older songs slowly on 2026-12-30. For about 35 older songs this takes roughly two hours of idle time. New tests cover the fetch command, the candidate choice and the actor handing each older download out once.
+- UNVERIFIED. A real yt-dlp run: that the thumbnail converts to JPEG with the container's ffmpeg and that a conversion failure does not fail the download.
+
+## Songs page: YouTube details kept with downloads (2026-12-30)
+
+- Second step of the Songs home feed. yt-dlp prints the view count, upload date, channel, artist and track to a details file, kept as `.karaoke-youtube/<video id>.tsv` (LIB12). Scans read it; pages carry `youtube` and prefer YouTube's artist and track. The human chose "Popular on YouTube" over a Ready to sing row on 2026-12-30; it will use these views. Older downloads have no details yet; filling them in slowly is a later step.
+- VERIFIED. New tests: the command prints details before the title (the browser fixture reads the last print as the title), the details move by video ID and oversized ones are refused, parsing of full and partial lines, reading the folder past stray, oversized and linked entries, video IDs from download names, and the page fields. Formatting, clippy and `cargo test --workspace` pass locally, except `separator::cache::tests::persistent_cache_recovers_staging_enforces_budget_and_drops_retired_versions`, which fails here in a full run as root and passes alone; it also failed on the previous branch, which did not touch karaoke-jobs, and passes in CI. Existing test literals gained the empty field in a `test-change:` commit.
+- UNVERIFIED. A real yt-dlp 2026.12.12 run: that `%(artist|)s` and `%(track|)s` fill for music videos and that `--print-to-file` writes the details file after the move.
+
 ## Now Playing: scrolling pages and a tappable Instrumental (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a screenshot of the Lyrics tab on an Android phone: the control pages scroll on smaller screens but looked fixed, so Advanced · Video timing sat cut off at the card with no hint. They picked option A of the scroll cue mockups and added their own idea for the audio switch (LAY06, VOC04).

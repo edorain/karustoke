@@ -19,6 +19,10 @@ pub use separator::{PreparedAudio, Separator};
 
 const MAX_JOBS: usize = 8;
 
+/// Library folder where downloads keep `YouTube`'s details of each video.
+/// `karaoke-library` reads the same folder.
+pub const DETAILS_FOLDER: &str = ".karaoke-youtube";
+
 /// An identifier for one `YouTube` video.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VideoId(String);

@@ -34,6 +34,11 @@ pub(super) struct Downloads {
 }
 
 impl Downloads {
+    /// Whether no download is running or waiting.
+    pub(super) fn idle(&self) -> bool {
+        self.running.is_none() && self.jobs.active().next().is_none()
+    }
+
     pub(super) fn configure(&mut self, worker: mpsc::Sender<DownloadTask>) {
         self.worker = Some(worker);
     }

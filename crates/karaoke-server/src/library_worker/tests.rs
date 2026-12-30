@@ -64,3 +64,43 @@ async fn worker_scans_at_startup_and_on_request_then_shuts_down() {
         "the blocking worker joins on shutdown"
     );
 }
+
+#[test]
+fn downloads_and_the_library_share_the_details_folder() {
+    assert_eq!(
+        karaoke_jobs::DETAILS_FOLDER,
+        karaoke_library::DETAILS_FOLDER,
+        "the downloader writes where the scan reads"
+    );
+}
+
+#[tokio::test]
+async fn scans_carry_file_times_and_kept_youtube_details() {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let root = tempfile::tempdir().expect("temporary library");
+    let song = root.path().join("Song [abcdefghij0].mp4");
+    fs::write(&song, b"fixture").expect("write source");
+    let folder = root.path().join(karaoke_library::DETAILS_FOLDER);
+    fs::create_dir(&folder).expect("details folder");
+    fs::write(folder.join("abcdefghij0.tsv"), "7\t\t\t\t\n").expect("details");
+    let expected = fs::metadata(&song).expect("source metadata").mtime();
+    let store = FileMediaStore::new(root.path().to_str().expect("UTF-8 fixture root").into());
+    let shutdown = CancellationToken::new();
+    let worker_stop = shutdown.clone();
+    let (requests, scans) = mpsc::channel(1);
+    let (actor, mut mailbox) = mpsc::channel(2);
+    let mut tasks = JoinSet::new();
+    tasks.spawn_blocking(move || run(&store, scans, &actor, &worker_stop));
+    let scan = next_scan(&mut mailbox).await;
+    let id = karaoke_core::SongId::new("Song [abcdefghij0].mp4".into()).expect("valid id");
+    assert_eq!(scan.added.get(&id), Some(&expected), "the file's time");
+    assert_eq!(
+        scan.youtube["abcdefghij0"].views,
+        Some(7),
+        "the kept details"
+    );
+    shutdown.cancel();
+    drop(requests);
+    tasks.join_all().await;
+}

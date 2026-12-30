@@ -13,6 +13,7 @@ use axum::{
     routing::{get, post},
 };
 use karaoke_core::SongId;
+use karaoke_library::FileMediaStore;
 use karaoke_protocol::{
     ClientMessage, DecodeError, ErrorCode, LibraryQuery, MAX_INBOUND_BYTES, ServerMessage,
     SessionToken, VERSION, WireRejection, WireRole, decode_client, encode_diagnostics,
@@ -30,6 +31,7 @@ use crate::{
     config::Endpoint,
 };
 
+mod art;
 mod phone;
 #[cfg(test)]
 mod tests;
@@ -138,6 +140,11 @@ pub(crate) fn router_with_youtube(
         downloader: Arc::clone(downloader),
         permits: Arc::clone(permits),
     }))
+}
+
+/// Serves the cover pictures that downloads kept in the library.
+pub(crate) fn art_router(listener: Listener, store: FileMediaStore) -> Router {
+    art::router(art::ArtListener { listener, store })
 }
 
 pub(crate) fn tv_routes(
