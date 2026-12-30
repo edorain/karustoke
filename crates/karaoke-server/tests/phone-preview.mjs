@@ -183,6 +183,7 @@ cp "$KARAOKE_LIBRARY_ROOT/First.mp4" "$payload" && printf 'Acquired song\\n' > "
     assert.equal(await client.js("document.querySelector('#youtube-availability').hidden"), true);
     await client.tap("#youtube-search");
     await client.wait("document.querySelector('#youtube-results button')?.textContent === 'Download & queue'");
+    await checkDownloadSettingsLook(client);
     await chooseCopy(client, "up_to_360p");
     await client.tap("#youtube-results button");
     await client.wait(downloaded);
@@ -214,6 +215,28 @@ cp "$KARAOKE_LIBRARY_ROOT/First.mp4" "$payload" && printf 'Acquired song\\n' > "
 const toastText = "document.querySelector('#notice-text').textContent";
 const toastShown = "!document.querySelector('#notice').hidden";
 const downloaded = `${toastShown} && ${toastText} === 'Download added to the song library.'`;
+
+// Quality & captions looks like the Sort and folders button: a bordered pill with an icon and a chevron.
+async function checkDownloadSettingsLook(client) {
+    const look = selector => client.js(`(() => {
+        const summary = document.querySelector('${selector}');
+        const style = getComputedStyle(summary);
+        const chevron = getComputedStyle(summary, '::after');
+        return {
+            border: style.borderTopStyle + ' ' + style.borderTopWidth,
+            radius: style.borderTopLeftRadius,
+            icon: summary.querySelector('svg')?.getBoundingClientRect().width > 0,
+            chevron: chevron.content !== 'none' && chevron.borderRightStyle === 'solid',
+            height: summary.getBoundingClientRect().height,
+        };
+    })()`);
+    const settings = await look("#download-settings > summary");
+    const filters = await look("details.filters > summary");
+    assert.deepEqual({ ...settings, height: undefined }, { ...filters, height: undefined },
+        "Quality & captions is styled like Sort and folders");
+    assert(settings.icon && settings.chevron && settings.border.startsWith("solid"), "Quality & captions looks tappable");
+    assert(settings.height >= 44, "Quality & captions is a full-size tap target");
+}
 
 // Picks a quality and toggles captions in the collapsed "Quality & captions" section.
 async function chooseCopy(client, quality) {
