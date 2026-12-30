@@ -25,12 +25,14 @@ use crate::{Player, PlayerCaps, PlayerEvent};
 
 mod audio;
 mod events;
+mod glow;
 mod loudness;
 mod subtitles;
 mod tuning;
 mod window;
 use audio::AudioTracks;
 use events::IpcEvents;
+use glow::GlowWidth;
 pub use subtitles::SubtitleTrack;
 
 #[cfg(test)]
@@ -386,8 +388,12 @@ struct Engine {
     window: window::Controls,
     output: MpvOutput,
     showing: Showing,
-    /// The descriptor of the loaded song, kept open while mpv may read it.
+    /// The descriptor of the loaded song or idle loop, kept open while mpv may read it.
     media: Option<File>,
+    /// The idle glow's width, switched with the G key on the idle screen.
+    glow: GlowWidth,
+    /// The join drawing last shown on the idle screen, kept to redraw it after a switch.
+    idle_drawing: Option<String>,
 }
 
 impl Engine {
@@ -419,6 +425,8 @@ impl Engine {
             output: options.output,
             showing: Showing::Nothing,
             media: None,
+            glow: GlowWidth::default(),
+            idle_drawing: None,
         };
         let ready = async {
             if engine.output == MpvOutput::Fullscreen {
@@ -459,6 +467,7 @@ impl Engine {
             json!(["set_property", "ab-loop-b", "no"]),
             json!(["set_property", "aid", "auto"]),
             json!(["set_property", "sid", "auto"]),
+            json!(["set_property", "loop-file", "no"]),
             qr_command(None),
             json!(["osd-overlay", 43_i32, "none", ""]),
             notice_command(None),
@@ -514,12 +523,17 @@ impl Engine {
         Ok(())
     }
 
-    /// Shows the moving idle background with its join drawing and exit hint.
+    /// Shows the idle screen: the glow loop on repeat, with the join drawing and exit hint over it.
     async fn present_idle(&mut self, drawing: &str) -> io::Result<()> {
         self.reset_window().await?;
         self.window = window::Controls::Idle;
-        self.exchange(idle_background_command()).await?;
-        self.media = None;
+        self.idle_drawing = Some(drawing.to_owned());
+        let glow = glow::open(self.glow)?;
+        let path = format!("/proc/{}/fd/{}", std::process::id(), glow.as_raw_fd());
+        self.exchange(json!(["set_property", "loop-file", "inf"]))
+            .await?;
+        self.exchange(load_command(&path, "mov")).await?;
+        self.media = Some(glow);
         self.begin_generation(PlayToken::new(0), Showing::Idle);
         loop {
             match self.poll_event(Duration::from_millis(100)).await? {
@@ -673,29 +687,6 @@ fn spawn(
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
-}
-
-/// The idle screen's background: the app's night colour with a thin band of deep coral, violet
-/// and gold turning around the edges, which also hides a TV's edge bleed. A colour wheel is
-/// drawn once and turned at 320x180, about once every 18 seconds. A small mask redrawn each
-/// frame fades the band out on an S-curve whose reach drifts along each edge, so the fade never
-/// settles into a line. The mask measures distance in pixels from a rectangle with small
-/// rounded corners, so the band is as wide in the corners as along the edges and every edge
-/// gets the same width (an earlier superellipse made big bright corner wedges on the TV). The band stays thin and well under full brightness, because a TV's
-/// picture settings brighten it a lot (the first version washed out to pastel on a real TV).
-/// mpv scales the soft result to the screen; text and the QR code stay sharp in the overlay.
-const IDLE_BACKGROUND: &str = concat!(
-    "nullsrc=s=480x480:r=30,trim=end_frame=1,format=gbrp,geq=r='(232*pow(0.5+0.5*cos(atan2(Y-240,X-240)),4)+96*pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),4)+224*pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),4))/(pow(0.5+0.5*cos(atan2(Y-240,X-240)),4)+pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),4)+pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),4))':g='(72*pow(0.5+0.5*cos(atan2(Y-240,X-240)),4)+48*pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),4)+150*pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),4))/(pow(0.5+0.5*cos(atan2(Y-240,X-240)),4)+pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),4)+pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),4))':b='(52*pow(0.5+0.5*cos(atan2(Y-240,X-240)),4)+224*pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),4)+32*pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),4))/(pow(0.5+0.5*cos(atan2(Y-240,X-240)),4)+pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),4)+pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),4))',",
-    "loop=loop=-1:size=1,rotate=a=t*0.35:ow=320:oh=180,format=gbrp[glow];",
-    "color=c=0x100e16:s=320x180:r=30,format=gbrp[night];nullsrc=s=80x45:r=30,",
-    "format=gray,geq=lum='150*pow(clip(((hypot(max((abs(X-40)-32.5+2.5),0),max((abs(Y-22.5)-15+2.5),0))+min(max((abs(X-40)-32.5+2.5),(abs(Y-22.5)-15+2.5)),0)-2.5)+0.4+0.5*sin(X/9.2+T*0.62)*cos(Y/5.8-T*0.46)+0.3*sin((X+Y)/7.2-T*0.34))/5.0,0,1),2)*(3-2*clip(((hypot(max((abs(X-40)-32.5+2.5),0),max((abs(Y-22.5)-15+2.5),0))+min(max((abs(X-40)-32.5+2.5),(abs(Y-22.5)-15+2.5)),0)-2.5)+0.4+0.5*sin(X/9.2+T*0.62)*cos(Y/5.8-T*0.46)+0.3*sin((X+Y)/7.2-T*0.34))/5.0,0,1))',",
-    "scale=320:180:flags=bicubic,format=gbrp[edge];[night][glow][edge]maskedmerge,",
-    "format=yuv420p[out0]",
-);
-
-/// Loads the idle background into the window.
-fn idle_background_command() -> Value {
-    load_command(&format!("av://lavfi:{IDLE_BACKGROUND}"), "lavfi")
 }
 
 /// Replaces the current file. The container format applies to this file only,

@@ -111,10 +111,12 @@ pub(super) enum Input {
     Click(f64, f64),
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Message {
     Key(Input),
     Mouse,
+    /// The G key: switch the idle glow's width.
+    Glow,
 }
 
 impl Message {
@@ -128,6 +130,7 @@ impl Message {
             "karaoke-exit-yes" => Some(Self::Key(Input::Confirm)),
             "karaoke-exit-no" => Some(Self::Key(Input::Cancel)),
             "karaoke-exit-click" => Some(Self::Mouse),
+            "karaoke-glow" => Some(Self::Glow),
             _ => None,
         }
     }
@@ -197,7 +200,11 @@ impl Engine {
     pub(super) async fn bind_exit(&mut self) -> io::Result<()> {
         self.bind("ESC", "karaoke-exit").await?;
         match self.window {
-            Controls::Idle => self.bind("MBTN_LEFT", "karaoke-exit-click").await,
+            Controls::Idle => {
+                self.bind("g", "karaoke-glow").await?;
+                self.bind("G", "karaoke-glow").await?;
+                self.bind("MBTN_LEFT", "karaoke-exit-click").await
+            }
             Controls::Playing | Controls::Confirming(_) => {
                 self.bind("y", "karaoke-exit-yes").await?;
                 self.bind("Y", "karaoke-exit-yes").await?;
@@ -220,6 +227,10 @@ impl Engine {
     pub(super) async fn service_exit(&mut self) -> io::Result<bool> {
         while let Some(message) = self.events.window_input.pop_front() {
             let input = match message {
+                Message::Glow => {
+                    self.switch_glow().await?;
+                    continue;
+                }
                 Message::Key(input) => input,
                 Message::Mouse => {
                     let Some(input) = self.click().await? else {
@@ -262,6 +273,18 @@ impl Engine {
     pub(super) async fn draw_exit_hint(&mut self) -> io::Result<()> {
         self.exchange(overlay(HINT)).await?;
         Ok(())
+    }
+
+    /// Shows the next glow width on the idle screen. Ignored over a song or the exit card.
+    async fn switch_glow(&mut self) -> io::Result<()> {
+        if self.showing != super::Showing::Idle || !matches!(self.window, Controls::Idle) {
+            return Ok(());
+        }
+        let Some(drawing) = self.idle_drawing.clone() else {
+            return Ok(());
+        };
+        self.glow = self.glow.next();
+        self.present_idle(&drawing).await
     }
 
     /// Thanks the room for a moment before the window closes.
