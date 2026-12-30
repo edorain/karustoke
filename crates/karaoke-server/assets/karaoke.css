@@ -222,6 +222,7 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .audio-switch small[hidden]{display:none}
 .audio-auto{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .audio-auto[hidden]{display:none}
+.audio-auto.disabled{opacity:.55}
 .audio-auto input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--coral)}
 #player-controls{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain;scroll-behavior:auto}
 .control-page{flex:0 0 100%;min-width:0;height:100%;padding:0 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;font-variant-numeric:tabular-nums}

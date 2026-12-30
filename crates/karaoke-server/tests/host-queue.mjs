@@ -1,7 +1,7 @@
 // The host Queue tab from the human's 2026-12-30 screenshot: a quiet room's top bar, one row per
 // queued download with its Cancel in the Edit sheet, and the Up next heading on one line.
 import assert from "node:assert/strict";
-import { editEntry, showCard } from "./guest-page.mjs";
+import { editEntry, showCard, showControls } from "./guest-page.mjs";
 
 const shown = selector => `document.querySelector('${selector}').getClientRects().length > 0`;
 
@@ -50,4 +50,22 @@ export async function checkQueuedDownloadRow(host) {
     assert(heading.beside, "+ Find songs sits beside the heading");
     console.log("PASS queued download row and Up next heading");
     return title;
+}
+
+// Not relevant means disabled, not hidden (the human's rule, 2026-12-30): with nothing playing,
+// every Now Playing control is in its place and disabled.
+export async function checkQuietRoomControls(client) {
+    const pages = [
+        [0, ["#seek", "#seek-back", "#restart", "#seek-forward", "#loop"]],
+        [1, ["#pitch-down", "#pitch-up", "#tempo-down", "#tempo-up"]],
+        [2, ["#subtitles", "#open-find-lyrics", "#lyric-earlier", "#lyric-later", "#lyric-reset", "#video-earlier", "#video-later", "#video-reset"]],
+    ];
+    for (const [page, controls] of pages) {
+        await showControls(client, page);
+        for (const control of controls) {
+            assert(await client.js(shown(control)), `${control} keeps its place while the room is quiet`);
+            assert(await client.js(`document.querySelector('${control}').disabled`), `${control} is disabled while the room is quiet`);
+        }
+    }
+    console.log("PASS quiet room Now Playing controls are disabled, not hidden");
 }

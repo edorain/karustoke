@@ -47,7 +47,7 @@
                 <button id="audio-original" type="button" aria-pressed="true" disabled>Original</button>
                 <button id="audio-instrumental" type="button" aria-pressed="false" disabled>Instrumental<small id="audio-instrumental-status" hidden></small></button>
             </div>
-            <label id="audio-auto" class="audio-auto" hidden><input id="audio-auto-switch" type="checkbox" disabled> Switch to Instrumental when it’s ready</label>
+            <label id="audio-auto" class="audio-auto disabled"><input id="audio-auto-switch" type="checkbox" disabled> Switch to Instrumental when it’s ready</label>
         </div>
         <div id="player-pages" role="tablist" aria-label="Song controls">
             <button id="control-tab-0" type="button" role="tab" aria-controls="control-panel-0" aria-selected="false" tabindex="-1">Playback</button>
@@ -60,7 +60,7 @@
                     <p class="hint">Room is quiet</p>
                     <button type="button" class="primary" data-go="find">Pick a song</button>
                 </div>
-                <div id="playback-group" class="control-group" hidden>
+                <div id="playback-group" class="control-group">
                     <section class="practice">
                         <div class="between"><b id="time">0:00</b><span id="seek-hint">Drag to seek</span><span id="seek-duration"></span></div>
                         <p id="current-instrumental" class="hint" hidden></p>
@@ -78,7 +78,7 @@
                         </div>
                     </section>
                 </div>
-                <div id="loop-group" class="control-group" hidden>
+                <div id="loop-group" class="control-group">
                     <div class="loop-box">
                         <h2>Practice loop</h2>
                         <button id="loop" type="button" disabled>Loop last 10s</button>
@@ -91,7 +91,7 @@
             </section>
             <section class="control-page" id="control-panel-1" role="tabpanel" aria-labelledby="control-tab-1">
                 <div class="control-group">
-                    <div id="pitch-tempo" class="knobs" role="group" aria-label="Shared playback settings" hidden>
+                    <div id="pitch-tempo" class="knobs" role="group" aria-label="Shared playback settings">
                         <div>
                             <div class="between"><strong>Key</strong><b id="pitch">0</b></div>
                             <div class="increments"><button id="pitch-down" type="button" aria-label="Key down one semitone" disabled>−</button><button id="pitch-up" type="button" aria-label="Key up one semitone" disabled>+</button></div>
@@ -123,7 +123,7 @@
                     <p id="subtitle-empty" class="hint">This song has no lyric tracks yet.</p>
                 </div>
                 <div class="control-group">
-                    <div id="lyric-timing-control" class="timing" role="group" aria-label="Lyric timing" hidden>
+                    <div id="lyric-timing-control" class="timing" role="group" aria-label="Lyric timing">
                         <div class="between"><strong>Lyric timing</strong><b id="lyric-offset">0 ms</b></div>
                         <div class="between hint"><span>Earlier</span><span>Later</span></div>
                         <div class="increments">
@@ -136,7 +136,7 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <details id="video-timing-control" class="adv" open hidden>
+                    <details id="video-timing-control" class="adv" open>
                         <summary>Advanced · Video timing</summary>
                         <div class="timing" role="group" aria-label="Video timing relative to audio">
                             <div class="between"><strong>Video timing</strong><b id="video-offset">0 ms</b></div>
@@ -171,7 +171,7 @@
                     <form id="search-form" class="search">
                         <svg aria-hidden="true"><use href="#i-search"/></svg>
                         <input id="search" type="search" aria-label="Find songs" placeholder="Song, artist or YouTube link" maxlength="256" disabled>
-                        <button id="search-clear" type="button" class="search-clear" aria-label="Clear search" hidden>✕</button>
+                        <button id="search-clear" type="button" class="search-clear" aria-label="Clear search" disabled>✕</button>
                     </form>
                     <section id="youtube" class="block" aria-labelledby="youtube-heading" hidden>
                         <h2 id="youtube-heading">Looking for another version?</h2>
@@ -272,8 +272,8 @@
     <dialog id="entry-dialog" class="sheet" aria-labelledby="entry-heading">
         <div class="between"><h2 id="entry-heading">Queue request</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
         <p id="entry-title"></p>
-        <button id="entry-up" type="button" class="wide soft" hidden>Move up</button>
-        <button id="entry-down" type="button" class="wide soft" hidden>Move down</button>
+        <button id="entry-up" type="button" class="wide soft" disabled>Move up</button>
+        <button id="entry-down" type="button" class="wide soft" disabled>Move down</button>
         <button id="entry-cancel-download" type="button" class="wide soft" data-host hidden>Cancel download</button>
         <button id="entry-remove" type="button" class="primary">Remove request</button>
     </dialog>
@@ -313,7 +313,7 @@
     <dialog id="download-details" class="sheet" aria-labelledby="download-heading" aria-describedby="download-description">
         <div class="between"><h2 id="download-heading">Download details</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
         <p id="download-description"></p>
-        <button id="retry-download" class="primary" type="button" hidden>Retry download</button>
+        <button id="retry-download" class="primary" type="button" disabled>Retry download</button>
     </dialog>
 </body>
 </html>

@@ -1,5 +1,13 @@
 # Status
 
+## Disabled, not hidden (2026-12-30)
+
+- The human's rule from 2026-12-30: by default, UI elements that are not relevant are disabled, not hidden (LAY00).
+- Changed on both pages: Now Playing's seek group, practice loop, Key and Tempo, lyric track and lyric timing, and video timing stay in place and disabled while nothing is loaded; the Original and Instrumental switch and its Switch when ready tick show disabled when idle (still hidden on a host without a separator); Move up and Move down are disabled at the ends of the queue; the search Clear button is disabled when empty; Retry download is disabled when the outcome cannot be retried.
+- Left hidden on purpose: host-only components for guests, the join QR switch without a TV overlay, Cancel download on a song that is not downloading, the active loop's From and To bounds and its highlight, lyric candidates before a search, Load more after the last page, the YouTube search and download form while the search is empty, the separator line and download list with nothing to say, and toast buttons.
+- VERIFIED. `cargo test --workspace`, formatting, clippy, docs and the node tests pass locally. New Chromium check of every Now Playing control in a quiet room; the Move up/down, Retry and idle Playback page checks changed in a `test-change:` commit. The Chromium suite runs in CI (no Chromium here).
+- UNVERIFIED. How the always-shown controls look on a physical phone.
+
 ## Host queue tidy-up (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a screenshot of the host Queue tab on an Android phone while nothing played: one download listed twice (its queue row and a "YouTube video <id>" row with Cancel), a Pause button in a quiet room, "(1)" wrapped under "Up next", and a long "Vocal separator: 0 ready, 0 preparing, 1 waiting, 0 failed" line. The human agreed the plan and chose disabled controls over hidden ones.
