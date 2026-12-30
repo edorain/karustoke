@@ -1,5 +1,11 @@
 # Status
 
+## Songs page: covers kept with downloads (2026-12-30)
+
+- Third step of the Songs home feed. yt-dlp writes the thumbnail as JPEG (`--write-thumbnail --convert-thumbnails jpg`, with its own `--output thumbnail:` placed before the payload's so test fixtures still read the payload), kept as `.karaoke-youtube/<video id>.jpg`; `/art/cover` serves it (LIB13).
+- VERIFIED. New tests: the command asks for a JPEG cover and keeps the payload output last, the cover moves by video ID, the store opens covers by ID only and refuses links, and the route needs a session and a real JPEG. Formatting, clippy and the touched crates' tests pass locally.
+- UNVERIFIED. A real yt-dlp run: that the thumbnail converts to JPEG with the container's ffmpeg and that a conversion failure does not fail the download.
+
 ## Songs page: YouTube details kept with downloads (2026-12-30)
 
 - Second step of the Songs home feed. yt-dlp prints the view count, upload date, channel, artist and track to a details file, kept as `.karaoke-youtube/<video id>.tsv` (LIB12). Scans read it; pages carry `youtube` and prefer YouTube's artist and track. The human chose "Popular on YouTube" over a Ready to sing row on 2026-12-30; it will use these views. Older downloads have no details yet; filling them in slowly is a later step.
