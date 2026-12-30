@@ -1,5 +1,11 @@
 # Status
 
+## Songs page: artist and title from the video title (2026-12-30)
+
+- First step of the Songs home feed the human picked on 2026-12-30 (layout A in the redesign proposal). Library pages now carry `parsed` for each song: the rules' guess at artist and song title, its script and whether it is sure (LIB11). The library list shows the guessed title with the artist under it. Queue, TV, rename, lyrics and search still use the full display title.
+- VERIFIED. New unit tests in `karaoke-library` cover dash, 《》 and 【】 titles, noise-only parts, featuring credits, ambiguous separators, scripts and unclosed brackets; a server test checks the page field. `cargo fmt`, clippy with `-D warnings` and `cargo test --workspace` pass locally. The protocol snapshot for library songs gained the field in a `test-change:` commit.
+- UNVERIFIED. How many of the real library's titles the rules settle, and the list on a physical phone. The Chromium suite runs in CI (no Chromium here); fixture titles have no artist, so their rows look the same.
+
 ## Find lyrics pills: Chinese and English apart (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a screenshot of "林憶蓮 Sandy Lam【傷痕 Scar】Official Music Video": 傷痕 and Scar shared one pill. Chinese, Japanese or Korean words and Latin words are now separate pills, with or without a space between them, inside brackets too. Words in 【】 and 〔〕 start on unless they look like a tag (动态歌词 stays off), since these often hold the song's name.

@@ -68,9 +68,37 @@ pub struct LibrarySong {
     pub song_id: String,
     /// Original title.
     pub title: String,
+    /// Artist and song title guessed from the original title.
+    pub parsed: WireTitleParts,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,
+}
+
+/// Artist and song title guessed from a song's original title.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct WireTitleParts {
+    /// The performing artist, when the title names one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub artist: Option<String>,
+    /// The song title without the artist or video noise.
+    pub title: String,
+    /// The writing system of the song title.
+    pub script: WireScript,
+    /// Whether the title followed a pattern clear enough to trust.
+    pub sure: bool,
+}
+
+/// The writing system of a song title.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WireScript {
+    /// Chinese characters without Japanese kana.
+    Han,
+    /// Latin letters and no Chinese characters.
+    Latin,
+    /// Any other script.
+    Other,
 }
 
 /// Video and audio details of a library song file.
@@ -139,8 +167,8 @@ pub fn encode_library(page: &LibraryPage) -> serde_json::Result<String> {
 mod tests {
     use crate::{
         ClientMessage, DecodeError, Intent, LibrarySong, ServerMessage, VERSION, WireAudioQuality,
-        WireMediaQuality, WireVideoQuality, decode_client, decode_server, encode_client,
-        encode_server,
+        WireMediaQuality, WireScript, WireTitleParts, WireVideoQuality, decode_client,
+        decode_server, encode_client, encode_server,
     };
 
     fn quality() -> WireMediaQuality {
@@ -162,14 +190,20 @@ mod tests {
         let unknown = LibrarySong {
             song_id: "a.mp4".into(),
             title: "a".into(),
+            parsed: WireTitleParts {
+                artist: None,
+                title: "a".into(),
+                script: WireScript::Latin,
+                sure: false,
+            },
             quality: None,
         };
-        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a"}"#);
+        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false}}"#);
         let known = LibrarySong {
             quality: Some(quality()),
             ..unknown
         };
-        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
+        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
     }
 
     #[test]

@@ -3,7 +3,8 @@ use std::{collections::BTreeSet, io};
 use karaoke_core::SongId;
 use karaoke_library::{ScanReport, Song};
 use karaoke_protocol::{
-    Intent, LibraryQuery, LibraryStatus, ServerMessage, WireRejection, WireRole,
+    Intent, LibraryQuery, LibraryStatus, ServerMessage, WireRejection, WireRole, WireScript,
+    WireTitleParts,
 };
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -34,6 +35,29 @@ fn downloaded_song_publication_uses_clean_title_for_catalog_and_playback() {
     let current = session.state.current().unwrap();
     assert_eq!(current.entry.song, id);
     assert_eq!(current.entry.title, "夜の歌");
+}
+
+#[test]
+fn library_pages_carry_the_parsed_artist_and_song_title() {
+    let (mut session, _) = room();
+    let id = SongId::new("周杰倫 Jay Chou【晴天 Sunny Day】Official MV [E_ECT9D0Ydk].mp4".into())
+        .unwrap();
+    assert!(session.publish_download_song(id));
+    let song = &session.library_page(&LibraryQuery::default()).songs[0];
+    assert_eq!(
+        song.title, "周杰倫 Jay Chou【晴天 Sunny Day】Official MV",
+        "the original title stays for rename and lyrics"
+    );
+    assert_eq!(
+        song.parsed,
+        WireTitleParts {
+            artist: Some("周杰倫 Jay Chou".into()),
+            title: "晴天 Sunny Day".into(),
+            script: WireScript::Han,
+            sure: true,
+        },
+        "the page carries the rules' guess"
+    );
 }
 
 fn join(session: &mut Session, role: WireRole) -> (ConnectionId, mpsc::Receiver<ServerMessage>) {

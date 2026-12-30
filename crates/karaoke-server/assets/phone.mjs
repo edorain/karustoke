@@ -1089,7 +1089,8 @@ function renderLibrary(page, offset) {
         const actions = [
             button(t("+ Add"), { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add"),
         ];
-        const item = row(song.title, "", actions, song.song_id);
+        // The parsed song title leads, with the artist under it once the title names one.
+        const item = row(song.parsed?.title || song.title, song.parsed?.artist ?? "", actions, song.song_id);
         if (isHost()) {
             const text = item.querySelector(".row-text");
             const quality = document.createElement("small");

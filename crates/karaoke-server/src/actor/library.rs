@@ -1,10 +1,10 @@
 use std::{collections::BTreeSet, io};
 
 use karaoke_core::{EntryId, Revision, SongId, install_download, replace_catalog};
-use karaoke_library::{Catalog, ScanWarningReason, Song};
+use karaoke_library::{Catalog, ScanWarningReason, Script, Song, title_parts};
 use karaoke_protocol::{
     LibraryPage, LibraryQuery, LibrarySong, LibrarySort, LibraryStatus, LibraryWarning,
-    LibraryWarningReason, WireRejection,
+    LibraryWarningReason, WireRejection, WireScript, WireTitleParts,
 };
 use tokio::sync::mpsc;
 use tracing::warn;
@@ -216,7 +216,24 @@ fn page_songs<'a>(
         .map(|song| LibrarySong {
             song_id: song.id.as_str().to_owned(),
             title: song.title.clone(),
+            parsed: parsed_title(&song.title),
             quality: qualities.get(&song.id),
         })
         .collect()
+}
+
+/// The rules' first guess at artist and song title. Cheap enough to run for
+/// each page, so it needs no cache and always follows a rename.
+fn parsed_title(title: &str) -> WireTitleParts {
+    let parts = title_parts(title);
+    WireTitleParts {
+        artist: parts.artist,
+        title: parts.title,
+        script: match parts.script {
+            Script::Han => WireScript::Han,
+            Script::Latin => WireScript::Latin,
+            Script::Other => WireScript::Other,
+        },
+        sure: parts.sure,
+    }
 }
