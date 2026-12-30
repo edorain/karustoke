@@ -66,6 +66,12 @@ pub(crate) fn router(listener: Listener) -> Router {
             get(move || async move { phone::module_script(source) }),
         );
     }
+    for (path, content_type, body) in phone::BRAND_FILES {
+        router = router.route(
+            path,
+            get(move || async move { phone::brand_file(content_type, body) }),
+        );
+    }
     let router = router
         .route("/assets/phone.mjs", get(|| async { phone::script() }))
         .route(

@@ -405,3 +405,52 @@ async fn covers_are_served_to_admitted_participants() {
     fixture.shutdown.cancel();
     fixture.workers.join_all().await;
 }
+
+// The logo, tab icon and home-screen icons are files the pages link by path, so each linked path
+// must be one the server serves, and each served file must say what it is.
+#[test]
+fn every_brand_file_that_a_page_links_is_served_with_its_type() {
+    let pages = [
+        include_str!("../../assets/karaoke.html"),
+        include_str!("../../assets/karaoke.css"),
+        include_str!("../../assets/tv.html"),
+        include_str!("../../assets/brand/manifest.webmanifest"),
+    ];
+    let linked: Vec<_> = pages
+        .iter()
+        .flat_map(|page| {
+            page.split('"')
+                .filter(|part| part.starts_with("/assets/brand/"))
+        })
+        .collect();
+    assert!(!linked.is_empty(), "the pages link the brand files");
+    for path in linked {
+        let served = super::phone::BRAND_FILES
+            .iter()
+            .find(|(served, _, _)| *served == path);
+        let Some((_, content_type, body)) = served else {
+            panic!("{path} is linked but not served");
+        };
+        assert!(!body.is_empty(), "{path} has content");
+        let expected = match path.rsplit('.').next() {
+            Some("svg") => "image/svg+xml",
+            Some("png") => "image/png",
+            Some("webmanifest") => "application/manifest+json",
+            other => panic!("{path} has an unexpected kind {other:?}"),
+        };
+        assert_eq!(*content_type, expected, "{path}");
+    }
+}
+
+#[test]
+fn both_pages_name_their_tab_icon_and_the_phone_page_its_home_screen_icons() {
+    let phone = include_str!("../../assets/karaoke.html");
+    let tv = include_str!("../../assets/tv.html");
+    for page in [phone, tv] {
+        assert!(page.contains(
+            r#"<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">"#
+        ));
+    }
+    assert!(phone.contains(r#"<link rel="apple-touch-icon" href="/assets/brand/icon-180.png">"#));
+    assert!(phone.contains(r#"<link rel="manifest" href="/assets/brand/manifest.webmanifest">"#));
+}

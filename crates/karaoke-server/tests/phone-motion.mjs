@@ -32,8 +32,9 @@ async function checkPills(client) {
 async function checkLevel(client) {
     await client.wait("document.querySelector('#player').dataset.playback === 'playing'");
     assert.equal(await client.js("document.querySelector('.player-icon > svg').getClientRects().length"), 0,
-        "the note gives way to the bars while a song plays");
-    assert.equal(await client.js(style(".player-icon .level i", "animationName")), "level", "the bars move while a song plays");
+        "the note gives way to the flame while a song plays");
+    assert.equal(await client.js(style(".player-icon .flame", "display")), "block", "the pilot light burns while a song plays");
+    assert.equal(await client.js(style(".player-icon .flame-still", "display")), "none", "and the still mark waits");
 }
 
 async function checkAddAndLeave(adder, watcher) {
@@ -86,7 +87,7 @@ async function checkReduced(client) {
     await showCard(client, "line");
     await client.wait(over("nav .select-pill", "nav [aria-current]"), "with reduced motion the pill still marks the page");
     assert.equal(await client.js(style("nav .select-pill", "transitionDuration")), "0s", "reduced motion: the pill jumps");
-    assert.equal(await client.js(style(".player-icon .level i", "animationName")), "none", "reduced motion: the bars stand still");
+    assert.equal(await client.js(style(".player-icon .flame", "display")), "none", "reduced motion: the flame stands still");
     assert.equal(await client.js(style("#session-sheet", "transitionDuration")), "0s", "reduced motion: sheets close at once");
     await client.motion("no-preference");
 }
@@ -98,5 +99,5 @@ export async function checkPhoneMotion(guest, other) {
     await checkToastTime(guest);
     await checkReduced(guest);
     await showCard(guest, "find");
-    console.log("PASS selection pills, level bars, Add tick, row exit, toast time and sheet close, with reduced motion");
+    console.log("PASS selection pills, playing flame, Add tick, row exit, toast time and sheet close, with reduced motion");
 }
