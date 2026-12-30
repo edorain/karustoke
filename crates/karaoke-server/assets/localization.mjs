@@ -208,6 +208,7 @@ const chinese = {
     "Download failed.": "下载失败。",
     "Download cancelled by the host.": "主持人已取消下载。",
     "Download timed out. Try again.": "下载超时，请重试。",
+    "YouTube is blocking downloads from this server for now. Try again later.": "YouTube 暂时阻止此服务器下载，请稍后再试。",
     "The download queue is full. Try again in a moment.": "下载队列已满，请稍后重试。",
     "Wait for your current download to finish.": "请等待当前下载完成。",
     "Downloads are unavailable on this host.": "此主机不支持下载。",

@@ -150,8 +150,9 @@ const downloadMessages = {
     failed: t("Download failed."),
     cancelled: t("Download cancelled by the host."),
     timed_out: t("Download timed out. Try again."),
+    blocked: t("YouTube is blocking downloads from this server for now. Try again later."),
 };
-const downloadIssues = new Set(["failed", "timed_out", "cancelled"]);
+const downloadIssues = new Set(["failed", "timed_out", "cancelled", "blocked"]);
 const downloadRejectionMessages = {
     download_queue_full: t("The download queue is full. Try again in a moment."),
     busy: t("The server is busy. Try again shortly."),
@@ -279,7 +280,7 @@ function dispatch(intent, expectedRevision = null) {
 
 function describeDownloadCopy(copy) {
     return [
-        copy.video_id && t("YouTube video {id}", { id: copy.video_id }),
+        copy.title || (copy.video_id && t("YouTube video {id}", { id: copy.video_id })),
         downloadQualityNames[copy.quality],
         copy.captions ? t("Creator captions") : t("Captions off"),
     ].filter(Boolean).join(" · ");
@@ -298,7 +299,7 @@ function renderDownload() {
     const hasIssue = Boolean(rejectedDownload || downloadIssues.has(status));
     const succeeded = !rejectedDownload && status === "succeeded";
     downloadRetryIntent = rejectedDownload ? rejectedDownload.retry : null;
-    if (!rejectedDownload && copy && (status === "failed" || status === "timed_out")) {
+    if (!rejectedDownload && copy && ["failed", "timed_out", "blocked"].includes(status)) {
         downloadRetryIntent = {
             type: "request_download_and_queue",
             url: `https://youtu.be/${copy.video_id}`,
@@ -1272,7 +1273,7 @@ const session = createSessionClient({
             case "download_queue":
             case "download_queue_with_options":
                 downloadJobs.replaceChildren(...frame.jobs.map(job => {
-                    const title = t("YouTube video {id}", { id: job.video_id });
+                    const title = job.title || t("YouTube video {id}", { id: job.video_id });
                     const quality = downloadQualityNames[job.quality];
                     const details = quality ? `${quality} · ${job.captions ? t("Creator captions") : t("Captions off")}` : "";
                     return row(title, details, [

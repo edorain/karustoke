@@ -139,6 +139,8 @@ pub enum JobStatus {
     Failed,
     /// The worker reached its deadline.
     TimedOut,
+    /// The video site refused the request for now, with a rate limit or a bot check.
+    Blocked,
 }
 
 impl JobStatus {

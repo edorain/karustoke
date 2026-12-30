@@ -1,5 +1,12 @@
 # Status
 
+## YouTube blocks named clearly (2026-12-30)
+
+- Reported by the human on 2026-12-30: downloads failed on main with "Download failed" and the video ID. The server log on Omanja showed YouTube answering HTTP 429 and "Sign in to confirm you're not a bot" before any stream was fetched, for two different videos, so the block was on the home connection and not caused by the stream joining from 2026-12-27. The human chose a clear message without a cookies setting.
+- Implemented (DWF02, DWF03). The downloader reports such output as a new `blocked` status. The phone says "YouTube is blocking downloads from this server for now. Try again later." and offers Retry only on request; nothing retries by itself. Failure details and the host's download list show the title the search showed, falling back to the video ID for a pasted link. The server log keeps the first and last kilobyte of the downloader's output, so yt-dlp's final error line is no longer cut off by its warnings.
+- VERIFIED. New tests cover a bot check after long warnings, a rate limit alone, other errors staying failures, keeping both ends of long output, the blocked status and title on the wire, and the blocked frames and queue cleanup in the actor. Three existing Rust tests gained the new optional title field, and the Chromium download check changed in a `test-change:` commit (the failure sheet now shows the found title, and the diagnostics log keeps the end); a new Chromium check covers the blocked message and sheet. `cargo test --workspace`, formatting and clippy passed locally (the karaoke-jobs cache test still fails now and then under `cargo test`, on main too).
+- UNVERIFIED. The Chromium suite and `just check` locally (no Chromium, mpv, just or nextest here; CI runs them). A real block on Omanja showing the new message.
+
 ## Guest page names, join code switch and profile picture (2026-12-27)
 
 - Asked by the human on 2026-12-27: drop the random animal names and go back to Singer 1, Singer 2 in join order until a name is typed; put the join QR control beside the Profile button for every guest and make it clearly a toggle; keep the QR on the TV from the start of the session through the first song, then off until someone toggles it; line up the Singer name field and Save; show the chosen picture on the Profile button.
