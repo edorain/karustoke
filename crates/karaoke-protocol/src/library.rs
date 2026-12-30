@@ -81,6 +81,10 @@ pub struct LibrarySong {
     /// What `YouTube` reported when the song was downloaded.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub youtube: Option<WireYoutubeDetails>,
+    /// When the song file arrived or last changed, in seconds since the Unix
+    /// epoch, once the server has read it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub added: Option<i64>,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,

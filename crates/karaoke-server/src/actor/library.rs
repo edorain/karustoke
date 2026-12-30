@@ -1,4 +1,7 @@
-use std::{collections::BTreeSet, io};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+};
 
 use karaoke_core::{EntryId, Revision, SongId, install_download, replace_catalog};
 use karaoke_library::{
@@ -30,6 +33,7 @@ pub(super) struct Library {
     warnings: Vec<LibraryWarning>,
     warning_count: usize,
     youtube: YoutubeRecord,
+    added: BTreeMap<SongId, i64>,
     /// Videos the details worker was given in this run, so each is tried once.
     details_tried: BTreeSet<String>,
 }
@@ -59,6 +63,7 @@ impl Library {
         self.status = LibraryStatus::Ready;
         self.catalog = scan.catalog;
         self.youtube = scan.youtube;
+        self.added = scan.added;
         self.warning_count = scan.warnings.len();
         self.warnings = scan
             .warnings
@@ -227,6 +232,7 @@ impl Session {
         let known = Known {
             qualities: &self.qualities,
             youtube: &self.library.youtube,
+            added: &self.library.added,
         };
         let mut songs = match query.sort {
             LibrarySort::TitleAsc => page_songs(catalog.search(text), folder, offset, &known),
@@ -256,6 +262,7 @@ impl Session {
 struct Known<'a> {
     qualities: &'a Qualities,
     youtube: &'a YoutubeRecord,
+    added: &'a BTreeMap<SongId, i64>,
 }
 
 fn page_songs<'a>(
@@ -275,6 +282,7 @@ fn page_songs<'a>(
                 title: song.title.clone(),
                 parsed: parsed_title(&song.title, youtube),
                 youtube: youtube.map(wire_youtube),
+                added: known.added.get(&song.id).copied(),
                 quality: known.qualities.get(&song.id),
             }
         })
