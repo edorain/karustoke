@@ -23,6 +23,7 @@ import { checkScrollCue } from "./scroll-cue.mjs";
 import { checkToast } from "./toast.mjs";
 import { checkUiMotion } from "./ui-motion.mjs";
 import { checkUiPolish } from "./ui-polish.mjs";
+import { checkPhoneMotion } from "./phone-motion.mjs";
 import { checkSavedVideoTiming, checkVideoTiming } from "./video-timing.mjs";
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -767,6 +768,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await alex.wait("document.querySelectorAll('#songs .row').length === 3");
 
     await checkUiMotion(alex, host, maya);
+    await checkPhoneMotion(alex, maya);
     await checkUiPolish(alex, maya, host);
     await checkPitchTempo(alex, maya, host);
     await checkSeekAndLoop(alex, maya, host);
