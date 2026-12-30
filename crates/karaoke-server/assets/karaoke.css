@@ -337,7 +337,17 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .feed-card.big{width:156px}
 .feed-card strong{font-size:14px;line-height:1.25;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .feed-card small{margin:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.feed-add{min-height:44px;margin-top:4px;min-width:0;width:100%}
+.feed-cover{position:relative;display:block;width:100%;padding:0;min-height:0;border:0;border-radius:14px;background:none;-webkit-tap-highlight-color:transparent}
+.feed-cover:active{transform:scale(.97)}
+.feed-cover:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.feed-badge{position:absolute;right:8px;bottom:8px;width:32px;height:32px;border-radius:50%;background:#100e16cc;color:var(--ink);display:grid;place-items:center;font-size:20px;font-weight:700;line-height:1;pointer-events:none}
+.feed-cover[data-queued] .feed-badge,.feed-cover.added .feed-badge{background:var(--gold);color:#222039}
+.feed-cover.added::after{content:none}
+.feed-badge.busy::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--muted);border-top-color:transparent}
+.feed-card small{min-height:1.3em}
+.round-add{min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;font-weight:700;line-height:1}
+.add.round-add[data-queued]{background:var(--gold);color:#222039}
+.add.round-add.added::after{content:"✓"}
 .feed-art{position:relative;display:flex;align-items:flex-end;aspect-ratio:16/10;border-radius:14px;overflow:hidden;padding:8px;font-weight:850;font-size:22px;letter-spacing:-.04em;color:#fff9}
 .feed-art.big{aspect-ratio:1}
 .feed-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -401,6 +411,10 @@ nav[data-pill] [aria-current],#player-pages[data-pill] button[aria-selected=true
 .skeleton i::after{top:36px;width:32%;height:9px}
 @media(prefers-reduced-motion:no-preference){
  .add.added{animation:press .22s ease-out}
+ .feed-cover.added .feed-badge{animation:badge-pop .3s ease-out}
+ @keyframes badge-pop{50%{transform:scale(1.25)}}
+ .feed-badge.busy::before{animation:spin 1s linear infinite}
+ @keyframes spin{to{transform:rotate(360deg)}}
  @keyframes press{50%{transform:scale(.94)}}
  .busy-line:not(.done) i{animation:busy 1.3s ease-in-out infinite}
  .busy-line.done i{animation:busy-fill .2s ease-out both}

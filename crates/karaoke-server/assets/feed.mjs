@@ -106,7 +106,7 @@ const SCRIPT_CHIPS = [
     { kind: "ready", label: "Ready to sing" },
 ];
 
-export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }) {
+export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, queued = () => false }) {
     let songs = [];
     let tonight = [];
     let downloading = [];
@@ -167,23 +167,28 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         return url;
     }
 
-    function addButton(song) {
-        const control = element("button", "add feed-add", t("+ Add"));
+    // The cover is the Add button; its corner badge reads + or, while the song waits in the queue, ✓.
+    function coverButton(song, big) {
+        const control = element("button", "feed-cover");
         control.type = "button";
         control.disabled = !live;
-        control.setAttribute("aria-label", t("Add {title}", { title: songTitle(song) }));
         control.dataset.addSong = song.song_id;
+        control.setAttribute("aria-label", t("Add {title}", { title: songTitle(song) }));
+        const badge = element("span", "feed-badge", queued(song.song_id) ? "✓" : "+");
+        badge.setAttribute("aria-hidden", "true");
+        control.toggleAttribute("data-queued", queued(song.song_id));
+        control.append(art(song, big), badge);
         control.addEventListener("click", () => add(song));
         return control;
     }
 
-    // A song on its way: it is already in the queue, so it has no + Add.
+    // A song on its way: it is already in the queue, so its cover is no button and its badge turns.
     function arrivingCard(entry, big) {
         const item = element("li", `feed-card arriving${big ? " big" : ""}`);
         item.dataset.entryId = String(entry.entry_id);
         const box = element("span", `feed-art tone-${tone(entry.title)}${big ? " big" : ""}`);
         box.setAttribute("aria-hidden", "true");
-        box.append(element("span", "feed-initials", initials(entry.title)));
+        box.append(element("span", "feed-initials", initials(entry.title)), element("span", "feed-badge busy"));
         item.append(box, element("strong", "", entry.title), element("small", "", t("Downloading…")));
         return item;
     }
@@ -192,7 +197,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         if (song.downloading) return arrivingCard(song, big);
         const item = element("li", `feed-card${big ? " big" : ""}`);
         item.dataset.songId = song.song_id;
-        item.append(art(song, big), element("strong", "", songTitle(song)), element("small", "", detail ?? songArtist(song)), addButton(song));
+        item.append(coverButton(song, big), element("strong", "", songTitle(song)), element("small", "", detail ?? songArtist(song)));
         return item;
     }
 

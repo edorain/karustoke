@@ -199,6 +199,7 @@ const feed = createFeed({
     page: pick("feed-page"),
     coverHeaders: () => session.authorizationHeaders(),
     add: song => dispatch({ type: "add_to_queue", song_id: song.song_id }),
+    queued: songId => (view?.pending ?? []).some(entry => entry.song_id === songId),
     ready: song => instrumentals?.get(song) === "ready",
     onFilter(matches) {
         feedFilter = matches;
@@ -287,6 +288,7 @@ const showNotice = createToast({
     close: noticeClose,
     actions: {
         queue: { label: t("Queue"), go: "line", ms: 4500 },
+        undoAdd: { label: t("Undo"), run: () => { showNotice(""); undoAdd(); }, ms: 8000 },
         undoSkip: { label: t("Undo"), run: () => { showNotice(""); dispatch({ type: "undo_skip" }); }, ms: 8000 },
         undoInstrumental: { label: t("Undo"), run: () => { showNotice(""); selectAudio("original"); }, ms: 8000 },
         downloadAdded: { label: t("Queue"), go: "line", ms: 4500 },
@@ -300,10 +302,32 @@ const showNotice = createToast({
     },
 });
 
+// Undo takes back this phone's newest request for the song it just added.
+let undoSong = null;
+function undoAdd() {
+    const own = view?.pending.filter(entry => entry.song_id === undoSong && entry.singer_id === member?.clientId) ?? [];
+    undoSong = null;
+    const newest = own.reduce((latest, entry) => (!latest || entry.entry_id > latest.entry_id ? entry : latest), null);
+    if (newest) dispatch({ type: "remove_own_entry", entry: newest.entry_id });
+}
+
+// Songs waiting in the queue show ✓ on their round Add buttons and cover badges.
+function markQueued() {
+    const waiting = new Set((view?.pending ?? []).map(entry => entry.song_id).filter(Boolean));
+    for (const control of document.querySelectorAll("[data-add-song]")) {
+        const queued = waiting.has(control.dataset.addSong);
+        control.toggleAttribute("data-queued", queued);
+        const mark = control.matches(".feed-cover") ? control.querySelector(".feed-badge") : control;
+        const text = queued ? "✓" : "+";
+        if (mark && mark.textContent !== text) mark.textContent = text;
+    }
+}
+
 function showAccepted(intent) {
     if (intent.type === "add_to_queue") {
         const title = songTitles.get(intent.song_id) ?? intent.song_id;
-        showNotice(t("Added · {title}", { title }), "queue");
+        undoSong = intent.song_id;
+        showNotice(t("Added · {title}", { title }), "undoAdd");
         flashAdded(intent.song_id, t("✓ Added"));
     } else if (intent.type === "request_download_and_queue") {
         showNotice(t("Downloading · In queue"), "queue");
@@ -631,6 +655,7 @@ function render(model, identity) {
     const current = view.playback.entry;
     void refreshFeed(current?.entry_id ?? null);
     feed.setDownloading(view.pending.filter(entry => entry.downloading));
+    markQueued();
     const loading = view.playback.type === "loading";
     const paused = view.playback.type === "paused";
     write(playerLabel, !current ? t("Room is quiet") : loading ? t("Loading") : paused ? t("Paused") : t("Now playing"));
@@ -1169,7 +1194,7 @@ function renderLibrary(page, offset) {
     const entries = page.songs.map(song => {
         songTitles.set(song.song_id, song.title);
         if (song.quality) qualities.set(song.song_id, song.quality);
-        const add = button(t("+ Add"), { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add");
+        const add = button("+", { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add round-add");
         add.dataset.addSong = song.song_id;
         const actions = [add];
         // The parsed song title leads, with the artist under it once the title names one.
@@ -1282,7 +1307,10 @@ async function refreshFeed(entry) {
         const response = await fetch(`/library?${params}`, { cache: "no-store", headers: session.authorizationHeaders() });
         if (!response.ok || browseRequest) return;
         const page = await response.json();
-        if (page.catalog_revision === libraryRevision && feed.visible()) showFeed(page);
+        if (page.catalog_revision === libraryRevision && feed.visible()) {
+            showFeed(page);
+            markQueued();
+        }
     } catch {
         // The next browse redraws the feed.
     }
@@ -1331,6 +1359,7 @@ async function browse(offset = 0) {
                 { duration: 200, delay: index * 40, easing: "ease-out", fill: "backwards" }));
         }
         if (offset === 0) showFeed(page);
+        markQueued();
         renderYoutube();
         if (offset === 0 && searchOnResults) {
             searchOnResults = false;
