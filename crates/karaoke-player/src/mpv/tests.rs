@@ -257,31 +257,57 @@ fn exit_card_shows_both_keys_and_the_goodbye_thanks_the_room() {
 }
 
 #[test]
-fn idle_background_is_a_moving_edge_glow_on_the_app_colour() {
-    let command = super::idle_background_command();
-    let url = command["url"].as_str().unwrap();
-    assert!(url.starts_with("av://lavfi:"));
-    assert!(url.contains("0x100e16"), "night colour in the middle");
-    assert!(url.contains("maskedmerge"), "colour only at the edges");
-    assert!(url.contains("r=30"), "moves smoothly");
-    assert!(url.ends_with("[out0]"));
+fn idle_glow_loops_are_small_mp4_files() {
+    use super::glow::GlowWidth;
+    for width in [GlowWidth::Thin, GlowWidth::Medium, GlowWidth::Wide] {
+        let video = width.video();
+        assert_eq!(video.get(4..8), Some(&b"ftyp"[..]), "{width:?} is an MP4");
+        assert!(video.len() < 300_000, "{width:?} stays small");
+    }
+}
+
+#[test]
+fn glow_key_cycles_thin_medium_wide_from_medium() {
+    use super::glow::GlowWidth;
+    assert_eq!(GlowWidth::default(), GlowWidth::Medium);
+    assert_eq!(GlowWidth::Medium.next(), GlowWidth::Wide);
+    assert_eq!(GlowWidth::Wide.next(), GlowWidth::Thin);
+    assert_eq!(GlowWidth::Thin.next(), GlowWidth::Medium);
+    assert_eq!(
+        super::window::Message::decode(&serde_json::json!({"args": ["karaoke-glow"]})),
+        Some(super::window::Message::Glow)
+    );
 }
 
 #[test]
 #[ignore = "requires FFmpeg"]
-fn idle_background_graph_runs_in_ffmpeg() {
-    let graph = super::IDLE_BACKGROUND;
-    let output = std::process::Command::new("ffmpeg")
-        .args([
-            "-v", "error", "-f", "lavfi", "-i", graph, "-t", "2", "-f", "null", "-",
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+fn idle_glow_loops_are_24_second_640x360_h264() {
+    use super::glow::{self, GlowWidth};
+    use std::os::fd::AsRawFd as _;
+    for width in [GlowWidth::Thin, GlowWidth::Medium, GlowWidth::Wide] {
+        let file = glow::open(width).unwrap();
+        let path = format!("/proc/{}/fd/{}", std::process::id(), file.as_raw_fd());
+        let output = std::process::Command::new("ffprobe")
+            .args([
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=codec_name,width,height:format=duration",
+                "-of",
+                "default=noprint_wrappers=1",
+                &path,
+            ])
+            .output()
+            .unwrap();
+        let report = String::from_utf8_lossy(&output.stdout);
+        assert!(output.status.success(), "{report}");
+        assert!(report.contains("codec_name=h264"), "{report}");
+        assert!(report.contains("width=640"), "{report}");
+        assert!(report.contains("height=360"), "{report}");
+        assert!(report.contains("duration=24.0"), "{report}");
+    }
 }
 
 #[test]
@@ -433,5 +459,53 @@ fn actual_mpv_starts_with_and_changes_the_lyric_style() {
         })
         .await
         .unwrap();
+    });
+}
+
+#[test]
+#[ignore = "requires mpv and local IPC support"]
+fn actual_mpv_loops_the_idle_glow_and_switches_its_width() {
+    use super::{Engine, MpvOptions, MpvOutput, Showing, glow::GlowWidth, window::Controls};
+    use serde_json::json;
+
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let options = MpvOptions {
+            output: MpvOutput::Headless,
+            ..MpvOptions::default()
+        };
+        let mut engine = Engine::start(
+            &options,
+            None,
+            PlayToken::new(0),
+            (None, karaoke_core::LyricStyle::DEFAULT),
+        )
+        .await
+        .unwrap();
+        engine.present_idle("Scan to join").await.unwrap();
+        let looping = engine
+            .exchange(json!(["get_property", "loop-file"]))
+            .await
+            .unwrap();
+        assert_eq!(looping, json!("inf"));
+        assert!(matches!(engine.window, Controls::Idle));
+        engine
+            .exchange(json!(["script-message", "karaoke-glow"]))
+            .await
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while engine.events.window_input.is_empty() {
+                engine.poll_event(Duration::from_millis(40)).await.unwrap();
+            }
+        })
+        .await
+        .unwrap();
+        assert!(!engine.service_exit().await.unwrap());
+        assert_eq!(engine.glow, GlowWidth::Wide);
+        assert_eq!(engine.showing, Showing::Idle);
+        engine.stop().await.unwrap();
     });
 }
