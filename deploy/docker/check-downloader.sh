@@ -3,9 +3,9 @@ set -eu
 
 : "${KARAOKE_YT_DLP_BIN:?Compose must configure the packaged downloader}"
 test -x "$KARAOKE_YT_DLP_BIN"
-printf '%s  %s\n' 72dc239eb5d7706361f166198753981d5353ef2d44672d0a5034a57ce595b26d \
+printf '%s  %s\n' 64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf \
     "$KARAOKE_YT_DLP_BIN" | sha256sum -c -
-test "$("$KARAOKE_YT_DLP_BIN" --ignore-config --version)" = 2026.12.06
+test "$("$KARAOKE_YT_DLP_BIN" --ignore-config --version)" = 2026.12.12
 node -e 'if (Number(process.versions.node.split(".")[0]) < 22) process.exit(1)'
 
 fixture_dir=$(mktemp -d)
