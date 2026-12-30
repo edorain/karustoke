@@ -213,6 +213,7 @@ mod tests {
                 script: WireScript::Latin,
                 sure: false,
             },
+            youtube: None,
             quality: None,
         };
         insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false}}"#);

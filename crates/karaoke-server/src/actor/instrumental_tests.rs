@@ -629,6 +629,7 @@ fn background_preparation_yields_next_slot_and_discovers_downloads() {
                 .collect(),
         ),
         warnings: Vec::new(),
+        youtube: karaoke_library::YoutubeRecord::new(),
     }));
 
     reconcile(&mut session, &mut updates, &[]);
@@ -739,6 +740,7 @@ fn a_finished_download_keeps_the_song_being_prepared_and_ready_songs() {
                 .collect(),
         ),
         warnings: Vec::new(),
+        youtube: karaoke_library::YoutubeRecord::new(),
     }));
     let c = SongId::new("C.mp4".to_owned()).expect("fixture");
     reconcile(&mut session, &mut updates, std::slice::from_ref(&c));
@@ -800,6 +802,7 @@ fn a_cache_check_keeps_the_claimed_song_preparing() {
                 .collect(),
         ),
         warnings: Vec::new(),
+        youtube: karaoke_library::YoutubeRecord::new(),
     }));
     reconcile(&mut session, &mut updates, &[]);
     let a = fake.take("A.mp4");
