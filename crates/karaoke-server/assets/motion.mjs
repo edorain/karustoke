@@ -37,7 +37,7 @@ export function blendFrames(from, to, amount) {
 // data-pill once the pill is in place, so without script the buttons look as before.
 export function createPill(group, selected) {
     const pill = document.createElement("span");
-    pill.className = "pill";
+    pill.className = "select-pill";
     pill.setAttribute("aria-hidden", "true");
     group.prepend(pill);
     // A pill is placed inside the group's border, so the border is taken off.

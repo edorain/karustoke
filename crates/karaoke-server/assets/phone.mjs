@@ -628,6 +628,7 @@ function render(model, identity) {
     if (entryDialog.open && !view.pending.some(entry => entry.entry_id === selectedEntry)) entryDialog.close();
     const current = view.playback.entry;
     void refreshFeed(current?.entry_id ?? null);
+    feed.setDownloading(view.pending.filter(entry => entry.downloading));
     const loading = view.playback.type === "loading";
     const paused = view.playback.type === "paused";
     write(playerLabel, !current ? t("Room is quiet") : loading ? t("Loading") : paused ? t("Paused") : t("Now playing"));
@@ -1328,6 +1329,7 @@ async function browse(offset = 0) {
         }
         if (offset === 0) showFeed(page);
         renderYoutube();
+        if (offset === 0) youtubeView.searchIfNoMatch();
     } catch {
         if (!request.signal.aborted) write(libraryStatus, t("Search unavailable. Try again."));
     } finally {

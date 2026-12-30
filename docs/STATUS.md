@@ -7,6 +7,18 @@
 - VERIFIED. New node tests for removed rows, roll direction and pill frames pass here, with the rest of `session.test.mjs`. The server serves the new module (web tests pass locally).
 - UNVERIFIED. The new Chromium check (`tests/phone-motion.mjs`: pills, level bars, Add tick, row exit, toast time, sheet transition and reduced motion) and the existing suite with the motion in place run only in CI (no Chromium here). The Instrumental ring and the download line have no browser check (no vocal separator or live download at that point in the suite). Nothing has been seen on a physical phone.
 
+## Now Playing pages: a sheet that runs under the card (2026-12-30)
+
+- The human tried More below and found it out of place, then suggested letting the content's panel run on under the card with the card's shadow on it. I mocked it up as option E (the sheet's rounded bottom moves with the content, so a page that fits ends visibly); they picked it and asked for a softer shadow than the mockup's.
+- Each control page's content now sits in a `.control-sheet` that scrolls with the page. `#player-panel` reaches the bottom of the screen, and each page keeps `--under-card` plus 8 px at its bottom so the sheet's lower edge rests just above the card at the end. More below, its fade and their scroll measurement are gone; the top shadow once scrolled stays. The card's shadow is `0 -10px 30px` at 60% (was 37%, the mockup's 85%).
+- VERIFIED. The Chromium check `tests/scroll-cue.mjs` was rewritten in a `test-change:` commit: no More below, the sheet's colour, the panel reaching under the card, a long Lyrics sheet running under it, the sheet ending 2 to 24 px above the card at the end with the last control clear, the top shadow, and Playback's whole sheet above the card. It runs in CI (no Chromium here). UNVERIFIED. How the shadow reads on a physical phone.
+
+## Songs page: the last two feed picks (2026-12-30)
+
+- YouTube search after no library match (LAY04, asked for by the human on 2026-12-30): once typing pauses for 1.2 seconds with no library match, the page searches YouTube itself, once per term. After a busy, timed-out or failed search it waits for a tap again, so a blocked server is not asked repeatedly.
+- Downloads in progress in New this week (LIB15): queue entries waiting for their download lead the row as cards that say Downloading… with no + Add; a chip leaves them out.
+- VERIFIED. New node tests cover the pause, once per term, links, short terms and library matches, waiting for a tap after a busy answer, a changed term, and the downloading cards in the row model; a jsdom run drew a downloading card and removed it. UNVERIFIED. The Chromium suite (CI only) and on the phone.
+
 ## Pull down over a Songs feed row (2026-12-30)
 
 - Reported by the human on 2026-12-30 on an Android phone: a pull down at the top of the Songs card did not reveal Now Playing when it started on a feed row, and the grip flickered. Each feed row and the chip row scroll sideways, and a browser takes touch-action from the nearest scroller, not the list, so it took the downward pull itself and cancelled the card's drag partway. The rows now copy the list's vertical rule beside pan-x (`pan-x pan-down` at the top, `pan-x pan-y` once scrolled), so sideways scrolling stays native and the pull reaches the card.

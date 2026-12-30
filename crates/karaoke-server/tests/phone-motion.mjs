@@ -14,17 +14,17 @@ const style = (selector, property) => `getComputedStyle(document.querySelector($
 
 async function checkPills(client) {
     await showCard(client, "line");
-    await client.wait(over("nav .pill", "nav [aria-current]"), "the bar's pill sits under Queue");
+    await client.wait(over("nav .select-pill", "nav [aria-current]"), "the bar's pill sits under Queue");
     assert(await client.js("document.querySelector('nav').hasAttribute('data-pill')"), "the bar has its pill");
     await showCard(client, "find");
-    await client.wait(over("nav .pill", 'nav [data-go="find"]'), "the bar's pill slides to Songs");
+    await client.wait(over("nav .select-pill", 'nav [data-go="find"]'), "the bar's pill slides to Songs");
     await showControls(client, 2);
-    await client.wait(over("#player-pages .pill", "#control-tab-2"), "the tabs' pill follows the pages to Lyrics");
+    await client.wait(over("#player-pages .select-pill", "#control-tab-2"), "the tabs' pill follows the pages to Lyrics");
     await showControls(client, 0);
-    await client.wait(over("#player-pages .pill", "#control-tab-0"), "and back to Playback");
-    await client.wait(over("nav .pill", 'nav [data-go="sing"]'), "the bar's pill is under Playing while Now Playing is open");
+    await client.wait(over("#player-pages .select-pill", "#control-tab-0"), "and back to Playback");
+    await client.wait(over("nav .select-pill", 'nav [data-go="sing"]'), "the bar's pill is under Playing while Now Playing is open");
     if (!await client.js("document.querySelector('#audio-band').hidden")) {
-        await client.wait(over("#audio-selection .pill", "#audio-selection button[aria-pressed=true]"),
+        await client.wait(over("#audio-selection .select-pill", "#audio-selection button[aria-pressed=true]"),
             "the coral pill sits under the room's audio");
     }
 }
@@ -81,8 +81,8 @@ async function checkToastTime(client) {
 async function checkReduced(client) {
     await client.motion("reduce");
     await showCard(client, "line");
-    await client.wait(over("nav .pill", "nav [aria-current]"), "with reduced motion the pill still marks the page");
-    assert.equal(await client.js(style("nav .pill", "transitionDuration")), "0s", "reduced motion: the pill jumps");
+    await client.wait(over("nav .select-pill", "nav [aria-current]"), "with reduced motion the pill still marks the page");
+    assert.equal(await client.js(style("nav .select-pill", "transitionDuration")), "0s", "reduced motion: the pill jumps");
     assert.equal(await client.js(style(".player-icon .level i", "animationName")), "none", "reduced motion: the bars stand still");
     assert.equal(await client.js(style("#session-sheet", "transitionDuration")), "0s", "reduced motion: sheets close at once");
     await client.motion("no-preference");
