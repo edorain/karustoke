@@ -38,7 +38,8 @@ function setReveal(amount) {
     reveal = Math.max(0, Math.min(amount, expanded - collapsed));
     playerOpen = reveal > 0;
     foreground.style.setProperty("--card-top", collapsed + reveal + "px");
-    panel.style.height = Math.max(0, expanded - pick("player-pages").getBoundingClientRect().bottom - 6) + "px";
+    // The panel ends 8 px above the tucked card, so its rounded lower edge stays in view (LAY06).
+    panel.style.height = Math.max(0, expanded - panel.getBoundingClientRect().top - 8) + "px";
     const handle = pick("foreground-handle");
     handle.setAttribute("aria-expanded", String(playerOpen));
     handle.setAttribute("aria-label", playerOpen ? handle.dataset.closeLabel : handle.dataset.openLabel);
