@@ -22,6 +22,12 @@ pub(super) async fn drive(
     }
 }
 
+fn inspect(session: &Session, reply: tokio::sync::oneshot::Sender<karaoke_protocol::Diagnostics>) {
+    if reply.send(session.diagnostics()).is_err() {
+        debug!("diagnostic requester disconnected");
+    }
+}
+
 pub(super) fn dispatch(session: &mut Session, message: Message) {
     match message {
         Message::Join {
@@ -44,11 +50,7 @@ pub(super) fn dispatch(session: &mut Session, message: Message) {
         } => session.command(connection, request),
         Message::Disconnect(connection) => session.disconnect(connection),
         Message::Authenticate(token, reply) => session.authenticate(token, reply),
-        Message::Inspect(reply) => {
-            if reply.send(session.diagnostics()).is_err() {
-                debug!("diagnostic requester disconnected");
-            }
-        }
+        Message::Inspect(reply) => inspect(session, reply),
         #[cfg(test)]
         Message::LibraryScanned(scan) => session.library_scanned(scan),
         Message::LibraryScannedAt(generation, scan) => {
@@ -82,5 +84,6 @@ pub(super) fn dispatch(session: &mut Session, message: Message) {
         Message::LyricsFound(request, result) => session.lyrics_found(&request, result),
         Message::LyricsInstalled(result) => session.lyrics_installed(result),
         Message::BrowseLibrary { query, reply } => session.browse_reply(&query, reply),
+        Message::Details(message) => session.details_message(message),
     }
 }

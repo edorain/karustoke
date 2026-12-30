@@ -112,6 +112,40 @@ fn kept_youtube_details_fill_the_page_and_name_the_song() {
     );
 }
 
+#[test]
+fn an_idle_room_gives_each_older_download_to_the_details_worker_once() {
+    let (mut session, _) = room();
+    let songs = [
+        "Known [abcdefghij0].mp4",
+        "Older [abcdefghij1 720p].mp4",
+        "Local.mp4",
+    ]
+    .into_iter()
+    .map(|name| Song::from_id(SongId::new(name.into()).unwrap()).unwrap())
+    .collect();
+    let mut scan = Scanned::from(ScanReport {
+        songs,
+        warnings: Vec::new(),
+    });
+    scan.youtube
+        .insert("abcdefghij0".into(), YoutubeDetails::default());
+    session.library_scanned(Ok(scan));
+    let ask = |session: &mut Session| {
+        let (reply, mut answer) = tokio::sync::oneshot::channel();
+        session.details_message(crate::actor::DetailsMessage::Next(reply));
+        answer
+            .try_recv()
+            .unwrap()
+            .map(|video| video.as_str().to_owned())
+    };
+    assert_eq!(
+        ask(&mut session).as_deref(),
+        Some("abcdefghij1"),
+        "the download without details"
+    );
+    assert_eq!(ask(&mut session), None, "each video is tried once per run");
+}
+
 fn join(session: &mut Session, role: WireRole) -> (ConnectionId, mpsc::Receiver<ServerMessage>) {
     let (outbound, mut rx) = mpsc::channel(64);
     let id = session

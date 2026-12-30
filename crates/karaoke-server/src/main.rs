@@ -2,6 +2,7 @@
 
 pub mod actor;
 pub mod config;
+pub mod details_worker;
 pub mod download_worker;
 pub mod library_worker;
 pub mod loudness_worker;
@@ -241,8 +242,19 @@ fn start_download_worker(
     let download_tx = tx.clone();
     let stop = shutdown.clone();
     let runtime = tokio::runtime::Handle::current();
+    let details = (
+        Arc::clone(&downloader),
+        tx.clone(),
+        shutdown.clone(),
+        runtime.clone(),
+    );
     workers.spawn_blocking(move || {
         download_worker::run(downloader.as_ref(), work, &download_tx, &stop, &runtime);
+        Ok(())
+    });
+    workers.spawn_blocking(move || {
+        let (downloader, actor, shutdown, runtime) = details;
+        details_worker::run(&downloader, &actor, &shutdown, &runtime);
         Ok(())
     });
     actor::DownloadChannels {

@@ -161,3 +161,37 @@ fn downloads_ask_for_a_jpeg_cover_before_the_payload_output() {
         "the cover goes beside the title and the payload output stays last"
     );
 }
+
+#[test]
+fn a_details_fetch_skips_the_download_and_keeps_the_same_line() {
+    let adapter = YtDlp {
+        root: "unused".into(),
+        binary: "yt-dlp".to_owned(),
+    };
+    let command = adapter.details_command(
+        Path::new("work/title"),
+        "https://www.youtube.com/watch?v=abcdefghij0",
+    );
+    let args: Vec<_> = command.as_std().get_args().collect();
+    assert!(
+        args.contains(&"--skip-download".as_ref()),
+        "no media is downloaded"
+    );
+    assert!(
+        args.windows(2)
+            .any(|pair| pair == ["--sleep-requests", "1"]),
+        "requests stay paced"
+    );
+    let print = args
+        .windows(3)
+        .find(|window| window[0] == "--print-to-file")
+        .expect("details are printed");
+    assert_eq!(
+        print[1]
+            .to_str()
+            .and_then(|template| template.strip_prefix("video:")),
+        super::DETAILS_TEMPLATE.strip_prefix("after_move:"),
+        "the line matches a download's"
+    );
+    assert_eq!(print[2], "work/details", "beside the title file");
+}

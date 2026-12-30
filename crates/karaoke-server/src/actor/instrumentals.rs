@@ -29,6 +29,16 @@ struct Running {
 }
 
 impl Instrumentals {
+    /// Whether no instrumental is being prepared or waiting for background
+    /// preparation.
+    pub(super) fn idle(&self) -> bool {
+        self.running.is_none()
+            && self
+                .background
+                .as_ref()
+                .is_none_or(|background| background.remaining.is_empty())
+    }
+
     pub(super) fn ready(&self, song: &SongId) -> bool {
         self.statuses.get(song) == Some(&WireInstrumentalStatus::Ready)
     }

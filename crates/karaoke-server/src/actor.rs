@@ -131,6 +131,15 @@ pub(crate) enum Message {
         query: LibraryQuery,
         reply: oneshot::Sender<LibraryPage>,
     },
+    Details(DetailsMessage),
+}
+
+/// Messages between the actor and the idle-only details worker.
+pub(crate) enum DetailsMessage {
+    /// The worker asks for a video to fill in, while the room is idle.
+    Next(oneshot::Sender<Option<karaoke_jobs::VideoId>>),
+    /// The worker finished one fetch, successfully or not.
+    Fetched(bool),
 }
 
 pub(crate) struct SubtitleSource {

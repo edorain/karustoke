@@ -186,6 +186,54 @@ impl YtDlp {
     }
 }
 
+impl YtDlp {
+    /// Reads `YouTube`'s details and cover for a video already in the
+    /// library, without downloading it, and keeps them like a download's.
+    ///
+    /// # Errors
+    /// Returns the provider block, failure, cancellation or timeout status.
+    pub fn fetch_details(&self, transfer: &Transfer<'_>) -> Result<(), JobStatus> {
+        let dir = Builder::new()
+            .prefix(".karaoke-details-")
+            .tempdir_in(&self.root)
+            .map_err(|error| transfer.failed(&error))?;
+        let title = dir.path().join("title");
+        let url = transfer.work.video.watch_url();
+        let mut command = self.details_command(&title, &url);
+        transfer.process(&mut command)?;
+        let video = transfer.work.video.as_str();
+        keep_details(&self.root, &details_path(&title), video)
+            .map_err(|error| transfer.failed(&error))?;
+        if let Err(error) = keep_thumbnail(&self.root, &title.with_file_name("thumb.jpg"), video) {
+            tracing::debug!(%error, "details fetched without a cover");
+        }
+        Ok(())
+    }
+
+    fn details_command(&self, title: &Path, url: &str) -> Command {
+        let mut command = Command::new(&self.binary);
+        command
+            .args([
+                "--ignore-config",
+                "--no-playlist",
+                "--js-runtimes",
+                "node",
+                "--sleep-requests",
+                "1",
+                "--skip-download",
+                "--write-thumbnail",
+                "--convert-thumbnails",
+                "jpg",
+                "--output",
+            ])
+            .arg(thumbnail_template(title))
+            .args(["--print-to-file", DETAILS_FETCH_TEMPLATE])
+            .arg(details_path(title))
+            .args(["--", url]);
+        command
+    }
+}
+
 impl Downloader for YtDlp {
     fn download(&self, run: &Transfer<'_>) -> Result<SongId, JobStatus> {
         self.acquire(run)
@@ -196,6 +244,9 @@ impl Downloader for YtDlp {
 /// date, channel, and the music artist and track when `YouTube` lists them.
 const DETAILS_TEMPLATE: &str =
     "after_move:%(view_count|)s\t%(upload_date|)s\t%(channel|)s\t%(artist|)s\t%(track|)s";
+/// The same line for a fetch that skips the download, which has no move.
+const DETAILS_FETCH_TEMPLATE: &str =
+    "video:%(view_count|)s\t%(upload_date|)s\t%(channel|)s\t%(artist|)s\t%(track|)s";
 const DETAILS_LIMIT: u64 = 4096;
 
 fn details_path(title: &Path) -> PathBuf {

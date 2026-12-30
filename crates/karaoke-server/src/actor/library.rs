@@ -30,6 +30,8 @@ pub(super) struct Library {
     warnings: Vec<LibraryWarning>,
     warning_count: usize,
     youtube: YoutubeRecord,
+    /// Videos the details worker was given in this run, so each is tried once.
+    details_tried: BTreeSet<String>,
 }
 
 impl Library {
@@ -165,6 +167,45 @@ impl Session {
                 warn!(%reason, "library song publication rejected");
                 false
             }
+        }
+    }
+
+    pub(super) fn details_message(&mut self, message: super::DetailsMessage) {
+        match message {
+            super::DetailsMessage::Next(reply) => self.next_details(reply),
+            super::DetailsMessage::Fetched(fetched) => self.details_fetched(fetched),
+        }
+    }
+
+    /// Gives the details worker one older download to fill in, but only
+    /// while downloads and vocal separation have nothing to do.
+    fn next_details(&mut self, reply: tokio::sync::oneshot::Sender<Option<karaoke_jobs::VideoId>>) {
+        let video = if self.downloads.idle() && self.instrumentals.idle() {
+            let library = &self.library;
+            crate::details_worker::candidate(
+                library.catalog.search("").filter_map(Song::video_id),
+                |video| library.youtube.contains_key(video),
+                &library.details_tried,
+            )
+        } else {
+            None
+        };
+        if let Some(video) = &video {
+            self.library.details_tried.insert(video.as_str().to_owned());
+            tracing::debug!(video = video.as_str(), "details fetch started");
+        }
+        if reply.send(video).is_err() {
+            tracing::debug!("details worker stopped");
+        }
+    }
+
+    /// A finished fetch left new details on disk; a scan reads them.
+    fn details_fetched(&self, fetched: bool) {
+        if fetched
+            && let Err(reason) = self.library.request()
+            && reason != WireRejection::Busy
+        {
+            warn!(%reason, "details refresh unavailable");
         }
     }
 
