@@ -48,6 +48,26 @@ impl FileMediaStore {
         )
     }
 
+    /// Reads the saved TV lyric style.
+    ///
+    /// # Errors
+    /// Returns an error for an inaccessible, oversized or nonregular file.
+    pub fn read_lyric_style(&self) -> io::Result<Vec<u8>> {
+        self.read_private_settings(".karaoke-lyric-style-v1")
+    }
+
+    /// Atomically replaces the saved TV lyric style.
+    ///
+    /// # Errors
+    /// Returns an error if the setting cannot be committed.
+    pub fn write_lyric_style(&self, bytes: &[u8]) -> io::Result<()> {
+        self.write_private_settings(
+            ".karaoke-lyric-style-v1",
+            ".karaoke-lyric-style-v1.new",
+            bytes,
+        )
+    }
+
     fn read_private_settings(&self, name: &str) -> io::Result<Vec<u8>> {
         let root = self.open_root()?;
         let fd = match fs::openat(

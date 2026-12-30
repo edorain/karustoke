@@ -3,6 +3,8 @@
 mod client;
 mod diagnostics;
 mod library;
+mod lyric_style;
+pub use lyric_style::{WireLyricPosition, WireLyricSize};
 mod normalization;
 pub use normalization::{WireNormalizationParameter, WireNormalizationSettings};
 mod server;

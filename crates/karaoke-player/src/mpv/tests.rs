@@ -237,9 +237,14 @@ fn actual_mpv_exit_bindings_confirm_or_cancel_and_exit_from_idle() {
             output: MpvOutput::Headless,
             ..MpvOptions::default()
         };
-        let mut engine = Engine::start(&options, None, PlayToken::new(0), None)
-            .await
-            .unwrap();
+        let mut engine = Engine::start(
+            &options,
+            None,
+            PlayToken::new(0),
+            (None, karaoke_core::LyricStyle::DEFAULT),
+        )
+        .await
+        .unwrap();
         engine.present_idle("Scan to join").await.unwrap();
         engine.window = Controls::Playing;
         engine.bind_exit().await.unwrap();
@@ -296,4 +301,73 @@ fn room_notices_use_their_own_overlay_slot() {
         json!(["osd-overlay", 44_i32, "none", ""]),
         "removing a notice leaves the QR and exit prompt alone"
     );
+}
+
+#[test]
+fn lyric_styles_map_to_text_subtitle_scale_and_edge() {
+    use super::lyric_style_values;
+    use karaoke_core::{LyricPosition, LyricSize, LyricStyle};
+    let value = |size, position| lyric_style_values(LyricStyle { size, position });
+    assert_eq!(
+        value(LyricSize::Small, LyricPosition::Bottom),
+        (1.0_f64, "bottom")
+    );
+    assert_eq!(
+        value(LyricSize::Medium, LyricPosition::Top),
+        (1.4_f64, "top")
+    );
+    assert_eq!(
+        value(LyricSize::Large, LyricPosition::Bottom),
+        (1.75_f64, "bottom")
+    );
+    assert_eq!(
+        value(LyricSize::ExtraLarge, LyricPosition::Top),
+        (2.2_f64, "top")
+    );
+}
+
+#[test]
+#[ignore = "requires mpv and local IPC support"]
+fn actual_mpv_starts_with_and_changes_the_lyric_style() {
+    use super::{MpvOptions, MpvOutput, MpvPlayer};
+    use karaoke_core::{LyricPosition, LyricSize, LyricStyle};
+    use serde_json::json;
+
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let handle = runtime.handle().clone();
+    runtime.block_on(async move {
+        tokio::task::spawn_blocking(move || {
+            let mut player = MpvPlayer::new(
+                handle.clone(),
+                MpvOptions {
+                    output: MpvOutput::Headless,
+                    ..MpvOptions::default()
+                },
+            );
+            player
+                .set_lyric_style(LyricStyle {
+                    size: LyricSize::ExtraLarge,
+                    position: LyricPosition::Top,
+                })
+                .unwrap();
+            player.show_idle("Scan to join").unwrap();
+            let read = |player: &mut MpvPlayer, name: &str| {
+                let engine = player.engine.as_mut().unwrap();
+                handle
+                    .block_on(engine.exchange(json!(["get_property", name])))
+                    .unwrap()
+            };
+            assert_eq!(read(&mut player, "sub-scale"), json!(2.2_f64));
+            assert_eq!(read(&mut player, "sub-align-y"), json!("top"));
+            player.set_lyric_style(LyricStyle::DEFAULT).unwrap();
+            assert_eq!(read(&mut player, "sub-scale"), json!(1.4_f64));
+            assert_eq!(read(&mut player, "sub-align-y"), json!("bottom"));
+            player.close().unwrap();
+        })
+        .await
+        .unwrap();
+    });
 }

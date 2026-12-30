@@ -664,6 +664,7 @@ async fn real_mpv_confirms_remembered_tuning_before_playback() {
                 desired: watch,
                 seeks: None,
                 tuning: Some(tuning),
+                lyric_style: None,
             },
             &actor,
             &worker_stop,

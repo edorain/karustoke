@@ -36,7 +36,7 @@ pub fn apply(state: &State, command: Command, ctx: &Ctx) -> Result<Applied, Reje
         Command::ClearQueue => clear_pending(&mut next),
         Command::RenameSelf(name) => rename(&mut next, ctx.client, name),
         Command::SelectPicture(picture) => select_picture(&mut next, ctx.client, picture)?,
-        Command::RescanLibrary | Command::SetNormalization => Vec::new(),
+        Command::RescanLibrary | Command::SetNormalization | Command::SetLyricStyle => Vec::new(),
         Command::SetJoinQr(visible) => {
             if next.current().is_none() {
                 return Err(Rejection::InvalidPlaybackState);
@@ -133,7 +133,7 @@ fn update_catalog(
 
 const fn requires_host(command: &Command) -> bool {
     match command {
-        Command::RescanLibrary | Command::SetNormalization => true,
+        Command::RescanLibrary | Command::SetNormalization | Command::SetLyricStyle => true,
         Command::RemoveAnyEntry(_)
         | Command::Reorder { .. }
         | Command::ClearQueue
