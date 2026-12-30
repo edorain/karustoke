@@ -1,5 +1,10 @@
 # Status
 
+## TV idle glow: even corners (2026-12-30)
+
+- Reported by the human on 2026-12-30 with a TV photo after the toned-down glow: "the edges are good now. But the corner seems too protruding." The mask was a superellipse scaled to the screen's width and height separately, so the dark middle had large rounded corners and the glow made bright wedges there (and the top and bottom band was thinner than the sides). The mask now uses the distance in mask pixels from a rectangle inset the same amount on every side, with a small corner radius (about 40 screen pixels), so the band has one width all round and the corners stay tight. The fade is wider (5 mask pixels) and the edge drift smaller, so the softer edge still never sits in one line.
+- VERIFIED. The graph runs in FFmpeg 6.1 here at about 21% of one core (4.3 CPU-seconds for 20 seconds of frames; `hypot` costs a little more), and libass renders over it were checked by eye. UNVERIFIED. The corners on the attached TV.
+
 ## Find lyrics results show each length (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a screenshot: the found recordings sat in a dropdown that cut each line, so their lengths could not be compared with the video's, and the "Choose the matching recording · video 5:15" line ran into the Search button. The results are now a list of tappable rows, each with its length first, then title and artist · album. Recordings within 3 s of the video are marked Matches and listed first, the closest one is picked by default, and the status line has room above and below.
