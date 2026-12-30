@@ -52,20 +52,41 @@ export async function checkQueuedDownloadRow(host) {
     return title;
 }
 
-// Not relevant means disabled, not hidden (the human's rule, 2026-12-30): with nothing playing,
-// every Now Playing control is in its place and disabled.
+// With nothing playing, each Now Playing page replaces its song controls with one line and Pick a
+// song (the human's rule, revised 2026-12-30); Room volume stays on Sound.
 export async function checkQuietRoomControls(client) {
     const pages = [
-        [0, ["#seek", "#seek-back", "#restart", "#seek-forward", "#loop"]],
-        [1, ["#pitch-down", "#pitch-up", "#tempo-down", "#tempo-up"]],
-        [2, ["#subtitles", "#open-find-lyrics", "#lyric-earlier", "#lyric-later", "#lyric-reset", "#video-earlier", "#video-later", "#video-reset"]],
+        [0, ["#seek", "#restart", "#loop"]],
+        [1, ["#pitch-down", "#tempo-up"]],
+        [2, ["#subtitles", "#open-find-lyrics", "#lyric-later", "#video-reset"]],
     ];
     for (const [page, controls] of pages) {
         await showControls(client, page);
+        const note = `#control-panel-${page} [data-idle]`;
+        assert(await client.js(shown(note)), `page ${page} says nothing is playing`);
+        assert.equal(await client.js(`document.querySelector('${note} .hint').textContent`), "Nothing playing");
+        assert.equal(await client.js(`document.querySelector('${note} button[data-go="find"]').textContent`), "Pick a song");
         for (const control of controls) {
-            assert(await client.js(shown(control)), `${control} keeps its place while the room is quiet`);
-            assert(await client.js(`document.querySelector('${control}').disabled`), `${control} is disabled while the room is quiet`);
+            assert(!await client.js(shown(control)), `${control} gives way to the empty state while the room is quiet`);
         }
     }
-    console.log("PASS quiet room Now Playing controls are disabled, not hidden");
+    assert(await client.js(shown("#volume")), "Room volume stays while the room is quiet");
+    console.log("PASS quiet room Now Playing empty states");
+}
+
+// A playing song with no lyric track: one line and Find lyrics, no empty list or timing panel.
+export async function checkNoLyricsState(client) {
+    await showControls(client, 2);
+    await client.wait(`${shown("#subtitle-empty")} && !document.querySelector('#find-lyrics-empty').disabled`,
+        "the no-lyrics line and Find lyrics");
+    assert.equal(await client.js("document.querySelector('#subtitle-empty .hint').textContent"), "No lyrics for this song yet");
+    for (const control of ["#subtitles", "#lyric-timing-control", "#open-find-lyrics"]) {
+        assert(!await client.js(shown(control)), `${control} waits for a lyric track`);
+    }
+    assert(await client.js(shown("#video-timing-control")), "video timing stays for the song");
+    await client.tap("#find-lyrics-empty");
+    await client.wait("document.querySelector('#lyrics-dialog').open");
+    await client.tap("#lyrics-dialog .close");
+    await client.wait("!document.querySelector('#lyrics-dialog').open");
+    console.log("PASS no-lyrics state");
 }

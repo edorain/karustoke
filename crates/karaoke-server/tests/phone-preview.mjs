@@ -10,7 +10,7 @@ import {
 import {
     browser, closedSockets, errors, remoteRequests, start, stopAll, until,
 } from "./harness.mjs";
-import { checkQueuedDownloadRow, checkQuietRoomBar, checkQuietRoomControls } from "./host-queue.mjs";
+import { checkNoLyricsState, checkQueuedDownloadRow, checkQuietRoomBar, checkQuietRoomControls } from "./host-queue.mjs";
 import { checkLocalization } from "./localization.mjs";
 import { checkPitchTempo } from "./pitch-tempo.mjs";
 import { checkProfileButton, checkQueuePictures } from "./profile-button.mjs";
@@ -798,12 +798,13 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await skip(alex);
     await maya.wait("document.querySelector('#current-title').textContent === 'Third'");
     await alex.wait("document.querySelector('#current-title').textContent === 'Third'");
+    await checkNoLyricsState(maya);
     await skip(alex);
     await maya.wait(`document.querySelector('#skip').disabled && document.querySelector('#pause').disabled &&
         document.querySelector('#now-playing-label').textContent === 'Room is quiet'`);
     await checkQuietRoomControls(maya);
     await showControls(maya, 0);
-    await maya.wait("!document.querySelector('#player-idle').hidden && !document.querySelector('#playback-group').hidden");
+    await maya.wait("!document.querySelector('#player-idle').hidden && document.querySelector('#playback-group').hidden");
     await maya.tap("#player-idle [data-go]");
     await maya.wait("document.querySelector('#player-toggle').getAttribute('aria-expanded') === 'false'");
 
