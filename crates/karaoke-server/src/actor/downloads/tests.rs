@@ -293,6 +293,7 @@ fn timed_out_download_details_are_private_and_restore_the_exact_copy_on_reconnec
             quality,
             captions: true,
             title: None,
+            entries: Vec::new(),
         },
     };
     session.disconnect(requester);

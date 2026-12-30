@@ -14,6 +14,8 @@ fn download_envelopes_round_trip_and_reject_unexpected_request_fields() {
             jobs: vec![WireDownloadJob {
                 job_id: 7,
                 video_id: "abcdefghij0".to_owned(),
+                title: None,
+                entries: Vec::new(),
             }],
         },
         ServerMessage::DownloadStatus {
@@ -65,6 +67,7 @@ fn download_details_and_queue_full_rejection_round_trip() {
                 quality: WireDownloadQuality::UpTo360p,
                 captions: true,
                 title: None,
+                entries: Vec::new(),
             },
         },
         ServerMessage::Rejected {
@@ -105,6 +108,7 @@ fn a_blocked_download_and_its_found_title_round_trip() {
                 quality: WireDownloadQuality::Best,
                 captions: false,
                 title: Some("Chanson [Live]".to_owned()),
+                entries: Vec::new(),
             },
         },
     ];
@@ -119,5 +123,45 @@ fn a_blocked_download_and_its_found_title_round_trip() {
     insta::assert_snapshot!(encoded.join("\n"), @r#"
     {"type":"download_status","protocol_version":1,"job_id":8,"status":"blocked"}
     {"type":"download_details","protocol_version":1,"copy":{"job_id":8,"video_id":"abcdefghij0","quality":"best","captions":false,"title":"Chanson [Live]"}}
+    "#);
+}
+
+#[test]
+fn a_host_download_row_names_its_title_and_queue_entries() {
+    use crate::{WireDownloadCopy, WireDownloadQuality};
+
+    let messages = [
+        ServerMessage::DownloadQueue {
+            protocol_version: VERSION,
+            jobs: vec![WireDownloadJob {
+                job_id: 7,
+                video_id: "abcdefghij0".to_owned(),
+                title: Some("Chanson [Live]".to_owned()),
+                entries: vec![3, 5],
+            }],
+        },
+        ServerMessage::DownloadQueueWithOptions {
+            protocol_version: VERSION,
+            jobs: vec![WireDownloadCopy {
+                job_id: 8,
+                video_id: "abcdefghij1".to_owned(),
+                quality: WireDownloadQuality::UpTo720p,
+                captions: false,
+                title: None,
+                entries: vec![4],
+            }],
+        },
+    ];
+    let encoded = messages.map(|message| {
+        let json = encode_server(&message).expect("encode host download row");
+        assert_eq!(
+            decode_server(&json).expect("decode host download row"),
+            message
+        );
+        json
+    });
+    insta::assert_snapshot!(encoded.join("\n"), @r#"
+    {"type":"download_queue","protocol_version":1,"jobs":[{"job_id":7,"video_id":"abcdefghij0","title":"Chanson [Live]","entries":[3,5]}]}
+    {"type":"download_queue_with_options","protocol_version":1,"jobs":[{"job_id":8,"video_id":"abcdefghij1","quality":"up_to_720p","captions":false,"entries":[4]}]}
     "#);
 }

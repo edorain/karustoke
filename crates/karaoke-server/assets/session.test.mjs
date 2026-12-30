@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
+import { jobForEntry, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
@@ -280,4 +281,26 @@ test("seek bars keep the loudest point they cover and repeat a short outline", (
     assert.deepEqual(resamplePeaks([], 4), []);
     assert.equal(barCount(330), 66);
     assert.equal(barCount(40), 24);
+});
+
+test("the separator line counts only songs that still need work", () => {
+    assert.deepEqual(separatorCounts([]), []);
+    assert.deepEqual(separatorCounts(["ready", "ready"]), [], "nothing to say when every song is ready");
+    assert.deepEqual(separatorCounts(["waiting"]), [{ status: "waiting", count: 1 }]);
+    assert.deepEqual(separatorCounts(["failed", "ready", "waiting", "preparing", "waiting", "unknown"]), [
+        { status: "preparing", count: 1 },
+        { status: "waiting", count: 2 },
+        { status: "failed", count: 1 },
+    ], "preparing, waiting, then failed; ready and unknown statuses are left out");
+});
+
+test("a queued download shows on its queue row, not in the host download list", () => {
+    const queued = { job_id: 7, video_id: "abcdefghij0", title: "Chanson", entries: [3, 5] };
+    const library = { job_id: 8, video_id: "abcdefghij1" };
+    const jobs = [queued, library];
+    assert.deepEqual(unqueuedJobs(jobs, [3, 5]), [library]);
+    assert.deepEqual(unqueuedJobs(jobs, [5]), [library], "one remaining row is enough");
+    assert.deepEqual(unqueuedJobs(jobs, []), jobs, "a job whose rows were all removed goes back to the list");
+    assert.equal(jobForEntry(jobs, 5), queued);
+    assert.equal(jobForEntry(jobs, 4), null);
 });

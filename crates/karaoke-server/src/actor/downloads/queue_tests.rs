@@ -294,3 +294,60 @@ fn failure_details_for_a_pasted_link_carry_no_title() {
         ServerMessage::DownloadDetails { copy, .. } if copy.title.is_none()))
     );
 }
+
+fn host_jobs(frames: &mut mpsc::Receiver<ServerMessage>) -> Vec<karaoke_protocol::WireDownloadJob> {
+    std::iter::from_fn(|| frames.try_recv().ok())
+        .filter_map(|frame| {
+            let ServerMessage::DownloadQueue { jobs, .. } = frame else {
+                return None;
+            };
+            Some(jobs)
+        })
+        .last()
+        .expect("host download list")
+}
+
+#[test]
+fn the_host_download_list_names_the_queue_entries_waiting_for_each_job() {
+    let mut session = Session::new(BTreeSet::new());
+    session.search_titles(vec![(video("abcdefghij0"), "Chanson [Live]".to_owned())]);
+    let (work, mut worker) = mpsc::channel(1);
+    session.downloads.configure(work);
+    let (guest, _guest_frames) = connect(&mut session, WireRole::Guest);
+    let (host, mut host_frames) = connect(&mut session, WireRole::Host);
+    command(&mut session, guest, 1, queue_intent());
+    command(&mut session, host, 1, queue_intent());
+    assert!(worker.try_recv().is_ok(), "one shared job");
+    let (other, _other_frames) = connect(&mut session, WireRole::Guest);
+    command(
+        &mut session,
+        other,
+        1,
+        Intent::RequestDownload {
+            url: "https://youtu.be/abcdefghij1".to_owned(),
+        },
+    );
+    let entries: Vec<u64> = session
+        .state
+        .pending()
+        .iter()
+        .map(|entry| entry.id.get())
+        .collect();
+    assert_eq!(entries.len(), 2);
+    let jobs = host_jobs(&mut host_frames);
+    let [queued, plain] = jobs.as_slice() else {
+        panic!("two active jobs");
+    };
+    assert_eq!(queued.video_id, "abcdefghij0");
+    assert_eq!(queued.title.as_deref(), Some("Chanson [Live]"));
+    assert_eq!(
+        queued.entries, entries,
+        "both queue rows wait for the shared job"
+    );
+    assert_eq!(plain.video_id, "abcdefghij1");
+    assert_eq!(plain.title, None, "a pasted link has no found title");
+    assert!(
+        plain.entries.is_empty(),
+        "a library-only download has no queue row"
+    );
+}

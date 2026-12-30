@@ -1,5 +1,12 @@
 # Status
 
+## Host queue tidy-up (2026-12-30)
+
+- Reported by the human on 2026-12-30 with a screenshot of the host Queue tab on an Android phone while nothing played: one download listed twice (its queue row and a "YouTube video <id>" row with Cancel), a Pause button in a quiet room, "(1)" wrapped under "Up next", and a long "Vocal separator: 0 ready, 0 preparing, 1 waiting, 0 failed" line. The human agreed the plan and chose disabled controls over hidden ones.
+- Implemented (LAY05 revised). The host download list frames now carry each job's found title and the pending entries waiting for it (optional `title` and `entries` fields, left out when empty). The page shows a queued download only on its queue row, with Cancel download in that row's Edit sheet for the host; the separate list keeps jobs with no pending row. Idle Play icon and label on the already disabled Pause button. "Up next · N" on one line. The separator line names only preparing, waiting and failed counts, failures in coral, and hides when every song is ready. The guest page shares these components; the download list, separator and Cancel download stay host-only.
+- VERIFIED. New Rust tests cover the wire fields and the actor naming each job's entries and found title. New node tests cover the separator counts and which jobs stay in the list. Four existing Rust tests gained the new field, and the Chromium download check now expects the queue row instead of the second row, in a `test-change:` commit. New Chromium checks cover the quiet room bar, the one-row download with its Edit sheet, the heading on one line, and the host cancelling from the row; they have not run here (no Chromium in this environment), CI runs them.
+- UNVERIFIED. The new layout on a physical phone, and the separator line with a real separator on Omanja.
+
 ## yt-dlp 2026.12.12 (2026-12-30)
 
 - Asked by the human on 2026-12-30: update yt-dlp from 2026.12.06 to the newest stable release, 2026.12.12. The Docker build, the downloader version check, the packaged downloader check and the release image check now pin 2026.12.12 and digest `64dc23fc…a07cf` ([D12](adr/0012-download-tool.md)). Node.js 22 or newer is still required.

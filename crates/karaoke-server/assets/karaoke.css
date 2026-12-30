@@ -13,6 +13,8 @@ a{color:inherit}
 h1,h2,p{margin:0}
 h1{font-size:clamp(33px,9vw,43px);letter-spacing:-.065em;line-height:1.06;margin:26px 0 20px;font-weight:850}
 h2{font-size:20px;letter-spacing:-.04em}
+.queue-title{white-space:nowrap}
+#queue-count{color:var(--muted);font-weight:450}
 small,.hint{display:block;color:var(--muted);font-size:14px;font-weight:450;margin-top:3px}
 strong,small,p{overflow-wrap:anywhere}
 header,.row,.between,.pair,nav,.brand,.search,.stamp,.profile-card{display:flex;align-items:center;gap:12px}
