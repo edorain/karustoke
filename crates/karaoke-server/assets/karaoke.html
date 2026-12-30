@@ -326,6 +326,11 @@
 
     <dialog id="lyrics-dialog" class="sheet" aria-labelledby="lyrics-heading">
         <div class="between"><h2 id="lyrics-heading">Find lyrics</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
+        <div id="lyric-search-summary" class="lyric-search-summary between" hidden>
+            <span><small>Searched for</small><strong id="lyric-searched"></strong></span>
+            <button id="lyric-search-edit" type="button" class="soft">Change search</button>
+        </div>
+        <div id="lyric-search-form">
         <div id="lyric-parts-control">
             <p id="lyric-parts-hint" class="hint">Tap to include or leave out</p>
             <div id="lyric-parts" class="lyric-parts" role="group" aria-labelledby="lyric-parts-hint"></div>
@@ -337,10 +342,11 @@
             <button id="lyric-parts-reset" type="button" class="soft">Use pills again</button>
         </div>
         <button id="find-lyrics" type="button" class="primary">Search</button>
+        </div>
         <output id="lyric-search-status" aria-live="polite"></output>
         <div id="lyric-candidate-control" hidden>
             <div id="lyric-candidates" class="lyric-candidates" role="radiogroup" aria-label="Recording"></div>
-            <button id="choose-lyrics" type="button" class="wide soft">Use lyrics</button>
+            <div class="lyric-choose-bar"><button id="choose-lyrics" type="button" class="wide primary">Use lyrics</button></div>
         </div>
     </dialog>
 
