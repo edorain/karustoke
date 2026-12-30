@@ -1,5 +1,10 @@
 # Status
 
+## Quality & captions looks tappable (2026-12-30)
+
+- Reported by the human on 2026-12-30 with a screenshot of YouTube results on the guest Songs tab: "Quality & captions" looked like plain text. It now uses the same bordered pill as Sort and folders, with the settings icon and an open or closed chevron, on both pages (one shared document).
+- VERIFIED. A new Chromium check compares its border, radius, icon and chevron with Sort and folders and checks a 44px tap target; it runs in CI (no Chromium here). UNVERIFIED. On a physical phone.
+
 ## Disabled, not hidden (2026-12-30)
 
 - The human's rule from 2026-12-30: by default, UI elements that are not relevant are disabled, not hidden (LAY00).

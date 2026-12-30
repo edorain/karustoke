@@ -90,11 +90,13 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 select,input[type=text],input[type=search]:not(#search){background:#211e2b;border:1px solid var(--rule);padding:8px;max-width:100%}
 .filters{margin-bottom:6px}
 /* A pill with an icon and a chevron, so it reads as something to open. */
-.adv.filters summary{display:inline-flex;gap:8px;min-height:44px;padding:0 16px 0 12px;border:1px solid #51475f;border-radius:999px;background:var(--panel);font-size:15px;list-style:none}
-.adv.filters summary::-webkit-details-marker{display:none}
-.adv.filters summary svg{width:20px;height:20px;color:var(--muted)}
-.adv.filters summary::after{content:"";width:7px;height:7px;margin-left:2px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-2px) rotate(45deg)}
-.adv.filters[open] summary::after{transform:translateY(2px) rotate(-135deg)}.filters .pair label{flex:1;display:grid;gap:4px;font-size:14px;color:var(--muted)}
+/* Collapsed settings that open with a tap look like a button, with an icon and a chevron. */
+:is(.adv.filters,.adv.pill) summary{display:inline-flex;gap:8px;min-height:44px;padding:0 16px 0 12px;border:1px solid #51475f;border-radius:999px;background:var(--panel);font-size:15px;list-style:none}
+.adv.pill[open] summary{margin-bottom:12px}
+:is(.adv.filters,.adv.pill) summary::-webkit-details-marker{display:none}
+:is(.adv.filters,.adv.pill) summary svg{width:20px;height:20px;color:var(--muted)}
+:is(.adv.filters,.adv.pill) summary::after{content:"";width:7px;height:7px;margin-left:2px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-2px) rotate(45deg)}
+:is(.adv.filters,.adv.pill)[open] summary::after{transform:translateY(2px) rotate(-135deg)}.filters .pair label{flex:1;display:grid;gap:4px;font-size:14px;color:var(--muted)}
 /* While someone types a search with the keyboard up, the room above it goes to results: the
    brand row, the heading and the tab bar step aside. */
 body[data-searching] #foreground-content header,body[data-searching] #connection,body[data-searching] nav{display:none}
