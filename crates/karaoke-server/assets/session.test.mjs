@@ -533,3 +533,16 @@ test("with no library match, YouTube is searched once typing pauses, once per te
     assert.equal(fetched.length, 3, "a term changed before the pause ends is not searched");
     globalThis.fetch = realFetch;
 });
+
+test("songs downloading for the queue lead New this week until a chip narrows the feed", () => {
+    const downloading = [{ entry_id: 7, title: "Arriving song" }];
+    const rows = feedRows(feedSongs, { now, downloading });
+    assert.equal(rows[0].id, "new");
+    assert.deepEqual(rows[0].items[0], { downloading: true, entry_id: 7, title: "Arriving song" }, "the download comes first");
+    assert.equal(rows[0].items.length, 1 + feedRows(feedSongs, { now })[0].items.length, "and the new songs follow");
+    const old = feedSongs.map(song => ({ ...song, added: now - 30 * day }));
+    assert.deepEqual(feedRows(old, { now, downloading })[0].items.map(item => item.title), ["Arriving song"],
+        "a download alone still makes New this week");
+    assert(!feedRows(feedSongs, { now, downloading, filter: { kind: "script", value: "han" } })
+        .some(row => row.items.some(item => item.downloading)), "a chip leaves downloads out");
+});

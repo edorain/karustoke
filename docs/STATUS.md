@@ -1,5 +1,11 @@
 # Status
 
+## Songs page: the last two feed picks (2026-12-30)
+
+- YouTube search after no library match (LAY04, asked for by the human on 2026-12-30): once typing pauses for 1.2 seconds with no library match, the page searches YouTube itself, once per term. After a busy, timed-out or failed search it waits for a tap again, so a blocked server is not asked repeatedly.
+- Downloads in progress in New this week (LIB15): queue entries waiting for their download lead the row as cards that say Downloading… with no + Add; a chip leaves them out.
+- VERIFIED. New node tests cover the pause, once per term, links, short terms and library matches, waiting for a tap after a busy answer, a changed term, and the downloading cards in the row model; a jsdom run drew a downloading card and removed it. UNVERIFIED. The Chromium suite (CI only) and on the phone.
+
 ## Pull down over a Songs feed row (2026-12-30)
 
 - Reported by the human on 2026-12-30 on an Android phone: a pull down at the top of the Songs card did not reveal Now Playing when it started on a feed row, and the grip flickered. Each feed row and the chip row scroll sideways, and a browser takes touch-action from the nearest scroller, not the list, so it took the downward pull itself and cancelled the card's drag partway. The rows now copy the list's vertical rule beside pan-x (`pan-x pan-down` at the top, `pan-x pan-y` once scrolled), so sideways scrolling stays native and the pull reaches the card.
