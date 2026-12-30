@@ -248,3 +248,49 @@ fn remembered_search_titles_are_bounded_and_the_newest_title_wins() {
     }
     assert_eq!(queued_title(&mut session), "YouTube video abcdefghij0");
 }
+
+#[test]
+fn a_blocked_download_tells_its_requester_with_the_found_title_and_leaves_the_queue() {
+    let mut session = Session::new(BTreeSet::new());
+    session.search_titles(vec![(video("abcdefghij0"), "Chanson [Live]".to_owned())]);
+    let (work, mut worker) = mpsc::channel(1);
+    session.downloads.configure(work);
+    let (guest, mut frames) = connect(&mut session, WireRole::Guest);
+    command(&mut session, guest, 1, queue_intent());
+    let job = worker.try_recv().expect("job dispatched");
+    session.download_finished(job.id, JobStatus::Blocked);
+    let received: Vec<_> = std::iter::from_fn(|| frames.try_recv().ok()).collect();
+    assert!(received.iter().any(|frame| matches!(
+        frame,
+        ServerMessage::DownloadStatus {
+            status: WireDownloadStatus::Blocked,
+            ..
+        }
+    )));
+    assert!(received.iter().any(|frame| matches!(frame,
+        ServerMessage::DownloadDetails { copy, .. }
+            if copy.title.as_deref() == Some("Chanson [Live]") && copy.video_id == "abcdefghij0")));
+    assert!(
+        session.state.pending().is_empty(),
+        "the waiting entry is removed"
+    );
+    assert!(
+        worker.try_recv().is_err(),
+        "a block is never retried by itself"
+    );
+}
+
+#[test]
+fn failure_details_for_a_pasted_link_carry_no_title() {
+    let mut session = Session::new(BTreeSet::new());
+    let (work, mut worker) = mpsc::channel(1);
+    session.downloads.configure(work);
+    let (guest, mut frames) = connect(&mut session, WireRole::Guest);
+    command(&mut session, guest, 1, queue_intent());
+    let job = worker.try_recv().expect("job dispatched");
+    session.download_finished(job.id, JobStatus::Failed);
+    assert!(
+        std::iter::from_fn(|| frames.try_recv().ok()).any(|frame| matches!(frame,
+        ServerMessage::DownloadDetails { copy, .. } if copy.title.is_none()))
+    );
+}

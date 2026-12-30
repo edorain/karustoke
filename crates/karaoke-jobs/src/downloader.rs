@@ -1,5 +1,6 @@
 //! Background media acquisition and installation.
 use std::{
+    collections::VecDeque,
     fs::{self, File},
     io::{self, Read},
     path::{Path, PathBuf},
@@ -13,8 +14,8 @@ use crate::{DownloadOptions, DownloadQuality, JobId, JobStatus, VideoId};
 use rustix::process::{Pid, Signal, kill_process_group};
 use tempfile::{Builder, TempPath};
 use tokio::{
-    io::AsyncReadExt,
-    process::{ChildStderr, Command},
+    io::{AsyncRead, AsyncReadExt},
+    process::Command,
     runtime::Handle,
     time::{Instant, timeout, timeout_at},
 };
@@ -22,7 +23,7 @@ use tokio_util::sync::CancellationToken;
 
 const VERSION: &str = "2026.12.06";
 const LIMIT: Duration = Duration::from_secs(600);
-const DIAGNOSTIC_LIMIT: u64 = 1024;
+const DIAGNOSTIC_LIMIT: usize = 1024;
 
 /// Blocking boundary for obtaining and installing one media item.
 pub trait Downloader {
@@ -310,13 +311,17 @@ impl<'a> Transfer<'a> {
                 result = timeout_at(self.deadline, completion) => match result {
                     Ok(Ok((status, _))) if status.success() => return Ok(()),
                     Ok(Ok((status, diagnostic))) => {
+                        let blocked = blocked_by_provider(&diagnostic);
                         tracing::warn!(
                             job_id = self.work.id.get(),
                             %status,
+                            blocked,
                             stderr = ?String::from_utf8_lossy(&diagnostic).trim(),
                             "download subprocess failed"
                         );
-                        return Err(JobStatus::Failed);
+                        // A rate limit or bot check is reported as such and never
+                        // retried here, since quick retries prolong the block.
+                        return Err(if blocked { JobStatus::Blocked } else { JobStatus::Failed });
                     }
                     Ok(Err(error)) => self.failed(&error),
                     Err(_) => JobStatus::TimedOut,
@@ -336,15 +341,38 @@ impl<'a> Transfer<'a> {
     }
 }
 
-async fn capture_diagnostics(mut stderr: ChildStderr) -> io::Result<Vec<u8>> {
-    let mut diagnostic = Vec::new();
-    (&mut stderr)
-        .take(DIAGNOSTIC_LIMIT)
-        .read_to_end(&mut diagnostic)
-        .await?;
-    // Drain the remaining output so a verbose child can still finish.
-    tokio::io::copy(&mut stderr, &mut tokio::io::sink()).await?;
-    Ok(diagnostic)
+/// Keeps the start and the end of a subprocess's error output, where yt-dlp
+/// puts its final error line, and drains the rest so the child can finish.
+async fn capture_diagnostics<R: AsyncRead + Unpin>(mut stderr: R) -> io::Result<Vec<u8>> {
+    let mut head = Vec::with_capacity(DIAGNOSTIC_LIMIT);
+    let mut tail: VecDeque<u8> = VecDeque::with_capacity(DIAGNOSTIC_LIMIT);
+    let mut skipped: usize = 0;
+    let mut buffer = [0_u8; 4096];
+    loop {
+        let read = stderr.read(&mut buffer).await?;
+        let Some(chunk) = buffer.get(..read).filter(|chunk| !chunk.is_empty()) else {
+            break;
+        };
+        let room = DIAGNOSTIC_LIMIT.saturating_sub(head.len()).min(chunk.len());
+        let (start, rest) = chunk.split_at_checked(room).unwrap_or((chunk, &[]));
+        head.extend_from_slice(start);
+        tail.extend(rest);
+        let excess = tail.len().saturating_sub(DIAGNOSTIC_LIMIT);
+        tail.drain(..excess);
+        skipped = skipped.saturating_add(excess);
+    }
+    if skipped > 0 {
+        head.extend_from_slice(format!("\n[{skipped} bytes not kept]\n").as_bytes());
+    }
+    head.extend(tail);
+    Ok(head)
+}
+
+/// Whether yt-dlp's output shows the video site refusing this server for now.
+fn blocked_by_provider(diagnostic: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(diagnostic);
+    text.contains("HTTP Error 429")
+        || (text.contains("Sign in to confirm you") && text.contains("not a bot"))
 }
 
 #[cfg(test)]

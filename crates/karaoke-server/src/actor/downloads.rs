@@ -62,6 +62,7 @@ impl Downloads {
                         video_id: request.video.as_str().to_owned(),
                         quality: wire_quality(request.options.quality),
                         captions: request.options.captions,
+                        title: self.found_title(&request.video),
                     })
                     .collect(),
             };
@@ -80,7 +81,10 @@ impl Downloads {
     }
 
     pub(super) fn latest(&self, singer: ClientId) -> impl Iterator<Item = ServerMessage> {
-        self.jobs.latest(singer).into_iter().flat_map(frames)
+        self.jobs
+            .latest(singer)
+            .into_iter()
+            .flat_map(|request| frames(request, self.found_title(&request.request.video)))
     }
 
     fn request(
@@ -118,16 +122,19 @@ impl Downloads {
         }
     }
 
-    /// The label a queued download shows until its media is installed.
-    fn provisional_title(&self, video: &VideoId) -> String {
+    /// The title a recent search showed for this video, if any.
+    fn found_title(&self, video: &VideoId) -> Option<String> {
         self.titles
             .iter()
             .rev()
             .find(|(known, _)| known == video)
-            .map_or_else(
-                || format!("YouTube video {}", video.as_str()),
-                |(_, title)| title.clone(),
-            )
+            .map(|(_, title)| title.clone())
+    }
+
+    /// The label a queued download shows until its media is installed.
+    fn provisional_title(&self, video: &VideoId) -> String {
+        self.found_title(video)
+            .unwrap_or_else(|| format!("YouTube video {}", video.as_str()))
     }
 
     fn cancel(&mut self, role: Role, id: JobId) -> Result<(), WireRejection> {
@@ -399,7 +406,8 @@ impl Session {
             else {
                 return true;
             };
-            if frames(request).all(|frame| connection.outbound.try_send(frame).is_ok()) {
+            let title = self.downloads.found_title(&request.request.video);
+            if frames(request, title).all(|frame| connection.outbound.try_send(frame).is_ok()) {
                 true
             } else {
                 connection.cancelled.cancel();
@@ -419,7 +427,7 @@ const fn rejection(error: DownloadError) -> WireRejection {
     }
 }
 
-fn frames(request: &RequestStatus) -> impl Iterator<Item = ServerMessage> {
+fn frames(request: &RequestStatus, title: Option<String>) -> impl Iterator<Item = ServerMessage> {
     let status = ServerMessage::DownloadStatus {
         protocol_version: VERSION,
         job_id: request.id.get(),
@@ -430,10 +438,11 @@ fn frames(request: &RequestStatus) -> impl Iterator<Item = ServerMessage> {
             JobStatus::Succeeded => WireDownloadStatus::Succeeded,
             JobStatus::Failed => WireDownloadStatus::Failed,
             JobStatus::TimedOut => WireDownloadStatus::TimedOut,
+            JobStatus::Blocked => WireDownloadStatus::Blocked,
         },
     };
     let details = match request.status {
-        JobStatus::Cancelled | JobStatus::Failed | JobStatus::TimedOut => {
+        JobStatus::Cancelled | JobStatus::Failed | JobStatus::TimedOut | JobStatus::Blocked => {
             let copy = &request.request;
             Some(ServerMessage::DownloadDetails {
                 protocol_version: VERSION,
@@ -442,6 +451,7 @@ fn frames(request: &RequestStatus) -> impl Iterator<Item = ServerMessage> {
                     video_id: copy.video.as_str().to_owned(),
                     quality: wire_quality(copy.options.quality),
                     captions: copy.options.captions,
+                    title,
                 },
             })
         }

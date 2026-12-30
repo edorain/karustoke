@@ -60,3 +60,82 @@ exit 2
         "partial download and staging directory were removed"
     );
 }
+
+async fn run_fixture(script: &str) -> Result<karaoke_core::SongId, JobStatus> {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    let root = fixture.path().join("library");
+    fs::create_dir(&root).expect("create library");
+    let binary = fixture.path().join("fake-yt-dlp");
+    fs::write(&binary, script).expect("write executable fixture");
+    fs::set_permissions(&binary, fs::Permissions::from_mode(0o700)).expect("make fixture runnable");
+    let runtime = Handle::current();
+    let adapter = YtDlp {
+        root,
+        binary: binary.to_str().expect("UTF-8 fixture path").to_owned(),
+    };
+    tokio::task::spawn_blocking(move || {
+        let work = DownloadWork {
+            id: JobId::new(1),
+            video: VideoId::from_url("https://youtu.be/abcdefghij0").expect("valid fixture"),
+            cancel: CancellationToken::new(),
+        };
+        let shutdown = CancellationToken::new();
+        let transfer = Transfer::new(&work, &shutdown, &runtime).expect("valid deadline");
+        adapter.download(&transfer)
+    })
+    .await
+    .expect("worker joins")
+}
+
+#[tokio::test]
+async fn a_youtube_bot_check_after_long_warnings_is_reported_as_blocked() {
+    let result = run_fixture(
+        r#"#!/bin/sh
+i=0
+while [ "$i" -lt 200 ]; do
+    printf 'WARNING: [youtube] abcdefghij0: some harmless warning %s\n' "$i" >&2
+    i=$((i + 1))
+done
+printf 'WARNING: [youtube] abcdefghij0: Unable to download webpage: HTTP Error 429: Too Many Requests\n' >&2
+printf "ERROR: [youtube] abcdefghij0: Sign in to confirm you\342\200\231re not a bot. Use --cookies-from-browser or --cookies for the authentication.\n" >&2
+exit 1
+"#,
+    )
+    .await;
+    assert_eq!(result, Err(JobStatus::Blocked));
+}
+
+#[tokio::test]
+async fn a_rate_limit_alone_is_reported_as_blocked_and_other_errors_as_failed() {
+    let limited = run_fixture(
+        "#!/bin/sh\nprintf 'ERROR: [youtube] abcdefghij0: Unable to download webpage: HTTP Error 429: Too Many Requests\\n' >&2\nexit 1\n",
+    )
+    .await;
+    assert_eq!(limited, Err(JobStatus::Blocked));
+    let other = run_fixture(
+        "#!/bin/sh\nprintf 'ERROR: [youtube] abcdefghij0: Video unavailable\\n' >&2\nexit 1\n",
+    )
+    .await;
+    assert_eq!(other, Err(JobStatus::Failed));
+}
+
+#[tokio::test]
+async fn diagnostics_keep_the_start_and_the_end_of_long_output() {
+    let mut output = b"first line\n".to_vec();
+    output.extend(std::iter::repeat_n(b'.', 64 * 1024));
+    output.extend(b"\nERROR: the last line\n");
+    let kept = super::capture_diagnostics(output.as_slice())
+        .await
+        .expect("read diagnostics");
+    let text = String::from_utf8_lossy(&kept);
+    assert!(text.starts_with("first line"), "start kept: {text:?}");
+    assert!(
+        text.ends_with("ERROR: the last line\n"),
+        "end kept: {text:?}"
+    );
+    assert!(
+        kept.len() <= super::DIAGNOSTIC_LIMIT.saturating_mul(2).saturating_add(64),
+        "bounded: {}",
+        kept.len()
+    );
+}

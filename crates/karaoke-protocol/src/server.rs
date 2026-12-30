@@ -118,6 +118,8 @@ pub enum WireDownloadStatus {
     Cancelled,
     /// The worker reached its deadline.
     TimedOut,
+    /// `YouTube` refused this server for now with a rate limit or bot check.
+    Blocked,
 }
 
 /// One active download visible to the local host.
@@ -142,6 +144,9 @@ pub struct WireDownloadCopy {
     pub quality: WireDownloadQuality,
     /// Whether the job will include available creator captions.
     pub captions: bool,
+    /// The title a `YouTube` search showed for the video, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 /// Audio heard by everyone for one player load.
