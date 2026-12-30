@@ -24,6 +24,7 @@ fn download_options_messages_are_strict_and_round_trip() {
             video_id: "abcdefghij0".to_owned(),
             quality: WireDownloadQuality::UpTo360p,
             captions: true,
+            title: None,
         }],
     };
     let encoded = encode_server(&queue).unwrap();

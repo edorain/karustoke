@@ -292,6 +292,7 @@ fn timed_out_download_details_are_private_and_restore_the_exact_copy_on_reconnec
             video_id: "abcdefghij0".to_owned(),
             quality,
             captions: true,
+            title: None,
         },
     };
     session.disconnect(requester);

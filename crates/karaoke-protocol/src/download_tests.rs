@@ -64,6 +64,7 @@ fn download_details_and_queue_full_rejection_round_trip() {
                 video_id: "abcdefghij0".to_owned(),
                 quality: WireDownloadQuality::UpTo360p,
                 captions: true,
+                title: None,
             },
         },
         ServerMessage::Rejected {
@@ -83,5 +84,40 @@ fn download_details_and_queue_full_rejection_round_trip() {
     insta::assert_snapshot!(encoded.join("\n"), @r#"
     {"type":"download_details","protocol_version":1,"copy":{"job_id":7,"video_id":"abcdefghij0","quality":"up_to_360p","captions":true}}
     {"type":"rejected","protocol_version":1,"command_id":9,"reason":"download_queue_full"}
+    "#);
+}
+
+#[test]
+fn a_blocked_download_and_its_found_title_round_trip() {
+    use crate::{WireDownloadCopy, WireDownloadQuality};
+
+    let messages = [
+        ServerMessage::DownloadStatus {
+            protocol_version: VERSION,
+            job_id: 8,
+            status: WireDownloadStatus::Blocked,
+        },
+        ServerMessage::DownloadDetails {
+            protocol_version: VERSION,
+            copy: WireDownloadCopy {
+                job_id: 8,
+                video_id: "abcdefghij0".to_owned(),
+                quality: WireDownloadQuality::Best,
+                captions: false,
+                title: Some("Chanson [Live]".to_owned()),
+            },
+        },
+    ];
+    let encoded = messages.map(|message| {
+        let json = encode_server(&message).expect("encode blocked download");
+        assert_eq!(
+            decode_server(&json).expect("decode blocked download"),
+            message
+        );
+        json
+    });
+    insta::assert_snapshot!(encoded.join("\n"), @r#"
+    {"type":"download_status","protocol_version":1,"job_id":8,"status":"blocked"}
+    {"type":"download_details","protocol_version":1,"copy":{"job_id":8,"video_id":"abcdefghij0","quality":"best","captions":false,"title":"Chanson [Live]"}}
     "#);
 }

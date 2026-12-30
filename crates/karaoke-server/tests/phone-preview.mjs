@@ -128,6 +128,9 @@ async function checkDownloads(open, guest, env) {
     const provider = join(workspace, "fixture-yt-dlp");
     await writeFile(provider, `#!/bin/sh
 case "$*" in
+    *--flat-playlist*"Blocked fixtures"*)
+        printf 'blocked0001\\tBlocked song\\n'
+        exit 0 ;;
     *--flat-playlist*"Failure fixtures"*)
         for n in 1 2 3 4 5 6 7 8 9; do printf 'scrolltest%s\\tResult %s\\n' "$n" "$n"; done
         printf 'failure0001\\tLast result\\n'
@@ -146,6 +149,10 @@ case "$*" in
             printf 'diagnostic limit sentinel\\n' >&2
             exit 1
         fi ;;
+    *blocked0001*)
+        printf 'WARNING: [youtube] blocked0001: Unable to download webpage: HTTP Error 429: Too Many Requests\\n' >&2
+        printf "ERROR: [youtube] blocked0001: Sign in to confirm you're not a bot.\\n" >&2
+        exit 1 ;;
     *failure0002*)
         while [ ! -f "\${KARAOKE_LIBRARY_ROOT%/*}/fail-host" ]; do sleep 0.05; done
         exit 1 ;;
@@ -194,8 +201,9 @@ cp "$KARAOKE_LIBRARY_ROOT/First.mp4" "$payload" && printf 'Acquired song\\n' > "
     assert(copyIds.every(id => installed.includes(id)));
     await checkDownloadFeedback(open, guest, `http://${env.KARAOKE_HOST_BIND}`);
     await checkDownloadDismissal(open, guest, `http://${env.KARAOKE_HOST_BIND}`);
+    await checkBlockedDownload(open, guest);
     assert.match(diagnostics.join(""), /private fixture diagnostic/);
-    assert.doesNotMatch(diagnostics.join(""), /diagnostic limit sentinel/);
+    assert.match(diagnostics.join(""), /bytes not kept.*diagnostic limit sentinel/s);
 }
 
 // Download outcomes share the one toast (DWF01).
@@ -249,7 +257,7 @@ async function checkDownloadFeedback(open, guest, host) {
     assert.equal(await requester.js("document.querySelector('#notice-action').textContent"), "Details");
     await requester.tap("#notice-action");
     await requester.wait("document.querySelector('#download-details').open");
-    assert.match(await requester.js("document.querySelector('#download-description').textContent"), /failure0001.*Up to 360p.*Creator captions/);
+    assert.match(await requester.js("document.querySelector('#download-description').textContent"), /Last result · Up to 360p · Creator captions/);
     await requester.tap("#retry-download");
     await requester.wait(downloaded);
     assert((await readdir(library)).includes("Acquired song [failure0001 360p cc].mp4"));
@@ -280,6 +288,26 @@ async function checkDownloadFeedback(open, guest, host) {
 
 // DWF04: a success is shown once and stays seen across reconnect and reload in the same tab.
 // A failure stays until closed; once closed it is not shown again, and the next outcome is.
+const blockedMessage = "YouTube is blocking downloads from this server for now. Try again later.";
+
+async function checkBlockedDownload(open, guest) {
+    const client = await open(guest + "/");
+    await client.viewport(320, 568);
+    await client.wait(live);
+    await search(client, "Blocked fixtures");
+    await client.wait("!document.querySelector('#youtube-search').hidden");
+    await client.tap("#youtube-search");
+    await client.wait("document.querySelector('#youtube-results button')?.textContent === 'Download & queue'");
+    await client.tap("#youtube-results button");
+    await client.wait(`${toastShown} && ${toastText} === '${blockedMessage}' && document.querySelector('#notice').classList.contains('error')`);
+    await client.tap("#notice-action");
+    await client.wait("document.querySelector('#download-details').open");
+    const description = await client.js("document.querySelector('#download-description').textContent");
+    assert.equal(description, `${blockedMessage} Blocked song · Best available · Captions off`,
+        "the sheet names the block and the song by its title");
+    assert.equal(await client.js("document.querySelector('#retry-download').hidden"), false, "retry is left to the person");
+}
+
 async function checkDownloadDismissal(open, guest, host) {
     async function submit(client, video) {
         await search(client, `https://youtu.be/${video}`);
