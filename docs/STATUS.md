@@ -1,5 +1,10 @@
 # Status
 
+## yt-dlp 2026.12.12 (2026-12-30)
+
+- Asked by the human on 2026-12-30: update yt-dlp from 2026.12.06 to the newest stable release, 2026.12.12. The Docker build, the downloader version check, the packaged downloader check and the release image check now pin 2026.12.12 and digest `64dc23fc…a07cf` ([D12](adr/0012-download-tool.md)). Node.js 22 or newer is still required.
+- VERIFIED. The downloaded artifact's SHA-256 matched the release's `SHA2-256SUMS`. The fake downloaders in the search and Chromium tests report the new version in a `test-change:` commit; `cargo test` for the workspace passed. UNVERIFIED. The new executable on Omanja, and whether it changes how often YouTube blocks this server, which is mostly about the address rather than the version.
+
 ## Download pacing (2026-12-30)
 
 - Asked by the human on 2026-12-30, after YouTube rate-limited Omanja: pace the downloader's requests. yt-dlp now waits a second between page requests and a random three to eight seconds before each download (DWL04). Each download starts a few seconds later; searches are unchanged.
