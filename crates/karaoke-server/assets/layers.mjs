@@ -4,6 +4,8 @@ const player = pick("player");
 const foreground = pick("foreground");
 const foregroundContent = pick("foreground-content");
 const controls = pick("player-controls");
+const panel = pick("player-panel");
+const more = pick("player-more");
 const tabs = [...pick("player-pages").querySelectorAll("[role=tab]")];
 const pages = { find: pick("find"), line: pick("line") };
 const nav = document.querySelector("nav");
@@ -36,7 +38,8 @@ function setReveal(amount) {
     reveal = Math.max(0, Math.min(amount, expanded - collapsed));
     playerOpen = reveal > 0;
     foreground.style.setProperty("--card-top", collapsed + reveal + "px");
-    controls.style.height = Math.max(0, expanded - pick("player-pages").getBoundingClientRect().bottom - 6) + "px";
+    // The panel ends 8 px above the tucked card, so its rounded lower edge stays in view (LAY06).
+    panel.style.height = Math.max(0, expanded - panel.getBoundingClientRect().top - 8) + "px";
     const handle = pick("foreground-handle");
     handle.setAttribute("aria-expanded", String(playerOpen));
     handle.setAttribute("aria-label", playerOpen ? handle.dataset.closeLabel : handle.dataset.openLabel);
@@ -46,6 +49,7 @@ function setReveal(amount) {
     markNavigation();
     updateContentTouch();
     controls.inert = !playerOpen;
+    panel.inert = !playerOpen;
     pick("player-pages").inert = !playerOpen;
     pick("audio-band").inert = !playerOpen;
 }
@@ -60,7 +64,7 @@ function setPlayer(open, animate = true, snap = false) {
     // Keep keyboard focus out of whichever layer just became inert.
     const focused = document.activeElement;
     if (open && foregroundContent.contains(focused)) tabs[controlIndex].focus({ preventScroll: true });
-    else if (!open && [controls, pick("player-pages"), pick("audio-band")].some(layer => layer.contains(focused))) {
+    else if (!open && [panel, pick("player-pages"), pick("audio-band")].some(layer => layer.contains(focused))) {
         pick("player-toggle").focus({ preventScroll: true });
     }
 }
@@ -73,7 +77,32 @@ function setControlPage(index, animate = false) {
         tab.setAttribute("aria-selected", String(i === controlIndex));
         tab.tabIndex = i === controlIndex ? 0 : -1;
     });
-    panels.forEach((panel, i) => { panel.inert = i !== controlIndex; });
+    panels.forEach((page, i) => { page.inert = i !== controlIndex; });
+    updateScrollCue();
+}
+
+// LAY06: the panel shows when the control page on screen scrolls. A shadow under its top edge once
+// scrolled, and a fade with More below while there is more; both go at the end.
+function updateScrollCue() {
+    const pages = controls.children;
+    const page = pages[Math.max(0, Math.min(Math.round(controls.scrollLeft / (controls.clientWidth || 1)), pages.length - 1))];
+    if (!page) return;
+    const below = page.scrollHeight - page.clientHeight - page.scrollTop > 2;
+    panel.toggleAttribute("data-scrolled", page.scrollTop > 2);
+    panel.toggleAttribute("data-more", below);
+    if (!below && document.activeElement === more) tabs[controlIndex].focus({ preventScroll: true });
+    more.hidden = !below;
+}
+
+controls.addEventListener("scroll", updateScrollCue, { capture: true, passive: true });
+more.addEventListener("click", () => {
+    const page = controls.children[controlIndex];
+    page.scrollBy({ top: Math.round(page.clientHeight * .7), behavior: reducedMotion.matches ? "instant" : "smooth" });
+});
+// Groups appear, hide and open (Advanced) as the song changes, which changes what is below.
+if (globalThis.ResizeObserver) {
+    const contentSize = new ResizeObserver(updateScrollCue);
+    for (const part of controls.querySelectorAll(".control-page, .control-page > *")) contentSize.observe(part);
 }
 
 // The bar marks what is in front: the player once the card is tucked down, otherwise the card's page.
@@ -245,7 +274,7 @@ window.addEventListener("resize", () => {
     setPlayer(playerOpen, false);
     setControlPage(controlIndex);
 });
-// The audio switch grows when its checkbox appears, which moves the tabs and shrinks the pages.
+// The audio switch grows when its status line appears, which moves the tabs and shrinks the pages.
 if (globalThis.ResizeObserver) new ResizeObserver(() => setReveal(reveal)).observe(pick("audio-band"));
 document.addEventListener("keydown", event => {
     if (document.querySelector("dialog[open]")) return;

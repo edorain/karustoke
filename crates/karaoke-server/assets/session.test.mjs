@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
-import { jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, tone } from "./feed.mjs";
 
@@ -392,4 +392,61 @@ test("feed tiles have steady colours, short initials and compact view counts", (
     assert.equal(initials("!!!"), "♪", "a title of punctuation gets a note");
     assert.equal(compactViews(2_100_000_000, "en"), "2.1B");
     assert.deepEqual(artistGroups([feedSongs[4]]), [], "songs without an artist are not grouped");
+});
+
+test("Instrumental can be tapped while it is being made, which arms it for the room (VOC04)", () => {
+    const playing = { connected: true, loaded: true };
+    const selection = (mode, preference, switching = false) => ({ mode, preference, switching, play_token: 7 });
+    const state = (status, sel) => audioSwitch({ ...playing, status, selection: sel });
+
+    const preparing = state("preparing", selection("original", "original"));
+    assert.equal(preparing.instrumentalDisabled, false, "Instrumental can be tapped before it is ready");
+    assert.equal(preparing.armed, false);
+    assert.equal(preparing.note, "preparing");
+    assert.equal(state("waiting", selection("original", "original")).note, "waiting");
+
+    const armed = state("preparing", selection("original", "instrumental"));
+    assert.equal(armed.armed, true, "the room's Instrumental choice arms the switch");
+    assert.equal(armed.note, "armed");
+    assert.equal(armed.originalPressed, true, "Original keeps playing until Instrumental is ready");
+    assert.equal(armed.instrumentalPressed, false);
+    assert.equal(state("waiting", selection("original", "instrumental")).armed, true);
+
+    const ready = state("ready", selection("original", "original"));
+    assert.deepEqual([ready.instrumentalDisabled, ready.armed, ready.note], [false, false, ""]);
+    const playingInstrumental = state("ready", selection("instrumental", "instrumental"));
+    assert.deepEqual([playingInstrumental.instrumentalPressed, playingInstrumental.originalPressed, playingInstrumental.armed],
+        [true, false, false]);
+    assert.equal(state("ready", selection("original", "instrumental")).armed, false,
+        "a ready instrumental the session failed to open is a plain choice again");
+
+    const failed = state("failed", selection("original", "original"));
+    assert.deepEqual([failed.instrumentalDisabled, failed.armed, failed.note], [true, false, "failed"]);
+    assert.equal(state("", selection("original", "original")).instrumentalDisabled, true);
+});
+
+test("the Original and Instrumental switch is a disabled landmark while nothing can change", () => {
+    const sel = { mode: "original", preference: "instrumental", switching: false, play_token: 1 };
+    for (const blocked of [
+        { connected: false, loaded: true, status: "preparing", selection: sel },
+        { connected: true, loaded: false, status: "preparing", selection: sel },
+        { connected: true, loaded: true, status: "preparing", selection: null },
+        { connected: true, loaded: true, status: "preparing", selection: { ...sel, switching: true } },
+    ]) {
+        const state = audioSwitch(blocked);
+        assert.equal(state.originalDisabled, true);
+        assert.equal(state.instrumentalDisabled, true);
+    }
+    assert.equal(audioSwitch({ connected: true, loaded: false, status: "", selection: null }).armed, false);
+});
+
+test("a switch to Instrumental is the session's own when the room was waiting for it", () => {
+    const before = { play_token: 3, mode: "original", preference: "instrumental" };
+    assert.equal(autoSwitched(before, { ...before, mode: "instrumental" }), true);
+    assert.equal(autoSwitched({ ...before, preference: "original" }, { ...before, mode: "instrumental" }), false,
+        "a tap on a ready Instrumental is not announced");
+    assert.equal(autoSwitched(before, { ...before, play_token: 4, mode: "instrumental" }), false,
+        "a new song that starts on Instrumental is not announced");
+    assert.equal(autoSwitched(null, { ...before, mode: "instrumental" }), false);
+    assert.equal(autoSwitched(before, before), false);
 });
