@@ -1,5 +1,10 @@
 # Status
 
+## Find lyrics: Use lyrics pinned to the bottom (2026-12-30)
+
+- Asked by the human on 2026-12-30 with a screenshot: after a search, Use lyrics sat far below the results list. It is now pinned to the bottom of the sheet while the list scrolls under it, gold, and names the picked recording's length ("Use lyrics · 3:44"). Once results show, the pills and search field fold into one "Searched for …" line with Change search, which opens them again.
+- VERIFIED. Node tests pass here. UNVERIFIED. On a physical phone; no Chromium check covers the results, because the browser tests have no lyrics provider fixture.
+
 ## TV idle glow baked into a video loop (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a TV photo after the corner fix: "Now every side is too thick." He asked to bake the animation into a video and stretch it to the screen ("Yes, bake it"). The glow is now three seamless 24-second 640x360 H.264 loops in `crates/karaoke-player/assets` (thin, medium and wide bands of about 48, 80 and 120 pixels at 1280 wide; 100 to 180 KB each), made by `make-idle-glow.py` there, which reproduces the committed files exactly. The band is thinner than before, the same width in the corners, and fades in toward the edge on a power curve so most of the light sits at the very edge. The wheel turns once per loop and every drift completes whole cycles, so the loop has no seam (frames 0 and 720 match at 66 dB PSNR).
