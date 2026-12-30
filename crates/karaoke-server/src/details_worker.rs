@@ -19,9 +19,9 @@ use tokio_util::sync::CancellationToken;
 use crate::actor::{DetailsMessage, DetailsTurn, Message};
 
 /// Time between fetches, and before the first one after start.
-pub(crate) const PAUSE: Duration = Duration::from_secs(60 * 60);
+pub(crate) const PAUSE: Duration = Duration::from_hours(1);
 /// Time to wait after `YouTube` turned a fetch or a download away.
-pub(crate) const BLOCKED_PAUSE: Duration = Duration::from_secs(6 * 60 * 60);
+pub(crate) const BLOCKED_PAUSE: Duration = Duration::from_hours(6);
 
 pub(crate) fn run(
     downloader: &YtDlp,
