@@ -1,5 +1,12 @@
 # Status
 
+## Songs page: play counts (2026-12-30)
+
+- Last step of the Songs home feed. LIB16. The actor counts a song when a position report passes half the length the player reported, once per load; `play_counts.rs` saves the counts the same way lyric style is saved. The feed's Sung tonight and Room favourites rows use them.
+- Not built: Not sung in a while. The server has no wall clock, so it would need dates from the player or the phone; left for later.
+- VERIFIED. New tests: counts round-trip through the file format (Unicode and newlines in paths), downloads count by video ID, a song counts once at halfway and not again, the library page lists tonight's songs, and the feed rows' order and thresholds. Formatting, clippy and the touched tests pass locally.
+- UNVERIFIED. Counting on Omanja with real mpv position reports; the Chromium suite runs only in CI.
+
 ## Songs page: the home feed (2026-12-30)
 
 - Layout A from the redesign the human picked on 2026-12-30, with the changes they asked for: no song sheet or artist page (an artist tap is a filter chip, cards add directly), Popular on YouTube in place of Ready to sing, and the revised UI rule (rows with nothing in them are left out, a chip leaves no disabled rows). LIB15. New `feed.mjs` holds a pure row model, tested in `session.test.mjs`, and the drawing; `phone.mjs` shows it only while browsing the whole library and hides list rows a chip leaves out. Rows that need play history (Sung tonight, Room favourites, Not sung in a while) come with play counts in a later step.

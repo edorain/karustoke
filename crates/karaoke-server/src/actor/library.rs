@@ -233,6 +233,7 @@ impl Session {
             qualities: &self.qualities,
             youtube: &self.library.youtube,
             added: &self.library.added,
+            plays: &self.plays,
         };
         let mut songs = match query.sort {
             LibrarySort::TitleAsc => page_songs(catalog.search(text), folder, offset, &known),
@@ -254,6 +255,13 @@ impl Session {
             warning_count: self.library.warning_count,
             warnings: self.library.warnings.clone(),
             folders: catalog.folders().to_vec(),
+            sung_tonight: self
+                .plays
+                .tonight()
+                .iter()
+                .filter(|song| self.state.has_song(song))
+                .map(|song| song.as_str().to_owned())
+                .collect(),
         }
     }
 }
@@ -263,6 +271,7 @@ struct Known<'a> {
     qualities: &'a Qualities,
     youtube: &'a YoutubeRecord,
     added: &'a BTreeMap<SongId, i64>,
+    plays: &'a super::plays::Plays,
 }
 
 fn page_songs<'a>(
@@ -283,6 +292,7 @@ fn page_songs<'a>(
                 parsed: parsed_title(&song.title, youtube),
                 youtube: youtube.map(wire_youtube),
                 added: known.added.get(&song.id).copied(),
+                plays: known.plays.count(&song.id),
                 quality: known.qualities.get(&song.id),
             }
         })

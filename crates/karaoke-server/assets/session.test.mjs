@@ -393,3 +393,13 @@ test("feed tiles have steady colours, short initials and compact view counts", (
     assert.equal(compactViews(2_100_000_000, "en"), "2.1B");
     assert.deepEqual(artistGroups([feedSongs[4]]), [], "songs without an artist are not grouped");
 });
+
+test("the feed shows tonight's songs and room favourites once there are enough", () => {
+    const sung = feedSongs.map((song, index) => ({ ...song, plays: [5, 4, 3, 2, 2][index] }));
+    const rows = feedRows(sung, { now, tonight: ["c.mp4", "gone.mp4", "a.mp4"] });
+    assert.deepEqual(rows.map(row => row.id), ["new", "artists", "tonight", "favourites", "popular"]);
+    assert.deepEqual(rows[2].items.map(song => song.song_id), ["c.mp4", "a.mp4"], "latest first, missing songs left out");
+    assert.deepEqual(rows[3].items.map(song => song.plays), [5, 4, 3, 2, 2], "most sung first");
+    const few = feedRows(feedSongs.map(song => ({ ...song, plays: 3 })).slice(0, 4), { now });
+    assert(!few.some(row => row.id === "favourites"), "four favourites make no row");
+});

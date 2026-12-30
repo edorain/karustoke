@@ -5,6 +5,7 @@ export const RAIL_LIMIT = 12;
 const WEEK = 7 * 24 * 60 * 60;
 const RECENT_LIMIT = 10;
 const POPULAR_MINIMUM = 3;
+const FAVOURITE_MINIMUM = 5;
 
 /** The song title to show: the server's parsed guess, else the display title. */
 export function songTitle(song) {
@@ -48,7 +49,7 @@ export function artistGroups(songs) {
  * The feed's rows, top to bottom, for the songs that pass the chip. A row with
  * nothing to show is left out. Rows that need play history come later.
  */
-export function feedRows(songs, { now, lastAdded = null, filter = null, ready = () => false }) {
+export function feedRows(songs, { now, lastAdded = null, filter = null, ready = () => false, tonight = [] }) {
     const shown = songs.filter(song => matchesFilter(song, filter, ready));
     const rows = [];
     const dated = shown.filter(song => Number.isFinite(song.added)).sort((left, right) => right.added - left.added);
@@ -59,6 +60,8 @@ export function feedRows(songs, { now, lastAdded = null, filter = null, ready = 
         const artists = artistGroups(shown);
         if (artists.length >= 2) rows.push({ id: "artists", items: artists });
     }
+    const sung = tonight.map(id => shown.find(song => song.song_id === id)).filter(Boolean);
+    if (sung.length) rows.push({ id: "tonight", items: sung });
     const last = lastAdded && songs.find(song => song.song_id === lastAdded);
     if (last) {
         const artist = artistKey(songArtist(last));
@@ -68,6 +71,8 @@ export function feedRows(songs, { now, lastAdded = null, filter = null, ready = 
         const items = [...sameArtist, ...sameScript];
         if (items.length) rows.push({ id: "more", title: songTitle(last), items });
     }
+    const favourites = shown.filter(song => song.plays >= 2).sort((left, right) => right.plays - left.plays);
+    if (favourites.length >= FAVOURITE_MINIMUM) rows.push({ id: "favourites", items: favourites });
     const popular = shown.filter(song => Number.isFinite(song.youtube?.views)).sort((left, right) => right.youtube.views - left.youtube.views);
     if (popular.length >= POPULAR_MINIMUM) rows.push({ id: "popular", items: popular });
     return rows;
@@ -100,6 +105,7 @@ const SCRIPT_CHIPS = [
 
 export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }) {
     let songs = [];
+    let tonight = [];
     let filter = null;
     let lastAdded = null;
     let live = false;
@@ -116,6 +122,8 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         recent: () => t("Recently added"),
         artists: () => t("Artists"),
         more: row => t("More like {title}", { title: row.title }),
+        tonight: () => t("Sung tonight"),
+        favourites: () => t("Room favourites"),
         popular: () => t("Popular on YouTube"),
     };
 
@@ -188,6 +196,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         const shown = limit ? row.items.slice(0, limit) : row.items;
         if (row.id === "artists") return shown.map(artistTile);
         if (row.id === "popular") return shown.map(song => card(song, false, t("{views} views", { views: compactViews(song.youtube.views) })));
+        if (row.id === "favourites") return shown.map(song => card(song, false, t("Sung {count} times", { count: song.plays })));
         return shown.map(song => card(song, row.id === "new" || row.id === "recent"));
     }
 
@@ -232,7 +241,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
 
     function render() {
         renderChips();
-        const shown = feedRows(songs, { now: Date.now() / 1000, lastAdded, filter, ready });
+        const shown = feedRows(songs, { now: Date.now() / 1000, lastAdded, filter, ready, tonight });
         // Redrawing keeps each row where the singer had swiped it.
         const scrolled = new Map(Array.from(rows.querySelectorAll(".feed-rail"), section =>
             [section.dataset.row, section.querySelector(".feed-track").scrollLeft]));
@@ -297,8 +306,12 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
 
     return {
         /** Shows the feed for the whole library, or hides it while searching. */
-        show(next) {
+        visible() {
+            return !root.hidden;
+        },
+        show(next, sung = []) {
             songs = next;
+            tonight = sung;
             if (filter?.kind === "artist" && !songs.some(song => matchesFilter(song, filter))) filter = null;
             root.hidden = false;
             render();

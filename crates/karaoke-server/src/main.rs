@@ -9,6 +9,7 @@ pub mod loudness_worker;
 pub mod lyric_style;
 pub mod lyrics_worker;
 pub mod normalization_settings;
+pub mod play_counts;
 pub mod player_worker;
 pub mod separator_worker;
 pub mod tv_notices;
@@ -303,6 +304,7 @@ async fn start_library_actor(
     let subtitle_settings = start_subtitle_settings(workers, &store).await;
     let normalization_settings = normalization_settings::start(workers, &store).await;
     let lyric_style = lyric_style::start(workers, &store).await;
+    let play_counts = play_counts::start(workers, &store).await;
     // Workers independently open paths relative to this configured root.
     let (generation, seen) = watch::channel(0);
     let library = start_library_worker(workers, shutdown, &tx, &store, seen);
@@ -342,6 +344,7 @@ async fn start_library_actor(
                 normalization_settings,
                 video_timing,
                 subtitle_settings,
+                play_counts,
                 screen,
                 lyrics: Some(lyrics),
             },

@@ -52,6 +52,9 @@ pub struct LibraryPage {
     /// Parent folders of catalogued songs. An empty string represents the root.
     #[serde(default)]
     pub folders: Vec<String>,
+    /// Songs sung since the server started, latest first.
+    #[serde(default)]
+    pub sung_tonight: Vec<String>,
 }
 
 /// State of the library worker's most recent scan.
@@ -85,6 +88,9 @@ pub struct LibrarySong {
     /// epoch, once the server has read it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub added: Option<i64>,
+    /// How often the room has sung the song, once it has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plays: Option<u32>,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,

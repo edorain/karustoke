@@ -613,6 +613,7 @@ function render(model, identity) {
     }
     if (entryDialog.open && !view.pending.some(entry => entry.entry_id === selectedEntry)) entryDialog.close();
     const current = view.playback.entry;
+    void refreshFeed(current?.entry_id ?? null);
     const loading = view.playback.type === "loading";
     const paused = view.playback.type === "paused";
     write(playerLabel, !current ? t("Room is quiet") : loading ? t("Loading") : paused ? t("Paused") : t("Now playing"));
@@ -1200,7 +1201,26 @@ function showFeed(page) {
         feed.hide();
         return;
     }
-    feed.show(page.songs);
+    feed.show(page.songs, page.sung_tonight ?? []);
+}
+
+// When a song ends, the Sung tonight and Room favourites rows change. Refresh
+// only the feed, so the list under it keeps its place.
+let feedSong = null;
+async function refreshFeed(entry) {
+    if (entry === feedSong) return;
+    const ended = feedSong !== null;
+    feedSong = entry;
+    if (!ended || !live || !feed.visible() || browseRequest) return;
+    try {
+        const params = new URLSearchParams({ q: "", offset: "0", sort: "title_asc" });
+        const response = await fetch(`/library?${params}`, { cache: "no-store", headers: session.authorizationHeaders() });
+        if (!response.ok || browseRequest) return;
+        const page = await response.json();
+        if (page.catalog_revision === libraryRevision && feed.visible()) showFeed(page);
+    } catch {
+        // The next browse redraws the feed.
+    }
 }
 
 async function browse(offset = 0) {

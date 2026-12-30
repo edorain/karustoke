@@ -16,6 +16,15 @@ pub(super) struct Seek {
     resume: Option<(PlayToken, Duration, ConnectionId)>,
 }
 
+impl Seek {
+    /// The current load's length, once the player reported it.
+    pub(super) fn length(&self, token: PlayToken) -> Option<Duration> {
+        self.range
+            .filter(|(known, _)| *known == token)
+            .map(|(_, length)| Duration::from_millis(length))
+    }
+}
+
 impl Session {
     pub(super) fn seek_snapshot(&self) -> Option<ServerMessage> {
         let (token, duration_ms) = self.seek.range?;

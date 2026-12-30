@@ -68,6 +68,26 @@ impl FileMediaStore {
         )
     }
 
+    /// Reads how often each song was sung.
+    ///
+    /// # Errors
+    /// Returns an error for an inaccessible, oversized or nonregular file.
+    pub fn read_play_counts(&self) -> io::Result<Vec<u8>> {
+        self.read_private_settings(".karaoke-play-counts-v1")
+    }
+
+    /// Atomically replaces how often each song was sung.
+    ///
+    /// # Errors
+    /// Returns an error if the counts cannot be committed.
+    pub fn write_play_counts(&self, bytes: &[u8]) -> io::Result<()> {
+        self.write_private_settings(
+            ".karaoke-play-counts-v1",
+            ".karaoke-play-counts-v1.new",
+            bytes,
+        )
+    }
+
     fn read_private_settings(&self, name: &str) -> io::Result<Vec<u8>> {
         let root = self.open_root()?;
         let fd = match fs::openat(
