@@ -49,12 +49,14 @@ export function artistGroups(songs) {
  * The feed's rows, top to bottom, for the songs that pass the chip. A row with
  * nothing to show is left out. Rows that need play history come later.
  */
-export function feedRows(songs, { now, lastAdded = null, filter = null, ready = () => false, tonight = [] }) {
+export function feedRows(songs, { now, lastAdded = null, filter = null, ready = () => false, tonight = [], downloading = [] }) {
     const shown = songs.filter(song => matchesFilter(song, filter, ready));
     const rows = [];
     const dated = shown.filter(song => Number.isFinite(song.added)).sort((left, right) => right.added - left.added);
     const recent = dated.filter(song => song.added >= now - WEEK);
-    if (recent.length) rows.push({ id: "new", items: recent });
+    // Songs still downloading for the queue lead New this week; no chip can sort them yet.
+    const arriving = filter ? [] : downloading.map(entry => ({ downloading: true, entry_id: entry.entry_id, title: entry.title }));
+    if (recent.length || arriving.length) rows.push({ id: "new", items: [...arriving, ...recent] });
     else if (dated.length) rows.push({ id: "recent", items: dated.slice(0, RECENT_LIMIT) });
     if (filter?.kind !== "artist") {
         const artists = artistGroups(shown);
@@ -106,6 +108,7 @@ const SCRIPT_CHIPS = [
 export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }) {
     let songs = [];
     let tonight = [];
+    let downloading = [];
     let filter = null;
     let lastAdded = null;
     let live = false;
@@ -170,7 +173,19 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         return control;
     }
 
+    // A song on its way: it is already in the queue, so it has no + Add.
+    function arrivingCard(entry, big) {
+        const item = element("li", `feed-card arriving${big ? " big" : ""}`);
+        item.dataset.entryId = String(entry.entry_id);
+        const box = element("span", `feed-art tone-${tone(entry.title)}${big ? " big" : ""}`);
+        box.setAttribute("aria-hidden", "true");
+        box.append(element("span", "feed-initials", initials(entry.title)));
+        item.append(box, element("strong", "", entry.title), element("small", "", t("Downloading…")));
+        return item;
+    }
+
     function card(song, big, detail) {
+        if (song.downloading) return arrivingCard(song, big);
         const item = element("li", `feed-card${big ? " big" : ""}`);
         item.dataset.songId = song.song_id;
         item.append(art(song, big), element("strong", "", songTitle(song)), element("small", "", detail ?? songArtist(song)), addButton(song));
@@ -241,7 +256,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
 
     function render() {
         renderChips();
-        const shown = feedRows(songs, { now: Date.now() / 1000, lastAdded, filter, ready, tonight });
+        const shown = feedRows(songs, { now: Date.now() / 1000, lastAdded, filter, ready, tonight, downloading });
         // Redrawing keeps each row where the singer had swiped it.
         const scrolled = new Map(Array.from(rows.querySelectorAll(".feed-rail"), section =>
             [section.dataset.row, section.querySelector(".feed-track").scrollLeft]));
@@ -324,6 +339,13 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         },
         noteAdded(songId) {
             lastAdded = songId;
+            if (!root.hidden) render();
+        },
+        /** Queue entries waiting for their download; they lead New this week. */
+        setDownloading(entries) {
+            const next = entries.map(entry => ({ entry_id: entry.entry_id, title: entry.title }));
+            if (JSON.stringify(next) === JSON.stringify(downloading)) return;
+            downloading = next;
             if (!root.hidden) render();
         },
         setLive(next) {

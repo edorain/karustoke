@@ -5,9 +5,16 @@ export function youtubeLink(text) {
     return /youtu\.be|youtube\.com/i.test(text) ? text.trim() : "";
 }
 
-export function createYoutube({ t, elements, search, isLive, downloadsAvailable, libraryHasResults, authorizationHeaders, resultRow, afterResults }) {
+// How long typing must pause, with no library match, before YouTube is searched without a tap.
+export const AUTO_SEARCH_DELAY = 1200;
+
+export function createYoutube({ t, elements, search, isLive, downloadsAvailable, libraryHasResults, authorizationHeaders, resultRow, afterResults, setTimer = setTimeout, clearTimer = clearTimeout }) {
     const { youtube, heading, term: termLabel, availability, searchButton, status, results, downloadForm, downloadSubmit } = elements;
     let request = null;
+    let autoTimer = null;
+    // Each term is searched by itself once. After YouTube is busy or fails, searching waits for a tap.
+    let autoSearched = null;
+    let autoPaused = false;
 
     function showStatus(message) {
         if (status.textContent !== message) status.textContent = message;
@@ -30,6 +37,8 @@ export function createYoutube({ t, elements, search, isLive, downloadsAvailable,
     }
 
     function reset() {
+        clearTimer(autoTimer);
+        autoTimer = null;
         request?.abort();
         request = null;
         results.replaceChildren();
@@ -63,10 +72,12 @@ export function createYoutube({ t, elements, search, isLive, downloadsAvailable,
             });
             if (request !== current) return;
             if (response.status === 429) {
+                autoPaused = true;
                 showStatus(t("YouTube search is busy. Try again shortly."));
                 return;
             }
             if (response.status === 504) {
+                autoPaused = true;
                 showStatus(t("YouTube search timed out. Try again."));
                 return;
             }
@@ -78,11 +89,38 @@ export function createYoutube({ t, elements, search, isLive, downloadsAvailable,
             render();
             afterResults();
         } catch {
-            if (request === current) showStatus(t("YouTube search unavailable. Try again."));
+            if (request === current) {
+                autoPaused = true;
+                showStatus(t("YouTube search unavailable. Try again."));
+            }
         } finally {
             if (request === current) request = null;
         }
     }
 
-    return { render, reset, search: searchNow };
+    // Called after the library answered a search: with no match, YouTube is asked once typing pauses.
+    function searchIfNoMatch() {
+        clearTimer(autoTimer);
+        autoTimer = null;
+        const term = search.value.trim();
+        if (!term || youtubeLink(term) || [...term].length < 2 || [...term].length > 128 || libraryHasResults()
+            || autoPaused || autoSearched === term || results.children.length || request) return;
+        autoTimer = setTimer(() => {
+            autoTimer = null;
+            if (search.value.trim() !== term || libraryHasResults() || !isLive() || !downloadsAvailable()
+                || request || results.children.length) return;
+            autoSearched = term;
+            void searchNow();
+        }, AUTO_SEARCH_DELAY);
+    }
+
+    // A tap searches whatever the term, and lets later terms search by themselves again.
+    async function searchByTap() {
+        clearTimer(autoTimer);
+        autoTimer = null;
+        autoPaused = false;
+        await searchNow();
+    }
+
+    return { render, reset, search: searchByTap, searchIfNoMatch };
 }
