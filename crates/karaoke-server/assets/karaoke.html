@@ -36,7 +36,7 @@
         <div id="player-footer">
             <div class="player-summary">
                 <button id="player-toggle" type="button" aria-expanded="false" aria-controls="foreground">
-                    <span class="player-icon"><svg aria-hidden="true"><use href="#i-note"/></svg><span id="current-avatar" class="avatar badge" aria-hidden="true" hidden><svg><use href="#i-person"/></svg></span></span>
+                    <span class="player-icon"><svg aria-hidden="true"><use href="#i-note"/></svg><span class="level" aria-hidden="true"><i></i><i></i><i></i></span><span id="current-avatar" class="avatar badge" aria-hidden="true" hidden><svg><use href="#i-person"/></svg></span></span>
                     <span class="grow"><span class="label" id="now-playing-label">Room is quiet</span><strong id="current-title">Ready to sing?</strong><small id="current-singer">Pick a song</small></span>
                 </button>
                 <button id="pause" class="player-action" type="button" aria-label="Pause" disabled><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
@@ -252,6 +252,7 @@
                     </details>
                     <div class="between" id="library-summary"><h2>In the library</h2><small id="library-count"></small></div>
                     <p id="library-status" class="hint" role="status">Waiting for the library</p>
+                    <div id="library-skeleton" class="skeleton" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
                     <p id="instrumental-availability" class="hint" hidden>Instrumental preparation is unavailable on this host.</p>
                     <ul id="songs" class="rows" aria-label="Song library"></ul>
                     <button id="load-more" type="button" class="wide soft" hidden disabled>Load more</button>

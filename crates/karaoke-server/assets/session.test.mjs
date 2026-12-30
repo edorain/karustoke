@@ -5,6 +5,7 @@ import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "
 import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, tone } from "./feed.mjs";
+import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
 const second = { entry_id: 2, song_id: "Café.mp4", title: "Café", singer_id: 9 };
@@ -459,4 +460,29 @@ test("a switch to Instrumental is the session's own when the room was waiting fo
         "a new song that starts on Instrumental is not announced");
     assert.equal(autoSwitched(null, { ...before, mode: "instrumental" }), false);
     assert.equal(autoSwitched(before, before), false);
+});
+
+test("UI08: rows that left the queue are found in their old order, and kept rows are not", () => {
+    assert.deepEqual(removedEntries(["1", "2", "3", "4"], ["1", "3"]), ["2", "4"]);
+    assert.deepEqual(removedEntries(["1", "2"], ["2", "1", "5"]), []);
+    assert.deepEqual(removedEntries([], ["1"]), []);
+});
+
+test("UI08: a shown number rolls up when it rose, down when it fell, and not otherwise", () => {
+    assert.equal(rollDirection("0", "+1"), 1);
+    assert.equal(rollDirection("+2", "-1"), -1);
+    assert.equal(rollDirection("100%", "95%"), -1);
+    assert.equal(rollDirection("95%", "95%"), 0);
+    assert.equal(rollDirection("", "0"), 0);
+    assert.equal(rollDirection("—", "100%"), 0);
+});
+
+test("UI08: a selection pill sits over its button and moves part of the way during a swipe", () => {
+    const box = { left: 20, top: 100 };
+    const sound = pillFrame({ left: 140, top: 104, width: 110, height: 44 }, box);
+    assert.deepEqual(sound, { x: 120, y: 4, width: 110, height: 44 });
+    const lyrics = pillFrame({ left: 254, top: 104, width: 110, height: 44 }, box);
+    assert.deepEqual(blendFrames(sound, lyrics, 0), sound);
+    assert.deepEqual(blendFrames(sound, lyrics, 1), lyrics);
+    assert.deepEqual(blendFrames(sound, lyrics, .5), { x: 177, y: 4, width: 110, height: 44 });
 });

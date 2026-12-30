@@ -1,4 +1,6 @@
 // Layered karaoke-night chrome: the Songs and Queue card moves over the Now Playing surface.
+import { createPill, slideIn } from "./motion.mjs";
+
 const pick = id => document.getElementById(id);
 const player = pick("player");
 const foreground = pick("foreground");
@@ -17,6 +19,17 @@ let reveal = 0;
 // Sound (key, tempo, audio, volume) is the page people reach for most, so it opens first.
 const DEFAULT_CONTROL_PAGE = 1;
 let controlIndex = DEFAULT_CONTROL_PAGE;
+// UI08: one gold pill in the bar slides to what is in front, and one in the tabs follows the pages
+// as they slide, during a swipe too.
+const navPill = createPill(nav, () => nav.querySelector("[aria-current]"));
+const tabPill = createPill(pick("player-pages"), () => tabs[controlIndex]);
+function followTabs() {
+    const at = controls.scrollLeft / (controls.clientWidth || 1);
+    const from = Math.max(0, Math.min(Math.floor(at), tabs.length - 1));
+    const to = Math.min(from + 1, tabs.length - 1);
+    tabPill.follow(tabs[from], tabs[to], Math.max(0, Math.min(at - from, 1)));
+}
+controls.addEventListener("scroll", event => { if (event.target === controls) followTabs(); }, { passive: true });
 
 function cardPositions() {
     const collapsed = pick("player-footer").offsetHeight;
@@ -72,12 +85,15 @@ function setPlayer(open, animate = true, snap = false) {
 function setControlPage(index, animate = false) {
     const panels = [...controls.children];
     controlIndex = Math.max(0, Math.min(index, panels.length - 1));
-    controls.scrollTo({ left: controlIndex * controls.clientWidth, behavior: animate && !reducedMotion.matches ? "smooth" : "instant" });
+    const smooth = animate && !reducedMotion.matches;
+    controls.scrollTo({ left: controlIndex * controls.clientWidth, behavior: smooth ? "smooth" : "instant" });
     tabs.forEach((tab, i) => {
         tab.setAttribute("aria-selected", String(i === controlIndex));
         tab.tabIndex = i === controlIndex ? 0 : -1;
     });
     panels.forEach((page, i) => { page.inert = i !== controlIndex; });
+    // A smooth scroll carries the pill with it; otherwise it is placed at once.
+    if (!smooth) tabPill.update();
     updateScrollCue();
 }
 
@@ -112,11 +128,15 @@ function markNavigation() {
         if (button.dataset.go === shown) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
     }
+    navPill.update();
 }
 
 function showPage(name, moveFocus) {
     const active = pages[name] ? name : "find";
+    const before = Object.keys(pages).find(key => !pages[key].hidden);
     for (const [key, section] of Object.entries(pages)) section.hidden = key !== active;
+    // Songs sits left of Queue in the bar, so each page comes in from its own side.
+    if (before && before !== active) slideIn(pages[active], active === "line" ? 16 : -16);
     markNavigation();
     if (moveFocus) {
         foregroundContent.scrollTop = 0;

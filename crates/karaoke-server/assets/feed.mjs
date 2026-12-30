@@ -1,5 +1,6 @@
 // The Songs home feed: rows of cards above the full list (layout A, LIB15).
 // The model below is pure so the node tests can check it; createFeed draws it.
+import { fadeIn, slideIn } from "./motion.mjs";
 
 export const RAIL_LIMIT = 12;
 const WEEK = 7 * 24 * 60 * 60;
@@ -145,6 +146,8 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
             image.alt = "";
             image.src = url;
             box.replaceChildren(image);
+            // UI08: a cover fades in when it arrives instead of popping over the initials.
+            fadeIn(image);
         });
         return box;
     }
@@ -166,6 +169,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         control.type = "button";
         control.disabled = !live;
         control.setAttribute("aria-label", t("Add {title}", { title: songTitle(song) }));
+        control.dataset.addSong = song.song_id;
         control.addEventListener("click", () => add(song));
         return control;
     }
@@ -283,8 +287,11 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
             history.pushState({ feedPage: row.id }, "", location.href);
         }
         renderPage();
+        const opening = page.hidden;
         page.hidden = false;
         root.closest("section").classList.add("feed-page-open");
+        // A See all page comes in from the right, and Back returns the feed from the left.
+        if (opening && push) slideIn(page, 24);
         if (push) page.querySelector("button").focus();
     }
 
@@ -293,6 +300,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready }
         pageRow = null;
         page.hidden = true;
         root.closest("section").classList.remove("feed-page-open");
+        slideIn(root.closest("section"), -24);
     }
 
     const back = page.querySelector("#feed-page-back");

@@ -1,5 +1,12 @@
 # Status
 
+## Phone motion pass (2026-12-30)
+
+- The human asked for a visuals and motion pass on the phone pages, compared it with the motion already in main, and chose to build all eleven ideas (UI08, [phone motion](design/phone-motion.html)). Their verdicts: keep the armed Instrumental outline from LAY06 and add only a closing ring and a sliding pill; no +1 on the Queue tab, since the toast already offers Queue; the row exit adds to the existing reorder glide.
+- New `motion.mjs` holds the helpers and the pure geometry, tested in `session.test.mjs`. `toast.mjs` drains a time line and slides out before setting `hidden` (160 ms; lifetimes stay inside the LAY04 bounds). Sheets close with a CSS transition on `overlay` and `display` (Chrome 117 and later; other browsers close at once). Removed queue rows leave as an `aria-hidden` copy outside the list, so queue reads stay exact. Pills keep the buttons' state attributes and only take over the background once placed.
+- VERIFIED. New node tests for removed rows, roll direction and pill frames pass here, with the rest of `session.test.mjs`. The server serves the new module (web tests pass locally).
+- UNVERIFIED. The new Chromium check (`tests/phone-motion.mjs`: pills, level bars, Add tick, row exit, toast time, sheet transition and reduced motion) and the existing suite with the motion in place run only in CI (no Chromium here). The Instrumental ring and the download line have no browser check (no vocal separator or live download at that point in the suite). Nothing has been seen on a physical phone.
+
 ## Songs page: play counts (2026-12-30)
 
 - Last step of the Songs home feed. LIB16. The actor counts a song when a position report passes half the length the player reported, once per load; `play_counts.rs` saves the counts the same way lyric style is saved. The feed's Sung tonight and Room favourites rows use them.

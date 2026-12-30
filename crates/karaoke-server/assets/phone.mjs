@@ -8,6 +8,7 @@ import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosit
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
+import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
 const t = initializeLocalization();
 
@@ -156,6 +157,14 @@ const downloadDetails = pick("download-details");
 const downloadDescription = pick("download-description");
 const retryDownload = pick("retry-download");
 const downloadJobs = pick("download-jobs");
+const librarySkeleton = pick("library-skeleton");
+// UI08: the coral pill behind Original or Instrumental slides to the room's choice.
+const audioPill = createPill(pick("audio-selection"), () => pick("audio-selection").querySelector("button[aria-pressed=true]"));
+// Queue rows that were downloading at the last render, so a finished download can show its line filling.
+let downloadingEntries = new Set();
+// The Instrumental note last shown for the current song, so the moment it becomes ready is visible.
+let audioNote = null;
+let skeletonTimer = null;
 const downloadMessages = {
     pending: t("Download queued."),
     running: t("Downloading…"),
@@ -293,6 +302,7 @@ function showAccepted(intent) {
     if (intent.type === "add_to_queue") {
         const title = songTitles.get(intent.song_id) ?? intent.song_id;
         showNotice(t("Added · {title}", { title }), "queue");
+        flashAdded(intent.song_id, t("✓ Added"));
     } else if (intent.type === "request_download_and_queue") {
         showNotice(t("Downloading · In queue"), "queue");
     } else if (intent.type === "skip") {
@@ -623,6 +633,9 @@ function render(model, identity) {
     write(playerLabel, !current ? t("Room is quiet") : loading ? t("Loading") : paused ? t("Paused") : t("Now playing"));
     write(currentTitle, current?.title ?? t("Ready to sing?"));
     write(currentSinger, current ? t("{singer} on the mic", { singer: singerName(current.singer_id) }) : t("Pick a song"));
+    // UI08: the tile's level bars move while a song plays and rest while it is paused or loading.
+    pick("player").dataset.playback = current ? view.playback.type : "idle";
+    if (previous && previous.playback.entry?.entry_id !== current?.entry_id) slideIn(currentTitle.parentElement, 0, 10, 220);
     currentAvatar.hidden = !current;
     if (current) showPicture(currentAvatar, singerPicture(current.singer_id));
     currentInstrumental.dataset.instrumentalSong = current?.song_id ?? "";
@@ -698,8 +711,14 @@ function renderTuning() {
     const disabled = !active || confirmedTuning.changing;
     const semitones = confirmedTuning?.semitones ?? 0;
     const tempo = confirmedTuning?.tempo_percent ?? 100;
-    write(pitchValue, semitones > 0 ? `+${semitones}` : String(semitones));
-    write(tempoValue, `${tempo}%`);
+    const pitchText = semitones > 0 ? `+${semitones}` : String(semitones);
+    const tempoText = `${tempo}%`;
+    const pitchTurn = rollDirection(pitchValue.textContent, pitchText);
+    const tempoTurn = rollDirection(tempoValue.textContent, tempoText);
+    write(pitchValue, pitchText);
+    write(tempoValue, tempoText);
+    roll(pitchValue, pitchTurn);
+    roll(tempoValue, tempoTurn);
     pitchDown.disabled = disabled || semitones <= -6;
     pitchUp.disabled = disabled || semitones >= 6;
     tempoDown.disabled = disabled || tempo <= 75;
@@ -875,6 +894,12 @@ function renderAudio() {
     instrumentalAudio.classList.toggle("armed", state.armed);
     instrumentalAudioStatus.hidden = !state.note;
     write(instrumentalAudioStatus, instrumentalShortLabels[state.note] ?? "");
+    // UI08: when the song's Instrumental finishes, armed or not, a ring closes round it once.
+    const song = view?.playback.entry?.song_id ?? null;
+    if (song && audioNote?.song === song && ["armed", "waiting", "preparing"].includes(audioNote.note) && !state.note
+        && !state.instrumentalDisabled) ring(instrumentalAudio);
+    audioNote = { song, note: state.note };
+    audioPill.update();
 }
 
 function selectAudio(mode) {
@@ -951,6 +976,15 @@ function renderQueue() {
     queueDrag.cancel();
     const pending = view.pending;
     const first = pending.findIndex(entry => !entry.downloading);
+    // UI08: a row that left slides aside, or lifts towards the player when its song started.
+    const shownRows = [...queueRows.children];
+    const gone = new Set(removedEntries(shownRows.map(item => item.dataset.entryId), pending.map(entry => String(entry.entry_id))));
+    const started = String(view.playback.entry?.entry_id ?? "");
+    if (gone.size <= 8) {
+        for (const item of shownRows) if (gone.has(item.dataset.entryId)) leave(item, queueRows.parentElement, item.dataset.entryId === started);
+    }
+    const wasDownloading = downloadingEntries;
+    downloadingEntries = new Set(pending.filter(entry => entry.downloading).map(entry => entry.entry_id));
     const entries = pending.map((entry, index) => {
         const edit = document.createElement("button");
         edit.type = "button";
@@ -977,6 +1011,8 @@ function renderQueue() {
             item.querySelector(".row-text").prepend(label);
         }
         item.dataset.entryId = String(entry.entry_id);
+        if (entry.downloading) item.querySelector(".row-text").append(busyLine());
+        else if (wasDownloading.has(entry.entry_id)) item.querySelector(".row-text").append(busyLine(true));
         if (pending.length > 1) queueDrag.enable(item, entry);
         return item;
     });
@@ -994,6 +1030,20 @@ function renderQueue() {
     renderDownloadJobs();
 }
 
+// A short line that runs under a row while its download is going. A finished one fills, then fades.
+function busyLine(done = false) {
+    const line = document.createElement("span");
+    line.className = done ? "busy-line done" : "busy-line";
+    line.setAttribute("aria-hidden", "true");
+    line.append(document.createElement("i"));
+    if (done) {
+        if (!motionAllowed()) return document.createDocumentFragment();
+        line.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 420, easing: "ease-out" })
+            .finished.finally(() => line.remove());
+    }
+    return line;
+}
+
 function jobTitle(job) {
     return job.title || t("YouTube video {id}", { id: job.video_id });
 }
@@ -1006,10 +1056,12 @@ function renderDownloadJobs() {
         const title = jobTitle(job);
         const quality = downloadQualityNames[job.quality];
         const details = quality ? `${quality} · ${job.captions ? t("Creator captions") : t("Captions off")}` : "";
-        return row(title, details, [
+        const item = row(title, details, [
             button(t("Cancel"), { type: "cancel_download", job_id: job.job_id },
                 t("Cancel download for {title}", { title: [title, details].filter(Boolean).join(", ") })),
         ]);
+        item.querySelector(".row-text").append(busyLine());
+        return item;
     }));
     downloadJobs.hidden = unqueued.length === 0;
     if (entryDialog.open) renderEntryDownload();
@@ -1114,9 +1166,9 @@ function renderLibrary(page, offset) {
     const entries = page.songs.map(song => {
         songTitles.set(song.song_id, song.title);
         if (song.quality) qualities.set(song.song_id, song.quality);
-        const actions = [
-            button(t("+ Add"), { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add"),
-        ];
+        const add = button(t("+ Add"), { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add");
+        add.dataset.addSong = song.song_id;
+        const actions = [add];
         // The parsed song title leads, with the artist under it once the title names one.
         librarySongs.set(song.song_id, song);
         const item = row(songTitle(song), songArtist(song), actions, song.song_id);
@@ -1233,6 +1285,11 @@ async function refreshFeed(entry) {
     }
 }
 
+function endSkeleton() {
+    clearTimeout(skeletonTimer);
+    librarySkeleton.hidden = true;
+}
+
 async function browse(offset = 0) {
     clearTimeout(searchTimer);
     if (!live) return;
@@ -1244,6 +1301,9 @@ async function browse(offset = 0) {
         more.hidden = true;
         songs.replaceChildren();
         write(libraryStatus, t("Loading songs…"));
+        // UI08: placeholder rows only when the library takes a moment, so a quick search never flickers.
+        clearTimeout(skeletonTimer);
+        skeletonTimer = setTimeout(() => { librarySkeleton.hidden = false; }, 150);
     }
     more.disabled = true;
     const params = new URLSearchParams({ q: search.value, offset: String(offset), sort: librarySort.value });
@@ -1258,13 +1318,21 @@ async function browse(offset = 0) {
             void browse();
             return;
         }
+        const waited = offset === 0 && !librarySkeleton.hidden;
+        if (offset === 0) endSkeleton();
         renderLibrary(page, offset);
+        if (waited && motionAllowed()) {
+            [...songs.children].slice(0, 8).forEach((item, index) => item.animate(
+                [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+                { duration: 200, delay: index * 40, easing: "ease-out", fill: "backwards" }));
+        }
         if (offset === 0) showFeed(page);
         renderYoutube();
     } catch {
         if (!request.signal.aborted) write(libraryStatus, t("Search unavailable. Try again."));
     } finally {
         if (browseRequest === request) {
+            endSkeleton();
             browseRequest = null;
             more.disabled = !live;
         }

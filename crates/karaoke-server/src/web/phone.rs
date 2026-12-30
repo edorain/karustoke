@@ -12,8 +12,12 @@ const SESSION: &str = include_str!("../../assets/session.mjs");
 const LOCALIZATION: &str = include_str!("../../assets/localization.mjs");
 const LAYERS_SCRIPT: &str = include_str!("../../assets/layers.mjs");
 /// Modules that `phone.mjs` imports, served from `/assets/` under the same names.
-pub(super) const PHONE_MODULES: [(&str, &str); 8] = [
+pub(super) const PHONE_MODULES: [(&str, &str); 9] = [
     ("/assets/feed.mjs", include_str!("../../assets/feed.mjs")),
+    (
+        "/assets/motion.mjs",
+        include_str!("../../assets/motion.mjs"),
+    ),
     ("/assets/toast.mjs", include_str!("../../assets/toast.mjs")),
     (
         "/assets/queue-drag.mjs",
