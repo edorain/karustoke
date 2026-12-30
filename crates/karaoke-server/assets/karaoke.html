@@ -222,6 +222,15 @@
                             <button id="download-submit" type="button" class="primary pop" disabled>Download &amp; queue</button>
                         </div>
                     </section>
+                    <div id="feed" class="feed" hidden>
+                        <div id="feed-chips" class="feed-chips" role="group" aria-label="Filter songs"></div>
+                        <div id="feed-rows"></div>
+                    </div>
+                    <section id="feed-page" class="feed-page" aria-labelledby="feed-page-title" hidden>
+                        <div class="feed-page-head"><button id="feed-page-back" type="button" class="soft" aria-label="Back">‹</button><h2 id="feed-page-title"></h2></div>
+                        <input id="feed-page-find" type="search" aria-label="Find an artist" placeholder="Find an artist" maxlength="64" hidden>
+                        <ul id="feed-page-items" class="feed-grid"></ul>
+                    </section>
                     <details class="adv filters">
                         <summary><svg aria-hidden="true"><use href="#i-sliders"/></svg>Sort and folders</summary>
                         <div class="pair">

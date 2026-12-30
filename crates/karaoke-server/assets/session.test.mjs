@@ -4,6 +4,7 @@ import test from "node:test";
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
 import { jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
+import { artistGroups, compactViews, feedRows, initials, matchesFilter, tone } from "./feed.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
 const second = { entry_id: 2, song_id: "Café.mp4", title: "Café", singer_id: 9 };
@@ -340,4 +341,55 @@ test("lyric search pills split Chinese and English words and keep a song name in
         [["周杰伦", true], ["Jay Chou", true], ["晴天", true], ["Sunny Day", true]]);
     assert.deepEqual(parts("王妃MV"), [["王妃", true], ["MV", false]]);
     assert.deepEqual(parts("Song (Live 现场版)"), [["Song", true], ["Live", false], ["现场版", false]]);
+});
+
+const now = 1_800_000_000;
+const day = 24 * 60 * 60;
+const libraryEntry = (id, title, artist, script, extra = {}) => ({
+    song_id: `${id}.mp4`, title, parsed: { title, artist, script, sure: Boolean(artist) }, ...extra,
+});
+const feedSongs = [
+    libraryEntry("a", "晴天", "周杰倫", "han", { added: now - day, youtube: { views: 720_000_000 } }),
+    libraryEntry("b", "告白氣球", "周杰倫", "han", { added: now - 30 * day, youtube: { views: 410_000_000 } }),
+    libraryEntry("c", "Someone Like You", "Adele", "latin", { added: now - 2 * day, youtube: { views: 2_100_000_000 } }),
+    libraryEntry("d", "Perfect", "Ed Sheeran", "latin", { added: now - 40 * day }),
+    libraryEntry("e", "First", undefined, "latin"),
+];
+
+test("the feed lists new songs, artists, more like the last add and popular videos in order", () => {
+    const rows = feedRows(feedSongs, { now, lastAdded: "a.mp4" });
+    assert.deepEqual(rows.map(row => row.id), ["new", "artists", "more", "popular"]);
+    assert.deepEqual(rows[0].items.map(song => song.song_id), ["a.mp4", "c.mp4"], "newest first, within a week");
+    assert.deepEqual(rows[1].items.map(group => [group.name, group.songs.length]), [["周杰倫", 2], ["Adele", 1], ["Ed Sheeran", 1]]);
+    assert.deepEqual(rows[2].items.map(song => song.song_id), ["b.mp4"], "the same artist, then the same script");
+    assert.equal(rows[2].title, "晴天", "the row names the last add");
+    assert.deepEqual(rows[3].items.map(song => song.song_id), ["c.mp4", "a.mp4", "b.mp4"], "most viewed first");
+});
+
+test("the feed falls back to recently added and leaves out rows with too little in them", () => {
+    const old = feedSongs.map(song => ({ ...song, added: song.added && song.added - 60 * day }));
+    const rows = feedRows(old.slice(0, 2), { now });
+    assert.deepEqual(rows.map(row => row.id), ["recent"], "one artist and two view counts make no row");
+    assert.deepEqual(feedRows([], { now }), [], "an empty library has no rows");
+});
+
+test("feed chips narrow every row and an artist chip drops the artists row", () => {
+    const chinese = feedRows(feedSongs, { now, filter: { kind: "script", value: "han" } });
+    assert.deepEqual(chinese.map(row => row.id), ["new"], "only Chinese songs, one artist, two views");
+    const adele = feedRows(feedSongs, { now, filter: { kind: "artist", value: "adele" } });
+    assert.deepEqual(adele.map(row => row.id), ["new"], "artist names match without case");
+    const ready = feedRows(feedSongs, { now, filter: { kind: "ready" }, ready: id => id === "d.mp4" });
+    assert.deepEqual(ready.map(row => row.id), ["recent"]);
+    assert(matchesFilter(feedSongs[4], null), "no chip shows everything");
+    assert(!matchesFilter(feedSongs[4], { kind: "artist", value: "Adele" }), "songs without an artist leave an artist chip");
+});
+
+test("feed tiles have steady colours, short initials and compact view counts", () => {
+    assert.equal(tone("a.mp4"), tone("a.mp4"), "the same song keeps its colour");
+    assert(tone("a.mp4") >= 0 && tone("a.mp4") < 8);
+    assert.equal(initials("Someone Like You"), "So");
+    assert.equal(initials("晴天"), "晴天");
+    assert.equal(initials("!!!"), "♪", "a title of punctuation gets a note");
+    assert.equal(compactViews(2_100_000_000, "en"), "2.1B");
+    assert.deepEqual(artistGroups([feedSongs[4]]), [], "songs without an artist are not grouped");
 });

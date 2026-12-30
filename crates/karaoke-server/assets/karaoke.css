@@ -307,3 +307,36 @@ body:not([data-role=host]) [data-host]{display:none!important}
  .control-page .timing{gap:4px;padding:6px 8px}
  .control-page .timing .hint{margin:0}
 }
+/* Songs home feed (LIB15): chips, rows of cards that scroll sideways, and See all pages. */
+.feed{margin:4px 0 18px}
+.feed-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 6px;padding:2px 20px}
+.feed-chips::-webkit-scrollbar,.feed-track::-webkit-scrollbar{display:none}
+.feed-chip{flex:none;min-height:44px;padding:6px 14px;border-radius:999px;background:var(--panel);font-size:14px;font-weight:700;white-space:nowrap}
+.feed-chip[aria-pressed=true]{background:var(--ink);color:#1b1724}
+.feed-rail{margin-top:16px}
+.feed-rail .between{margin-bottom:8px}
+.feed-see-all{min-height:44px;font-size:14px;border-radius:20px}
+.feed-track{list-style:none;margin:0 -20px;padding:0 20px 4px;scroll-padding-inline:20px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.feed-card,.feed-artist{flex:none;width:132px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;min-width:0}
+.feed-card.big{width:156px}
+.feed-card strong{font-size:14px;line-height:1.25;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-card small{margin:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-add{min-height:44px;margin-top:4px;min-width:0;width:100%}
+.feed-art{position:relative;display:flex;align-items:flex-end;aspect-ratio:16/10;border-radius:14px;overflow:hidden;padding:8px;font-weight:850;font-size:22px;letter-spacing:-.04em;color:#fff9}
+.feed-art.big{aspect-ratio:1}
+.feed-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.feed-art.round{width:66px;height:66px;aspect-ratio:auto;border-radius:50%;justify-content:center;align-items:center;padding:0;font-size:18px}
+.feed-artist{width:76px}
+.feed-artist button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;min-height:0;font-size:13px;font-weight:650;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.tone-0{background:linear-gradient(140deg,#ff8068,#7a2c4f)}.tone-1{background:linear-gradient(140deg,#6fa8ff,#2b2f6b)}
+.tone-2{background:linear-gradient(140deg,#ffdf83,#8a4b2b)}.tone-3{background:linear-gradient(140deg,#7fe0c4,#1f4d57)}
+.tone-4{background:linear-gradient(140deg,#c9abff,#4b2d6e)}.tone-5{background:linear-gradient(140deg,#ff9fc2,#6b2346)}
+.tone-6{background:linear-gradient(140deg,#9fd0ff,#3b3f63)}.tone-7{background:linear-gradient(140deg,#ffb37a,#5c2f2f)}
+.feed-page-head{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.feed-page-head button{min-width:46px;font-size:22px;border-radius:23px}
+#feed-page-find{width:100%;background:var(--soft);padding:0 14px;margin-bottom:12px}
+.feed-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+.feed-grid .feed-card,.feed-grid .feed-artist{width:auto}
+.feed-grid.artists{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.feed-page-open>:not(#feed-page){display:none}
+#songs li[data-feed-hidden]{display:none}

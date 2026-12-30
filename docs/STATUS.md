@@ -1,5 +1,12 @@
 # Status
 
+## Songs page: the home feed (2026-12-30)
+
+- Layout A from the redesign the human picked on 2026-12-30, with the changes they asked for: no song sheet or artist page (an artist tap is a filter chip, cards add directly), Popular on YouTube in place of Ready to sing, and the revised UI rule (rows with nothing in them are left out, a chip leaves no disabled rows). LIB15. New `feed.mjs` holds a pure row model, tested in `session.test.mjs`, and the drawing; `phone.mjs` shows it only while browsing the whole library and hides list rows a chip leaves out. Rows that need play history (Sung tonight, Room favourites, Not sung in a while) come with play counts in a later step.
+- Left for later from the proposal: letter headings in the A–Z list, a search that asks YouTube by itself after no library match, and downloads in progress shown in New this week.
+- VERIFIED. New node tests cover row order and contents, the Recently added fallback, chips and tiles; `node crates/karaoke-server/assets/session.test.mjs` passes here. A jsdom smoke run of `feed.mjs` drew the rows, chips, See all page and back, and disabled the controls offline. The server serves the new module.
+- UNVERIFIED. The Chromium suite runs only in CI (no Chromium here), so the feed's look, sideways scrolling and the existing checks with a feed above the list are first seen there. Not seen on a physical phone.
+
 ## Songs page: covers kept with downloads (2026-12-30)
 
 - Third step of the Songs home feed. yt-dlp writes the thumbnail as JPEG (`--write-thumbnail --convert-thumbnails jpg`, with its own `--output thumbnail:` placed before the payload's so test fixtures still read the payload), kept as `.karaoke-youtube/<video id>.jpg`; `/art/cover` serves it (LIB13).
