@@ -1,5 +1,10 @@
 # Status
 
+## Download pacing (2026-12-30)
+
+- Asked by the human on 2026-12-30, after YouTube rate-limited Omanja: pace the downloader's requests. yt-dlp now waits a second between page requests and a random three to eight seconds before each download (DWL04). Each download starts a few seconds later; searches are unchanged.
+- VERIFIED. A new test checks the pacing options on the download command; `cargo test` for karaoke-jobs, formatting and clippy passed. UNVERIFIED. Whether this keeps YouTube from blocking Omanja; it lowers the request rate but cannot guarantee that.
+
 ## YouTube blocks named clearly (2026-12-30)
 
 - Reported by the human on 2026-12-30: downloads failed on main with "Download failed" and the video ID. The server log on Omanja showed YouTube answering HTTP 429 and "Sign in to confirm you're not a bot" before any stream was fetched, for two different videos, so the block was on the home connection and not caused by the stream joining from 2026-12-27. The human chose a clear message without a cookies setting.
