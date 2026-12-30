@@ -1,4 +1,4 @@
-// LAY04: one toast. Added closes after 4.5 s and offers Queue, errors offer Close and stay 8 s.
+// LAY04: one toast. Added closes after 8 s and offers Undo, errors offer Close and stay 8 s.
 import assert from "node:assert/strict";
 import { add, closeSheet, openSession, showCard } from "./guest-page.mjs";
 
@@ -37,14 +37,19 @@ export async function checkToast(client, title) {
     await client.wait(`${shown} && document.querySelector('#notice-text').textContent === 'Added · ${title}'`);
     assert.deepEqual(await client.js(state),
         { text: `Added · ${title}`, error: false, queue: true, close: false, count: 1 });
-    await client.wait(hidden, "Added closes by itself", 7000);
+    assert.equal(await client.js("document.querySelector('#notice-action').textContent"), "Undo", "Added offers Undo");
+    await client.wait(hidden, "Added closes by itself", 11000);
     const added = await client.js(lifetime);
-    assert(added >= 4400 && added < 6000, `Added stays 4.5 s, got ${added}`);
+    assert(added >= 7900 && added < 10000, `Added stays 8 s, got ${added}`);
 
+    // A song is playing here, so each Add waits in the queue as its own request.
+    const queued = `Array.from(document.querySelectorAll('#queue-entries .row-text strong'))
+        .filter(row => row.textContent === ${JSON.stringify(title)}).length`;
+    const before = await client.js(queued);
     await add(client, title);
-    await client.wait(shown);
+    await client.wait(`${shown} && document.querySelector('#notice-action').textContent === 'Undo' && ${queued} === ${before + 1}`);
     await client.tap("#notice-action");
-    await client.wait("!document.querySelector('#line').hidden", "the toast's Queue button opens Queue");
+    await client.wait(`${queued} === ${before}`, "Undo takes this phone's new request back out of the queue");
 
     await failName(client);
     assert.deepEqual(await client.js(state),
@@ -66,5 +71,5 @@ export async function checkToast(client, title) {
     await client.tap(`#songs button[aria-label="Add ${title}"]`);
     await client.wait(`${shown} && !document.querySelector('#notice').classList.contains('error') &&
         document.querySelector('#notice-text').textContent === 'Added · ${title}'`, "a new command replaces the error");
-    console.log("PASS one toast for additions and errors, Queue shortcut, Close and both lifetimes");
+    console.log("PASS one toast for additions and errors, Undo of an add, Close and both lifetimes");
 }
