@@ -287,6 +287,7 @@ impl Session {
             | Intent::ChooseLyrics { .. }
             | Intent::SetNormalizationParameter { .. }
             | Intent::ResetNormalization
+            | Intent::SetLyricStyle { .. }
             | Intent::SetNormalization { .. }
             | Intent::SetJoinQr { .. }
             | Intent::SetVolume { .. } => return None,

@@ -154,6 +154,8 @@ nav [aria-current]{background:var(--gold);color:#222039}
 .pair{gap:8px}
 .pair button{flex:1;background:var(--soft);min-height:56px;font-size:15px}
 .pair button[aria-pressed=true]{background:var(--gold);color:#222039}
+.lyric-style button{min-width:0;min-height:46px;padding:4px;font-size:14px;line-height:1.15}
+#lyric-style-control .hint{margin:0}
 .timing{display:grid;gap:8px;padding:14px;background:#211e2b;border-radius:18px}
 .timing b{color:#e2c9ff}
 .loop-box{background:#211e2b;border-radius:18px;padding:16px}

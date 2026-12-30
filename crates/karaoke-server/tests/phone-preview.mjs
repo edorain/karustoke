@@ -13,6 +13,7 @@ import {
 import { checkNoLyricsState, checkQueuedDownloadRow, checkQuietRoomBar, checkQuietRoomControls } from "./host-queue.mjs";
 import { checkLocalization } from "./localization.mjs";
 import { checkLyricPills } from "./lyric-pills.mjs";
+import { checkLyricStyle } from "./lyric-style.mjs";
 import { checkPitchTempo } from "./pitch-tempo.mjs";
 import { checkProfileButton, checkQueuePictures } from "./profile-button.mjs";
 import { checkQueueDrag } from "./queue-drag.mjs";
@@ -767,6 +768,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await checkPitchTempo(alex, maya, host);
     await checkSeekAndLoop(alex, maya, host);
     await checkVideoTiming(alex, maya, host);
+    await checkLyricStyle(alex, host);
     await checkQueueDrag(host, alex, maya);
 
     // Pausing keeps the guest on the screen they were using.

@@ -12,7 +12,7 @@ const SESSION: &str = include_str!("../../assets/session.mjs");
 const LOCALIZATION: &str = include_str!("../../assets/localization.mjs");
 const LAYERS_SCRIPT: &str = include_str!("../../assets/layers.mjs");
 /// Modules that `phone.mjs` imports, served from `/assets/` under the same names.
-pub(super) const PHONE_MODULES: [(&str, &str); 6] = [
+pub(super) const PHONE_MODULES: [(&str, &str); 7] = [
     ("/assets/toast.mjs", include_str!("../../assets/toast.mjs")),
     (
         "/assets/queue-drag.mjs",
@@ -33,6 +33,10 @@ pub(super) const PHONE_MODULES: [(&str, &str); 6] = [
     (
         "/assets/waveform.mjs",
         include_str!("../../assets/waveform.mjs"),
+    ),
+    (
+        "/assets/lyric-style.mjs",
+        include_str!("../../assets/lyric-style.mjs"),
     ),
 ];
 const GUEST_STYLESHEET_PATH: &str = "/assets/karaoke.css";

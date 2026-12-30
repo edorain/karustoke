@@ -5,6 +5,7 @@ pub mod config;
 pub mod download_worker;
 pub mod library_worker;
 pub mod loudness_worker;
+pub mod lyric_style;
 pub mod lyrics_worker;
 pub mod normalization_settings;
 pub mod player_worker;
@@ -284,6 +285,7 @@ async fn start_library_actor(
     let video_timing = start_video_timing(workers, &store).await;
     let subtitle_settings = start_subtitle_settings(workers, &store).await;
     let normalization_settings = normalization_settings::start(workers, &store).await;
+    let lyric_style = lyric_style::start(workers, &store).await;
     // Workers independently open paths relative to this configured root.
     let (generation, seen) = watch::channel(0);
     let library = start_library_worker(workers, shutdown, &tx, &store, seen);
@@ -303,12 +305,8 @@ async fn start_library_actor(
     let (normalization, screen, lyrics) = start_player_worker(
         workers,
         (store, audio),
-        (config.mpv.clone(), join_url),
-        player_worker::Controls {
-            desired,
-            seeks: Some(seek_requests),
-            tuning: Some(tuning_requests),
-        },
+        (config.mpv.clone(), join_url, lyric_style),
+        (desired, seek_requests, tuning_requests),
         (tx, shutdown.clone()),
     );
     workers.spawn(async move {
@@ -384,11 +382,23 @@ async fn start_subtitle_settings(
     Some((choices, sender))
 }
 
+type PlayerOptions<'a> = (
+    karaoke_player::MpvOptions,
+    &'a str,
+    Option<lyric_style::Channels>,
+);
+
+type PlayerRequests = (
+    watch::Receiver<player_worker::Desired>,
+    mpsc::Receiver<player_worker::SeekRequest>,
+    mpsc::Receiver<player_worker::TuningRequest>,
+);
+
 fn start_player_worker(
     workers: &mut JoinSet<io::Result<()>>,
     media: (FileMediaStore, Option<player_worker::AudioInput>),
-    (options, join_url): (karaoke_player::MpvOptions, &str),
-    controls: player_worker::Controls,
+    (options, join_url, lyric_style): PlayerOptions<'_>,
+    (desired, seeks, tuning): PlayerRequests,
     lifetime: (mpsc::Sender<actor::Message>, CancellationToken),
 ) -> (
     actor::NormalizationChannels,
@@ -397,6 +407,13 @@ fn start_player_worker(
 ) {
     let (store, audio) = media;
     let (actor, shutdown) = lifetime;
+    let (lyric_style, lyric_style_player) = lyric_style.unzip();
+    let controls = player_worker::Controls {
+        desired,
+        seeks: Some(seeks),
+        tuning: Some(tuning),
+        lyric_style: lyric_style_player,
+    };
     let (lyrics, installs) = start_lyrics_worker(workers, &actor, &shutdown);
     let analyzer = loudness_worker::start(
         workers,
@@ -431,6 +448,7 @@ fn start_player_worker(
     let screen = actor::TvChannels {
         join_qr,
         notices: Some(notices),
+        lyric_style,
     };
     ((analyzer, normalization), screen, lyrics)
 }

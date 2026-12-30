@@ -3,6 +3,7 @@ import { initializeLocalization } from "./localization.mjs";
 import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
+import { createLyricStyleControl } from "./lyric-style.mjs";
 import { describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
@@ -215,6 +216,7 @@ function renderNormalizationSettings() {
     }
 }
 normalizationReset?.addEventListener("click", () => dispatch({type: "reset_normalization"}));
+const lyricStyle = createLyricStyleControl(pick("lyric-style-group"), style => dispatch({ type: "set_lyric_style", ...style }));
 
 let loudness = null;
 // Host-only stream details of library songs, filled from library pages and live updates.
@@ -1256,6 +1258,7 @@ const session = createSessionClient({
     },
     onStatus(status) {
         live = status === "Live";
+        lyricStyle.setLive(live);
         hostAccess.hidden = !live || lanHost || localHost;
         if (joinPrompt && status === "Join required" && !joinPrompt.open) joinPrompt.showModal();
         if (live && joinPrompt?.open) joinPrompt.close();
@@ -1274,6 +1277,7 @@ const session = createSessionClient({
             normalization = null;
             normalizationSettings = null;
             renderNormalizationSettings();
+            lyricStyle.update(null);
             loudness = null;
             qualities.clear();
             refreshLoudness();
@@ -1348,6 +1352,10 @@ const session = createSessionClient({
         }
     },
     onSubtitles(frame) {
+        if (frame.type === "lyric_style") {
+            lyricStyle.update(frame);
+            return;
+        }
         if (frame.type === "lyrics") lyricRetrieval = frame;
         else if (frame.type === "lyric_timing") confirmedLyrics = frame;
         else confirmedSubtitles = frame;

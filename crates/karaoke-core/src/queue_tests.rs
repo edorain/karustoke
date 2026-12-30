@@ -461,3 +461,19 @@ fn normalization_admission_is_host_only_and_independent_of_playback() {
         );
     }
 }
+
+#[test]
+fn lyric_style_admission_is_host_only_and_independent_of_playback() {
+    for state in [initial_state(), seeded_queue()] {
+        assert_eq!(
+            apply(&state, Command::SetLyricStyle, &ctx(GUEST, Role::Guest, 5)),
+            Err(Rejection::Forbidden)
+        );
+        let applied = apply(&state, Command::SetLyricStyle, &ctx(HOST, Role::Host, 5)).unwrap();
+        assert_eq!(applied.state, state);
+        assert!(
+            applied.events.is_empty(),
+            "the lyric style lives outside the queue revision"
+        );
+    }
+}

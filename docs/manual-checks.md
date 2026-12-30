@@ -181,6 +181,12 @@ For the attached TV, use a song with a quiet introduction and loud chorus, and a
 6. Use Earlier, Later and Reset while playing and paused on both phone views. Check that only lyrics shift, that switching tracks restores their own offsets, and that a clean server restart restores a confirmed selection and offset. Add or remove a sidecar, restart playback and confirm the intended remaining track is selected.
 7. Rename and delete an unused MP4 with a matching LRC. Verify its companion follows the edit. Replace a selected sidecar between loads and confirm its prior timing is retired. Queue a video with an invalid sidecar and check playback continues.
 
+## TV lyric size and position
+
+1. Play a song with a lyric track on the TV. In the host Lyrics tab, check that Lyrics on TV shows Medium and Bottom, and that a guest Lyrics tab has no such group. From the sofa, compare Small, Medium, Large and Extra large while lyrics show; check that long lines, including Chinese, wrap and stay readable.
+2. Choose Top on a video with burned-in subtitles and confirm the lyrics move to the top edge, clear of them. Switch back to Bottom.
+3. Choose a size and position with nothing playing, then queue a song and confirm it starts with that style. Stop the server cleanly, start it again and confirm the style returns on the TV and in the host Lyrics tab.
+
 ## Shared TV join QR
 
 1. Open the local `/tv` page fullscreen with a configured LAN guest origin. Scan the idle QR with two phones and open Session on both. Confirm the QR switch shows the idle state and is disabled.

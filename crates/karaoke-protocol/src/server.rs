@@ -451,6 +451,17 @@ pub enum ServerMessage {
         #[serde(with = "crate::normalization::WireNormalizationSettings")]
         settings: karaoke_core::NormalizationSettings,
     },
+    /// Host-only TV lyric style, kept for later sessions.
+    LyricStyle {
+        /// Protocol version.
+        protocol_version: ProtocolVersion,
+        /// Text size.
+        #[serde(with = "crate::lyric_style::WireLyricSize")]
+        size: karaoke_core::LyricSize,
+        /// Screen edge.
+        #[serde(with = "crate::lyric_style::WireLyricPosition")]
+        position: karaoke_core::LyricPosition,
+    },
     /// Current seek range, sent to host connections.
     SeekRange {
         /// Protocol version.

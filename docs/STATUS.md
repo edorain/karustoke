@@ -1,5 +1,12 @@
 # Status
 
+## TV lyric size and position (2026-12-30)
+
+- Reported by the human on 2026-12-30 with a photo of the TV: lyrics were too small. Asked for a bigger default and a host setting in the Lyrics tab kept for future sessions (D25, SUB06).
+- A render of the old style at 1080p measured about 5% of the screen height per line (ink from capital top to descender), so about 7% needs 1.4 times the old size, not 1.75. Sizes: Small 1.0 (old), Medium 1.4 (new default, about 7%), Large 1.75 (about 9%), Extra large 2.2 (about 12%), applied with mpv `sub-scale`. Position Bottom or Top uses `sub-align-y`; the photo showed lyrics overlapping subtitles burned into the video, and Top keeps them apart. The host Lyrics tab has Lyrics on TV with both rows, hidden for guests; changes apply live, synchronize host tabs and are saved in `.karaoke-lyric-style-v1`. A new mpv window starts with the saved style.
+- VERIFIED. `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace` and the node session tests pass locally. With mpv 0.37 here, the new ignored test confirmed mpv starts with and changes `sub-scale` and `sub-align-y`, and test renders showed Top clear of burned-in text. A new Chromium check (lyric-style.mjs) covers host-only visibility, the default, tapping size and position, a second host tab and button sizes; it runs in CI (no Chromium here). `player_worker_tests.rs` gained `lyric_style: None` in one `Controls` literal so it compiles; no assertion changed.
+- UNVERIFIED. How each size reads on the real TV from the sofa, CJK line wrapping at Extra large, and whether ASS/SSA tracks follow the position (they are text tracks with styles stripped, so they should).
+
 ## Find lyrics pills (2026-12-30)
 
 - Asked by the human on 2026-12-30: lyrics search started from the whole video title, so they trimmed it by hand. They chose pills over silent clean-up and approved the mock-up (LYR01 revised).

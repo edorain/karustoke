@@ -129,6 +129,7 @@ pub(crate) fn run_with_audio(
             desired,
             seeks: None,
             tuning: None,
+            lyric_style: None,
         },
         actor,
         shutdown,
@@ -155,6 +156,7 @@ pub(crate) struct Controls {
     pub(crate) desired: watch::Receiver<Desired>,
     pub(crate) seeks: Option<mpsc::Receiver<SeekRequest>>,
     pub(crate) tuning: Option<mpsc::Receiver<TuningRequest>>,
+    pub(crate) lyric_style: Option<watch::Receiver<karaoke_core::LyricStyle>>,
 }
 
 #[cfg(test)]
@@ -239,9 +241,11 @@ fn follow(
         mut desired,
         mut seeks,
         mut tuning,
+        mut lyric_style,
     } = controls;
     let mut previous = Desired::default();
     while !shutdown.is_cancelled() && !service_exit(player, shutdown) {
+        sync_lyric_style(player, lyric_style.as_mut());
         let next = desired.borrow_and_update().clone();
         let result = reconcile(player, &mut sources, &previous, &next, &mut startup);
         previous = next;
@@ -291,6 +295,22 @@ fn follow(
                 break;
             }
         }
+    }
+}
+
+/// Applies a changed host lyric style to the TV. A refused change leaves the
+/// previous style showing and is retried with the next change.
+fn sync_lyric_style(
+    player: &mut MpvPlayer,
+    style: Option<&mut watch::Receiver<karaoke_core::LyricStyle>>,
+) {
+    let Some(style) = style.filter(|style| style.has_changed().unwrap_or(false)) else {
+        return;
+    };
+    let style = *style.borrow_and_update();
+    match player.set_lyric_style(style) {
+        Ok(()) => debug!(?style, "lyric style applied"),
+        Err(error) => warn!(?style, %error, "could not apply lyric style"),
     }
 }
 

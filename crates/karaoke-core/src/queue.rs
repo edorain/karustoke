@@ -209,6 +209,8 @@ pub enum Command {
     RetrieveLyrics(PlayToken),
     /// Requests a host-only change of the session loudness leveling preference.
     SetNormalization,
+    /// Requests a host-only change of the TV lyric style.
+    SetLyricStyle,
     /// Shows or hides the join QR during the current playback session.
     SetJoinQr(bool),
     /// Sets the shared volume to a validated percentage.

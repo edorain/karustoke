@@ -146,6 +146,24 @@
                         <button id="lyric-reset" type="button" class="reset" disabled>Reset timing</button>
                     </div>
                 </div>
+                <div id="lyric-style-group" class="control-group" data-host hidden>
+                    <div id="lyric-style-control" class="timing" role="group" aria-labelledby="lyric-style-heading">
+                        <div class="between"><strong id="lyric-style-heading">Lyrics on TV</strong><span class="hint">Kept for future sessions</span></div>
+                        <span class="hint">Size</span>
+                        <div id="lyric-size" class="pair lyric-style" role="group" aria-label="Lyric size">
+                            <button type="button" data-size="small" aria-pressed="false" disabled>Small</button>
+                            <button type="button" data-size="medium" aria-pressed="false" disabled>Medium</button>
+                            <button type="button" data-size="large" aria-pressed="false" disabled>Large</button>
+                            <button type="button" data-size="extra_large" aria-pressed="false" disabled>Extra large</button>
+                        </div>
+                        <span class="hint">Position</span>
+                        <div id="lyric-position" class="pair lyric-style" role="group" aria-label="Lyric position">
+                            <button type="button" data-position="bottom" aria-pressed="false" disabled>Bottom</button>
+                            <button type="button" data-position="top" aria-pressed="false" disabled>Top</button>
+                        </div>
+                        <span class="hint">Top keeps lyrics clear of subtitles in the video</span>
+                    </div>
+                </div>
                 <div id="video-timing-group" class="control-group" hidden>
                     <details id="video-timing-control" class="adv" open>
                         <summary>Advanced · Video timing</summary>

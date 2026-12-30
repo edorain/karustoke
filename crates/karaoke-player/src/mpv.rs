@@ -11,7 +11,7 @@ use std::{
     time::Duration,
 };
 
-use karaoke_core::{PlayToken, Volume};
+use karaoke_core::{LyricPosition, LyricStyle, PlayToken, Volume};
 use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
@@ -87,6 +87,7 @@ pub struct MpvPlayer {
     options: MpvOptions,
     engine: Option<Engine>,
     volume: Option<Volume>,
+    lyric_style: LyricStyle,
 }
 
 /// What the persistent window currently shows.
@@ -109,6 +110,7 @@ impl MpvPlayer {
             options,
             engine: None,
             volume: None,
+            lyric_style: LyricStyle::DEFAULT,
         }
     }
 
@@ -172,7 +174,7 @@ impl MpvPlayer {
                 &self.options,
                 None,
                 PlayToken::new(0),
-                self.volume,
+                (self.volume, self.lyric_style),
             ))?;
             self.engine = Some(engine);
         }
@@ -182,6 +184,26 @@ impl MpvPlayer {
     /// Discards a failed engine. Its process is killed on drop if it does not exit.
     fn close_engine(&mut self) {
         drop(self.close());
+    }
+
+    /// Sets the size and position of text lyrics, now and in any later window.
+    ///
+    /// # Errors
+    /// Returns an error if the running window rejects the change.
+    pub fn set_lyric_style(&mut self, style: LyricStyle) -> io::Result<()> {
+        self.lyric_style = style;
+        if let Some(engine) = self.engine.as_mut() {
+            let (scale, align) = lyric_style_values(style);
+            self.runtime.block_on(async {
+                engine
+                    .exchange(json!(["set_property", "sub-scale", scale]))
+                    .await?;
+                engine
+                    .exchange(json!(["set_property", "sub-align-y", align]))
+                    .await
+            })?;
+        }
+        Ok(())
     }
 
     /// Sets the application's QR drawing in the video OSD, or removes it.
@@ -374,12 +396,12 @@ impl Engine {
         options: &MpvOptions,
         media: Option<File>,
         token: PlayToken,
-        volume: Option<Volume>,
+        (volume, lyric_style): (Option<Volume>, LyricStyle),
     ) -> io::Result<Self> {
         let (local, remote) = SocketPair::pair()?;
         local.set_nonblocking(true)?;
         let ipc = UnixStream::from_std(local)?;
-        let child = spawn(options, remote, volume)?;
+        let child = spawn(options, remote, (volume, lyric_style))?;
         let mut engine = Self {
             child,
             ipc: BufReader::new(ipc),
@@ -581,7 +603,20 @@ impl Engine {
     }
 }
 
-fn spawn(options: &MpvOptions, remote: SocketPair, volume: Option<Volume>) -> io::Result<Child> {
+/// The mpv text subtitle scale and vertical alignment of a lyric style.
+fn lyric_style_values(style: LyricStyle) -> (f64, &'static str) {
+    let align = match style.position {
+        LyricPosition::Bottom => "bottom",
+        LyricPosition::Top => "top",
+    };
+    (f64::from(style.size.scale_percent()) / 100.0, align)
+}
+
+fn spawn(
+    options: &MpvOptions,
+    remote: SocketPair,
+    (volume, lyric_style): (Option<Volume>, LyricStyle),
+) -> io::Result<Child> {
     let mut command = Command::new(&options.executable);
     command.args([
         "--no-config",
@@ -629,6 +664,11 @@ fn spawn(options: &MpvOptions, remote: SocketPair, volume: Option<Volume>) -> io
     if let Some(volume) = volume {
         command.arg(format!("--volume={}", volume.get()));
     }
+    let (scale, align) = lyric_style_values(lyric_style);
+    command.args([
+        format!("--sub-scale={scale}"),
+        format!("--sub-align-y={align}"),
+    ]);
     command
         .stdin(Stdio::null())
         .stdout(Stdio::from(OwnedFd::from(remote)))

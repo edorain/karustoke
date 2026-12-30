@@ -240,6 +240,15 @@ pub enum Intent {
     },
     /// Restores the default normalization parameters.
     ResetNormalization,
+    /// Sets the TV lyric style for this and later sessions.
+    SetLyricStyle {
+        /// Text size.
+        #[serde(with = "crate::lyric_style::WireLyricSize")]
+        size: karaoke_core::LyricSize,
+        /// Screen edge.
+        #[serde(with = "crate::lyric_style::WireLyricPosition")]
+        position: karaoke_core::LyricPosition,
+    },
     /// Set the shared join QR visibility during playback.
     SetJoinQr {
         /// Whether the overlay should be visible.
@@ -263,6 +272,7 @@ impl Intent {
             | Self::CancelDownload { .. }
             | Self::SetNormalizationParameter { .. }
             | Self::ResetNormalization
+            | Self::SetLyricStyle { .. }
             | Self::SetNormalization { .. } => true,
             Self::RequestDownload { .. }
             | Self::RequestDownloadWithOptions { .. }
@@ -331,6 +341,7 @@ impl Intent {
             | Self::SetVolume { .. }
             | Self::SetJoinQr { .. }
             | Self::SetNormalizationParameter { .. }
+            | Self::SetLyricStyle { .. }
             | Self::SetNormalization { .. } => false,
         }
     }
@@ -366,6 +377,7 @@ impl TryFrom<Intent> for Command {
                 Self::SetNormalization
             }
             Intent::ResetNormalization | Intent::SetNormalization { .. } => Self::SetNormalization,
+            Intent::SetLyricStyle { .. } => Self::SetLyricStyle,
             Intent::SetJoinQr { visible } => Self::SetJoinQr(visible),
             Intent::SelectPicture { picture } => Self::SelectPicture(valid_picture(picture)?),
             Intent::RenameSelf { name } => Self::RenameSelf(valid_name(name)?),

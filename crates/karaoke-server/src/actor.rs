@@ -36,6 +36,9 @@ mod instrumentals;
 #[cfg(test)]
 mod join_qr_tests;
 mod library;
+mod lyric_style;
+#[cfg(test)]
+mod lyric_style_tests;
 mod lyrics;
 mod mailbox;
 mod normalization;
@@ -217,6 +220,7 @@ pub(crate) struct Session {
     qualities: quality::Qualities,
     player: Option<watch::Sender<Desired>>,
     join_qr: Option<watch::Sender<bool>>,
+    lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
     notices: notices::Notices,
     last_connection: u64,
     last_singer: u64,
@@ -253,6 +257,7 @@ impl Session {
             qualities: quality::Qualities::default(),
             player: None,
             join_qr: None,
+            lyric_style: None,
             notices: notices::Notices::default(),
             last_connection: 0,
             last_singer: 0,
@@ -380,13 +385,7 @@ impl Session {
             outbound.try_send(frame).ok()?;
         }
         if role == WireRole::Host {
-            if let Some(frame) = self.normalization_snapshot() {
-                outbound.try_send(frame).ok()?;
-            }
-            if let Some(frame) = self.normalization_settings_snapshot() {
-                outbound.try_send(frame).ok()?;
-            }
-            if let Some(frame) = self.loudness_snapshot() {
+            for frame in self.host_settings_snapshots().into_iter().flatten() {
                 outbound.try_send(frame).ok()?;
             }
         }
@@ -691,6 +690,8 @@ impl Session {
             self.change_normalization(parameter, value)
         } else if *intent == Intent::ResetNormalization {
             self.save_normalization(karaoke_core::NormalizationSettings::default())
+        } else if let Intent::SetLyricStyle { size, position } = *intent {
+            self.set_lyric_style(karaoke_core::LyricStyle { size, position })
         } else {
             return None;
         };
@@ -885,11 +886,12 @@ pub(crate) struct LibraryWorkers {
     pub(crate) lyrics: Option<LyricsWorkers>,
 }
 
-/// The actor's two ways of changing what the TV draws over a song.
+/// The actor's ways of changing what the TV draws over a song.
 #[derive(Default)]
 pub(crate) struct TvChannels {
     pub(crate) join_qr: Option<watch::Sender<bool>>,
     pub(crate) notices: Option<mpsc::Sender<crate::tv_notices::TvMessage>>,
+    pub(crate) lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
 }
 
 pub(crate) async fn run_with_workers(
@@ -910,6 +912,7 @@ pub(crate) async fn run_with_workers(
         session.attach_join_qr(sender);
     }
     session.notices.sender = workers.screen.notices;
+    session.lyric_style = workers.screen.lyric_style;
     session.lyrics.workers = workers.lyrics;
     session.seek.worker = seeks;
     session.tuning.worker = tuning;
