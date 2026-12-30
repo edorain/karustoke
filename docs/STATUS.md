@@ -6,6 +6,11 @@
 - VERIFIED. New core tests cover host-only admission, adding for and handing a song to another singer, renaming, removal with their waiting songs, and refusing to remove the host or the singer on the mic. New actor tests cover the wire path, the guest rejection and the removed singer's token and connection. New node tests cover the two events and the choice helpers. A new Chromium check renames a guest from the host's list (CI only; no Chromium here). Two protocol and one actor function were split to stay under the line limit, without changing behaviour. The known separator cache test failed in a parallel workspace run here, as before, and passes alone.
 - UNVERIFIED. The list and the two choices on a physical phone.
 
+## Views and times sung on host Library rows (2026-12-30)
+
+- Asked by the human on 2026-12-30 ("Yes" to showing them on each host Library row). LIB18: each host row reads like "1.2M views · Sung 3 times", leaving out what is unknown and hiding when nothing is.
+- VERIFIED. Node tests and a syntax check pass locally. UNVERIFIED. The Chromium suite (CI only); real counts on Omanja.
+
 ## Host song details and the Dec 31 Songs fixes (2026-12-30)
 
 - Asked by the human on 2026-12-30: host controls to change how a song shows and to fetch its `YouTube` details again (LIB17); Title A–Z that matched what the page shows; a mark on the playing song; and Artists and other See all pages without the app header.

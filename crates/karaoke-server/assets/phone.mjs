@@ -6,7 +6,7 @@ import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
 import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
-import { createFeed, songArtist, songTitle } from "./feed.mjs";
+import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { buildSingerDialogs, fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
@@ -1327,6 +1327,19 @@ function describeQuality(quality) {
     return { text: lines.join(" · "), low };
 }
 
+// The host sees how popular each song is: its YouTube views and how often the room sang it.
+function countsLine(song) {
+    const parts = [];
+    if (Number.isFinite(song.youtube?.views)) parts.push(t("{views} views", { views: compactViews(song.youtube.views) }));
+    if (song.plays === 1) parts.push(t("Sung once"));
+    else if (song.plays >= 2) parts.push(t("Sung {count} times", { count: song.plays }));
+    const line = document.createElement("small");
+    line.className = "song-counts";
+    line.hidden = parts.length === 0;
+    line.textContent = parts.join(" · ");
+    return line;
+}
+
 function renderQualityRow(element) {
     const quality = qualities.get(element.dataset.qualitySong);
     element.hidden = !quality;
@@ -1366,7 +1379,7 @@ function renderLibrary(page, offset) {
             const tools = document.createElement("span");
             tools.className = "row-actions row-tools";
             tools.append(detailsButton(song), renameButton(song), deleteButton(song));
-            text.append(quality, details, tools);
+            text.append(countsLine(song), quality, details, tools);
         }
         return item;
     });
