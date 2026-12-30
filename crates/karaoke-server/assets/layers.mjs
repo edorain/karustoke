@@ -5,7 +5,6 @@ const foreground = pick("foreground");
 const foregroundContent = pick("foreground-content");
 const controls = pick("player-controls");
 const panel = pick("player-panel");
-const more = pick("player-more");
 const tabs = [...pick("player-pages").querySelectorAll("[role=tab]")];
 const pages = { find: pick("find"), line: pick("line") };
 const nav = document.querySelector("nav");
@@ -43,8 +42,11 @@ function setReveal(amount) {
     reveal = Math.max(0, Math.min(amount, expanded - collapsed));
     playerOpen = reveal > 0;
     foreground.style.setProperty("--card-top", collapsed + reveal + "px");
-    // The panel ends 8 px above the tucked card, so its rounded lower edge stays in view (LAY06).
-    panel.style.height = Math.max(0, expanded - panel.getBoundingClientRect().top - 8) + "px";
+    // The panel reaches the bottom of the screen, under the tucked card; each page keeps room at
+    // its bottom so its sheet can end 8 px above the card (LAY06).
+    const panelTop = panel.getBoundingClientRect().top;
+    panel.style.height = Math.max(0, innerHeight - panelTop) + "px";
+    panel.style.setProperty("--under-card", Math.max(0, innerHeight - expanded) + "px");
     const handle = pick("foreground-handle");
     handle.setAttribute("aria-expanded", String(playerOpen));
     handle.setAttribute("aria-label", playerOpen ? handle.dataset.closeLabel : handle.dataset.openLabel);
@@ -86,32 +88,19 @@ function setControlPage(index, animate = false) {
     updateScrollCue();
 }
 
-// LAY06: the panel shows when the control page on screen scrolls. A shadow under its top edge once
-// scrolled, and a fade with More below while there is more; both go at the end.
+// LAY06: each page's sheet runs on under the tucked card while there is more, and its rounded lower
+// edge comes into view above the card at the end. Once a page is scrolled, a shadow shows at the top.
 function updateScrollCue() {
     const pages = controls.children;
     const page = pages[Math.max(0, Math.min(Math.round(controls.scrollLeft / (controls.clientWidth || 1)), pages.length - 1))];
-    if (!page) return;
-    // Only content counts: the page keeps room at its bottom so its last part clears More below,
-    // and that room alone is nothing to show.
-    const parts = [...page.children].filter(part => part.getClientRects().length);
-    const end = Math.max(0, ...parts.map(part => part.getBoundingClientRect().bottom));
-    const below = parts.length > 0 && end - page.getBoundingClientRect().bottom > 2;
-    panel.toggleAttribute("data-scrolled", page.scrollTop > 2);
-    panel.toggleAttribute("data-more", below);
-    if (!below && document.activeElement === more) tabs[controlIndex].focus({ preventScroll: true });
-    more.hidden = !below;
+    if (page) panel.toggleAttribute("data-scrolled", page.scrollTop > 2);
 }
 
 controls.addEventListener("scroll", updateScrollCue, { capture: true, passive: true });
-more.addEventListener("click", () => {
-    const page = controls.children[controlIndex];
-    page.scrollBy({ top: Math.round(page.clientHeight * .7), behavior: reducedMotion.matches ? "instant" : "smooth" });
-});
-// Groups appear, hide and open (Advanced) as the song changes, which changes what is below.
+// A page that changes size (the card moved, a group appeared or closed) can change its scroll.
 if (globalThis.ResizeObserver) {
     const contentSize = new ResizeObserver(updateScrollCue);
-    for (const part of controls.querySelectorAll(".control-page, .control-page > *")) contentSize.observe(part);
+    for (const part of controls.querySelectorAll(".control-page")) contentSize.observe(part);
 }
 
 // The bar marks what is in front: the player once the card is tucked down, otherwise the card's page.

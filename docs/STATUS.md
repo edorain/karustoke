@@ -1,5 +1,11 @@
 # Status
 
+## Now Playing pages: a sheet that runs under the card (2026-12-30)
+
+- The human tried More below and found it out of place, then suggested letting the content's panel run on under the card with the card's shadow on it. I mocked it up as option E (the sheet's rounded bottom moves with the content, so a page that fits ends visibly); they picked it and asked for a softer shadow than the mockup's.
+- Each control page's content now sits in a `.control-sheet` that scrolls with the page. `#player-panel` reaches the bottom of the screen, and each page keeps `--under-card` plus 8 px at its bottom so the sheet's lower edge rests just above the card at the end. More below, its fade and their scroll measurement are gone; the top shadow once scrolled stays. The card's shadow is `0 -10px 30px` at 60% (was 37%, the mockup's 85%).
+- VERIFIED. The Chromium check `tests/scroll-cue.mjs` was rewritten in a `test-change:` commit: no More below, the sheet's colour, the panel reaching under the card, a long Lyrics sheet running under it, the sheet ending 2 to 24 px above the card at the end with the last control clear, the top shadow, and Playback's whole sheet above the card. It runs in CI (no Chromium here). UNVERIFIED. How the shadow reads on a physical phone.
+
 ## Songs page: the last two feed picks (2026-12-30)
 
 - YouTube search after no library match (LAY04, asked for by the human on 2026-12-30): once typing pauses for 1.2 seconds with no library match, the page searches YouTube itself, once per term. After a busy, timed-out or failed search it waits for a tap again, so a blocked server is not asked repeatedly.
