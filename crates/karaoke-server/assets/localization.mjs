@@ -123,7 +123,6 @@ const chinese = {
     "Couldn’t prepare": "无法制作",
     "Switches when ready": "准备好后切换",
     "Switched to Instrumental": "已切换到伴奏",
-    "More below": "下方还有",
     "Preparing instrumental": "正在制作伴奏",
     "Instrumental ready": "伴奏已就绪",
     "Couldn’t prepare instrumental": "伴奏制作失败",
