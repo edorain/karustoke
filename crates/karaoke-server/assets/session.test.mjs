@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
-import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
@@ -540,4 +540,18 @@ test("songs downloading for the queue lead New this week until a chip narrows th
         "a download alone still makes New this week");
     assert(!feedRows(feedSongs, { now, downloading, filter: { kind: "script", value: "han" } })
         .some(row => row.items.some(item => item.downloading)), "a chip leaves downloads out");
+});
+
+test("lyric candidates put the recordings closest to the video's length first and mark close ones", () => {
+    const candidates = [
+        { id: 1, duration_ms: 200_000 },
+        { id: 2, duration_ms: 316_000 },
+        { id: 3, duration_ms: 312_500 },
+        { id: 4, duration_ms: 340_000 },
+    ];
+    assert.deepEqual(rankLyricCandidates(candidates, 315_000).map(({ id, matches }) => [id, matches]),
+        [[2, true], [3, true], [4, false], [1, false]]);
+    assert.deepEqual(rankLyricCandidates(candidates, null).map(({ id, matches }) => [id, matches]),
+        [[1, false], [2, false], [3, false], [4, false]]);
+    assert.equal(candidates[0].matches, undefined, "the input stays as it was");
 });

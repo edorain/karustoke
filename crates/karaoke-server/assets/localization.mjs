@@ -142,6 +142,7 @@ const chinese = {
     "Search for": "搜索内容",
     "Edited by hand": "已手动修改",
     "Use pills again": "改回按词选择",
+    "Matches": "相符",
     "Find": "查找",
     "Recording": "录音版本",
     "Use lyrics": "使用歌词",
