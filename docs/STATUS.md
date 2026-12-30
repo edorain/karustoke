@@ -1,5 +1,10 @@
 # Status
 
+## Easier to bring the tucked card back (2026-12-30)
+
+- Reported by the human on 2026-12-30: swiping the tucked Songs and Queue card back up was hard on an Android phone. The tucked strip above the bar is now 48 px tall instead of 30, and all of it is the grip, so a tap or swipe anywhere on it works. An upward swipe that starts on the navigation bar also returns the card; the bar waits for about 10 px of mostly upward movement, so taps still switch pages, and downward or sideways swipes on the bar do nothing. Tap to open already worked and is unchanged. The Now Playing pages are 18 px shorter in portrait.
+- VERIFIED. New Chromium check (`tests/tucked-card.mjs`) of the strip size, a tap and swipe at its edge, an upward swipe from Queue that does not press it, downward and sideways swipes that do nothing, and a tap that still switches; it runs in CI. UNVERIFIED. On a physical Android phone, next to the system's own bottom-edge gesture.
+
 ## Find lyrics pills: Chinese and English apart (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a screenshot of "林憶蓮 Sandy Lam【傷痕 Scar】Official Music Video": 傷痕 and Scar shared one pill. Chinese, Japanese or Korean words and Latin words are now separate pills, with or without a space between them, inside brackets too. Words in 【】 and 〔〕 start on unless they look like a tag (动态歌词 stays off), since these often hold the song's name.

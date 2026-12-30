@@ -6,7 +6,10 @@ const foregroundContent = pick("foreground-content");
 const controls = pick("player-controls");
 const tabs = [...pick("player-pages").querySelectorAll("[role=tab]")];
 const pages = { find: pick("find"), line: pick("line") };
+const nav = document.querySelector("nav");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// The tucked card leaves a full-width strip this tall above the bar, so it is easy to grab.
+const TUCKED_STRIP = 48;
 let playerOpen = false;
 let reveal = 0;
 // Sound (key, tempo, audio, volume) is the page people reach for most, so it opens first.
@@ -16,7 +19,7 @@ let controlIndex = DEFAULT_CONTROL_PAGE;
 function cardPositions() {
     const collapsed = pick("player-footer").offsetHeight;
     const landscape = matchMedia("(min-width:500px) and (orientation:landscape)").matches;
-    const expanded = landscape ? innerHeight - 32 : document.querySelector("nav").getBoundingClientRect().top - 30;
+    const expanded = landscape ? innerHeight - 32 : nav.getBoundingClientRect().top - TUCKED_STRIP;
     return { collapsed, expanded: Math.max(collapsed, expanded) };
 }
 
@@ -124,6 +127,8 @@ function startDrag(event) {
     const surface = event.currentTarget;
     if (event.button !== 0 || event.target.closest("select, textarea, dialog")
         || (surface === player && event.target.closest("input, label"))) return;
+    // From the bar only an upward swipe counts, and only while the card is tucked down.
+    if (surface === nav && !playerOpen) return;
     drag = {
         id: event.pointerId, surface, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY,
         startReveal: reveal, startScroll: controls.scrollLeft, startIndex: controlIndex, axis: null,
@@ -137,8 +142,13 @@ function moveDrag(event) {
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     if (!drag.axis) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+        // On the bar a swipe needs a little more travel, so a slightly moving tap still switches tabs.
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < (drag.surface === nav ? 10 : 7)) return;
         drag.axis = Math.abs(dx) > Math.abs(dy) ? "horizontal" : "vertical";
+        if (drag.surface === nav && (drag.axis !== "vertical" || dy > 0)) {
+            drag = null;
+            return;
+        }
         // The Now Playing surface is a fixed stage: a vertical drag there scrolls the control page,
         // and only the card, its grip, the mini player tap, keys and the wheel on the card move the card.
         if ((drag.axis === "horizontal" && drag.surface === foreground)
@@ -200,7 +210,7 @@ function finishDrag(event) {
     drag = null;
 }
 
-for (const surface of [player, foreground]) {
+for (const surface of [player, foreground, nav]) {
     surface.addEventListener("pointerdown", startDrag);
     surface.addEventListener("pointermove", moveDrag);
     surface.addEventListener("pointerup", finishDrag);

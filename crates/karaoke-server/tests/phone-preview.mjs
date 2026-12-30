@@ -12,6 +12,7 @@ import {
 } from "./harness.mjs";
 import { checkNoLyricsState, checkQueuedDownloadRow, checkQuietRoomBar, checkQuietRoomControls } from "./host-queue.mjs";
 import { checkLocalization } from "./localization.mjs";
+import { checkTuckedCard } from "./tucked-card.mjs";
 import { checkLyricPills } from "./lyric-pills.mjs";
 import { checkLyricStyle } from "./lyric-style.mjs";
 import { checkPitchTempo } from "./pitch-tempo.mjs";
@@ -719,6 +720,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await host.viewport(390, 844);
     await maya.viewport(390, 844);
     await checkCard(alex);
+    await checkTuckedCard(alex);
     assert.equal(await alex.js("document.querySelector('#find-ticket')"), null, "Songs has no ticket");
     await alex.wait(ticket("line-ticket", "On the mic", "Room is quiet"));
     await checkQuietRoomBar(host);
