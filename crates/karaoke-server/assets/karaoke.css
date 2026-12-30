@@ -238,12 +238,29 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .audio-switch button[aria-pressed=true]{background:var(--coral);color:#17151f}
 .audio-switch small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .audio-switch small[hidden]{display:none}
-.audio-auto{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
-.audio-auto[hidden]{display:none}
-.audio-auto.disabled{opacity:.55}
-.audio-auto input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--coral)}
-#player-controls{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain;scroll-behavior:auto}
-.control-page{flex:0 0 100%;min-width:0;height:100%;padding:0 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;font-variant-numeric:tabular-nums}
+/* Instrumental chosen before it is ready (VOC04): a moving outline and "Switches when ready" until
+   the session switches by itself. With reduced motion the outline is a still dashed line. */
+@property --armed-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
+.audio-switch button{position:relative}
+.audio-switch button.armed{isolation:isolate}
+.audio-switch button.armed::before{content:"";position:absolute;inset:0;border-radius:12px;padding:2px;pointer-events:none;background:conic-gradient(from var(--armed-angle),var(--coral) 0 30%,#ff806826 30% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.audio-switch button.armed small{color:#ffb4a3}
+@media(prefers-reduced-motion:no-preference){.audio-switch button.armed::before{animation:armed-sweep 1.6s linear infinite}@keyframes armed-sweep{to{--armed-angle:360deg}}}
+@media(prefers-reduced-motion:reduce){.audio-switch button.armed::before{background:none;padding:0;-webkit-mask:none;mask:none;border:2px dashed var(--coral)}}
+/* LAY06: the control pages sit in their own lighter panel, so the scrolling area has visible edges.
+   A shadow under its top edge once scrolled; a fade and More below while there is more. */
+#player-panel{position:relative;margin:0 12px;background:#302a3e;border:1px solid #433b54;border-radius:20px;overflow:hidden}
+#player-panel::before,#player-panel::after{content:"";position:absolute;left:0;right:0;z-index:1;pointer-events:none;opacity:0}
+#player-panel::before{top:0;height:14px;background:linear-gradient(#100e1699,#100e1600)}
+#player-panel::after{bottom:0;height:72px;background:linear-gradient(#302a3e00,#302a3ef2 70%)}
+#player-panel[data-scrolled]::before,#player-panel[data-more]::after{opacity:1}
+#player-more{position:absolute;left:50%;bottom:10px;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px 6px 12px;border-radius:999px;background:#3a3349;border:1px solid #5a4f6b;color:var(--gold);font-size:14px;white-space:nowrap;box-shadow:0 6px 18px #100e1680}
+#player-more:active{transform:translateX(-50%) scale(.97)}
+#player-more svg{width:18px;height:18px}
+.control-page .block,.control-page .knobs>div{background:#211e2b}
+.control-page .knobs button{background:var(--soft)}
+#player-controls{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain;scroll-behavior:auto}
+.control-page{flex:0 0 100%;min-width:0;height:100%;padding:14px 12px 64px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;font-variant-numeric:tabular-nums}
 .control-page>*,.control-group>*{flex:none}
 .control-group{min-width:0;display:flex;flex-direction:column;gap:14px}
 /* A section with nothing to act on: one short line and the action that fixes it. */
@@ -265,12 +282,13 @@ body:not([data-role=host]) [data-host]{display:none!important}
  #foreground-content{transition:opacity .12s ease-out}
  #foreground[data-exposed] #foreground-content{transition:opacity .12s ease-out .24s}
  #player-pages button,nav button{transition:background-color .18s,color .18s}
+ #player-panel::before,#player-panel::after{transition:opacity .18s}
  .switch,.switch:after{transition:background-color .18s,transform .18s}
 }
 @media(max-width:365px){.practice{padding:10px}.transport{flex-wrap:wrap}.increments button{font-size:12px}.knobs button{font-size:21px}}
 /* Three buttons only fit side by side on wider phones; below that the icon sits above the label. */
 @media(max-width:389px) and (orientation:portrait){nav button{flex-direction:column;gap:2px;padding:6px 4px;font-size:13px}}
-@media(max-width:355px){.player-icon{display:none}#player-footer{padding-inline:12px}.control-page{padding-inline:12px}#audio-band{margin-inline:12px}}
+@media(max-width:355px){.player-icon{display:none}#player-footer{padding-inline:12px}#player-panel{margin-inline:8px}.control-page{padding-inline:10px}#audio-band{margin-inline:12px}}
 @media (min-width:500px) and (orientation:landscape){
  #player,#foreground{left:0;transform:none;width:100%;padding-left:max(10px,env(safe-area-inset-left));padding-right:calc(98px + env(safe-area-inset-right))}
  nav{left:auto;right:calc(16px + env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:78px;flex-direction:column;padding:6px}
@@ -295,7 +313,6 @@ body:not([data-role=host]) [data-host]{display:none!important}
  #player-pages button{padding-block:4px}
  #audio-band{margin-bottom:4px}
  .audio-switch button{min-height:44px;padding-block:2px}
- .audio-auto{min-height:40px}
  #sound{height:42px}
  .control-page,.control-group{gap:6px}
  .control-page .practice,.control-page .timing,.control-page .loop-box{padding:8px 12px}
