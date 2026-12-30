@@ -25,6 +25,7 @@ fn download_options_messages_are_strict_and_round_trip() {
             quality: WireDownloadQuality::UpTo360p,
             captions: true,
             title: None,
+            entries: Vec::new(),
         }],
     };
     let encoded = encode_server(&queue).unwrap();

@@ -10,6 +10,7 @@ import {
 import {
     browser, closedSockets, errors, remoteRequests, start, stopAll, until,
 } from "./harness.mjs";
+import { checkQueuedDownloadRow, checkQuietRoomBar } from "./host-queue.mjs";
 import { checkLocalization } from "./localization.mjs";
 import { checkPitchTempo } from "./pitch-tempo.mjs";
 import { checkProfileButton, checkQueuePictures } from "./profile-button.mjs";
@@ -149,6 +150,8 @@ case "$*" in
             printf 'diagnostic limit sentinel\\n' >&2
             exit 1
         fi ;;
+    *cancelhost1*)
+        while true; do sleep 0.05; done ;;
     *blocked0001*)
         printf 'WARNING: [youtube] blocked0001: Unable to download webpage: HTTP Error 429: Too Many Requests\\n' >&2
         printf "ERROR: [youtube] blocked0001: Sign in to confirm you're not a bot.\\n" >&2
@@ -202,6 +205,7 @@ cp "$KARAOKE_LIBRARY_ROOT/First.mp4" "$payload" && printf 'Acquired song\\n' > "
     await checkDownloadFeedback(open, guest, `http://${env.KARAOKE_HOST_BIND}`);
     await checkDownloadDismissal(open, guest, `http://${env.KARAOKE_HOST_BIND}`);
     await checkBlockedDownload(open, guest);
+    await checkQueuedDownloadCancel(open, `http://${env.KARAOKE_HOST_BIND}`);
     assert.match(diagnostics.join(""), /private fixture diagnostic/);
     assert.match(diagnostics.join(""), /bytes not kept.*diagnostic limit sentinel/s);
 }
@@ -266,8 +270,9 @@ async function checkDownloadFeedback(open, guest, host) {
     await hostRequester.wait("!document.querySelector('#download-submit').disabled && !document.querySelector('#download-form').hidden");
     await hostRequester.tap("#download-submit");
     await hostRequester.wait(`${toastText} === 'Downloading · In queue'`);
-    await showCard(hostRequester, "line");
-    await hostRequester.wait("!document.querySelector('#download-jobs').hidden && document.querySelector('#download-jobs button')?.textContent === 'Cancel'");
+    await checkQueuedDownloadRow(hostRequester);
+    await hostRequester.tap("#entry-dialog .close");
+    await hostRequester.wait("!document.querySelector('#entry-dialog').open");
     assert.equal(await requester.js("document.querySelector('#download-jobs').getClientRects().length"), 0,
         "download jobs are host-only");
     await writeFile(join(workspace, "fail-host"), "");
@@ -306,6 +311,24 @@ async function checkBlockedDownload(open, guest) {
     assert.equal(description, `${blockedMessage} Blocked song · Best available · Captions off`,
         "the sheet names the block and the song by its title");
     assert.equal(await client.js("document.querySelector('#retry-download').hidden"), false, "retry is left to the person");
+}
+
+// A queued download shows on its queue row only, and the host cancels it from the row's Edit sheet.
+async function checkQueuedDownloadCancel(open, host) {
+    const client = await open(host + "/");
+    await client.viewport(320, 568);
+    await client.wait(live);
+    await search(client, "https://youtu.be/cancelhost1");
+    await client.wait("!document.querySelector('#download-submit').disabled && !document.querySelector('#download-form').hidden");
+    await client.tap("#download-submit");
+    await client.wait(`${toastText} === 'Downloading · In queue'`);
+    const title = await checkQueuedDownloadRow(client);
+    await client.tap("#entry-cancel-download");
+    await client.wait("!document.querySelector('#entry-dialog').open");
+    await client.wait(`${toastShown} && ${toastText} === 'Download cancelled by the host.'`);
+    await client.wait(`!Array.from(document.querySelectorAll('#line li'), row => row.textContent)
+        .some(text => text.includes(${JSON.stringify(title)}))`, "the cancelled download leaves the queue");
+    console.log("PASS host cancels a queued download from its queue row");
 }
 
 async function checkDownloadDismissal(open, guest, host) {
@@ -673,6 +696,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await checkCard(alex);
     assert.equal(await alex.js("document.querySelector('#find-ticket')"), null, "Songs has no ticket");
     await alex.wait(ticket("line-ticket", "On the mic", "Room is quiet"));
+    await checkQuietRoomBar(host);
     await checkPressFeedback(alex);
     await alex.tap("#search");
     await alex.viewport(320, 360);
