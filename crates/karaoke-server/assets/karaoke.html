@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="color-scheme" content="dark">
     <title>Karustoke</title>
+    <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/assets/brand/icon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
+    <link rel="manifest" href="/assets/brand/manifest.webmanifest">
     <link rel="stylesheet" href="/assets/karaoke.css">
     <script type="module" src="/assets/phone.mjs"></script>
     <script type="module" src="/assets/layers.mjs"></script>
@@ -35,7 +39,7 @@
         <div id="player-footer">
             <div class="player-summary">
                 <button id="player-toggle" type="button" aria-expanded="false" aria-controls="foreground">
-                    <span class="player-icon"><svg aria-hidden="true"><use href="#i-note"/></svg><span class="level" aria-hidden="true"><i></i><i></i><i></i></span><span id="current-avatar" class="avatar badge" aria-hidden="true" hidden><svg><use href="#i-person"/></svg></span></span>
+                    <span class="player-icon"><svg aria-hidden="true"><use href="#i-note"/></svg><img class="flame" src="/assets/brand/flame-pilot-light.svg" alt=""><img class="flame-still" src="/assets/brand/mark.svg" alt=""><span id="current-avatar" class="avatar badge" aria-hidden="true" hidden><svg><use href="#i-person"/></svg></span></span>
                     <span class="grow"><span class="label" id="now-playing-label">Room is quiet</span><strong id="current-title">Ready to sing?</strong><small id="current-singer">Pick a song</small></span>
                 </button>
                 <button id="pause" class="player-action" type="button" aria-label="Pause" disabled><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
@@ -194,7 +198,7 @@
         <button id="foreground-handle" type="button" aria-label="Reveal Now Playing" aria-expanded="false" aria-controls="player"><span class="grip" aria-hidden="true"></span></button>
         <div id="foreground-content">
             <header>
-                <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Karustoke</span></div>
+                <div class="brand"><img class="mark" src="/assets/brand/mark.svg" alt=""><img class="brand-name" src="/assets/brand/wordmark.svg" alt="Karustoke"></div>
                 <div class="header-actions">
                     <button id="join-qr" type="button" aria-pressed="false" aria-label="Show join code on TV" title="Show join code on TV" disabled hidden><svg aria-hidden="true"><use href="#i-qr"/></svg><span class="switch" aria-hidden="true"></span></button>
                     <button id="profile" type="button" aria-haspopup="dialog"><span id="profile-avatar" class="avatar" aria-hidden="true"><svg><use href="#i-person"/></svg></span><span id="profile-name">Waiting for the session</span> ⌄</button>

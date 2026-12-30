@@ -52,6 +52,58 @@ pub(super) const PHONE_MODULES: [(&str, &str); 11] = [
         include_str!("../../assets/lyric-style.mjs"),
     ),
 ];
+/// A brand file's path, its content type and its bytes.
+pub(super) type BrandFile = (&'static str, &'static str, &'static [u8]);
+
+/// The Open flame logo and icons, served under `/assets/brand/` as the pages link them.
+pub(super) const BRAND_FILES: [BrandFile; 9] = [
+    (
+        "/assets/brand/mark.svg",
+        "image/svg+xml",
+        include_bytes!("../../assets/brand/mark.svg"),
+    ),
+    (
+        "/assets/brand/wordmark.svg",
+        "image/svg+xml",
+        include_bytes!("../../assets/brand/wordmark.svg"),
+    ),
+    (
+        "/assets/brand/flame-pilot-light.svg",
+        "image/svg+xml",
+        include_bytes!("../../assets/brand/flame-pilot-light.svg"),
+    ),
+    (
+        "/assets/brand/favicon.svg",
+        "image/svg+xml",
+        include_bytes!("../../assets/brand/favicon.svg"),
+    ),
+    (
+        "/assets/brand/icon-32.png",
+        "image/png",
+        include_bytes!("../../assets/brand/icon-32.png"),
+    ),
+    (
+        "/assets/brand/icon-180.png",
+        "image/png",
+        include_bytes!("../../assets/brand/icon-180.png"),
+    ),
+    (
+        "/assets/brand/icon-192.png",
+        "image/png",
+        include_bytes!("../../assets/brand/icon-192.png"),
+    ),
+    (
+        "/assets/brand/icon-512.png",
+        "image/png",
+        include_bytes!("../../assets/brand/icon-512.png"),
+    ),
+    (
+        "/assets/brand/manifest.webmanifest",
+        "application/manifest+json",
+        include_bytes!("../../assets/brand/manifest.webmanifest"),
+    ),
+];
+
 const GUEST_STYLESHEET_PATH: &str = "/assets/karaoke.css";
 const LOCAL_TV_PLACEHOLDER: &str = "<!--local-tv-link-->";
 const LOCAL_TV_LINK: &str =
@@ -106,6 +158,10 @@ pub(super) fn localization_script() -> Response {
 
 pub(super) fn layers_script() -> Response {
     asset("text/javascript; charset=utf-8", LAYERS_SCRIPT.into())
+}
+
+pub(super) fn brand_file(content_type: &'static str, body: &'static [u8]) -> Response {
+    asset(content_type, body.into())
 }
 
 pub(super) fn module_script(source: &'static str) -> Response {
