@@ -254,6 +254,8 @@ let waveforms = null;
 let waveSource = null;
 let waveBars = [];
 let searchTimer = null;
+// The keyboard's search key was pressed before the library answered; YouTube waits for that answer.
+let searchOnResults = false;
 let browseRequest = null;
 let committedName = "";
 let downloadProgress = null;
@@ -1293,6 +1295,7 @@ function endSkeleton() {
 
 async function browse(offset = 0) {
     clearTimeout(searchTimer);
+    searchTimer = null;
     if (!live) return;
     browseRequest?.abort();
     const request = new AbortController();
@@ -1329,7 +1332,10 @@ async function browse(offset = 0) {
         }
         if (offset === 0) showFeed(page);
         renderYoutube();
-        if (offset === 0) youtubeView.searchIfNoMatch();
+        if (offset === 0 && searchOnResults) {
+            searchOnResults = false;
+            void youtubeView.searchIfNoMatch()?.then(syncDownloadControls);
+        }
     } catch {
         if (!request.signal.aborted) write(libraryStatus, t("Search unavailable. Try again."));
     } finally {
@@ -1597,6 +1603,7 @@ function setSearch(value) {
 
 search.addEventListener("input", () => {
     searchClear.hidden = !search.value;
+    searchOnResults = false;
     clearTimeout(searchTimer);
     browseRequest?.abort();
     nextOffset = null;
@@ -1630,9 +1637,16 @@ searchClear.addEventListener("click", () => {
     setSearch("");
     search.focus();
 });
+// The keyboard's search key closes the keyboard and, with no library match, searches YouTube.
+// A search typed just before it waits for the library's answer first.
 pick("search-form").addEventListener("submit", event => {
     event.preventDefault();
     search.blur();
+    if (searchTimer !== null || browseRequest) {
+        searchOnResults = true;
+        return;
+    }
+    void youtubeView.searchIfNoMatch()?.then(syncDownloadControls);
 });
 librarySort.addEventListener("change", () => browse());
 libraryFolder.addEventListener("change", () => browse());
