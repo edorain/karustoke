@@ -4,7 +4,7 @@ import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
-import { describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
@@ -127,9 +127,12 @@ const originalAudio = pick("audio-original");
 const instrumentalAudio = pick("audio-instrumental");
 const audioBand = pick("audio-band");
 const instrumentalAudioStatus = pick("audio-instrumental-status");
-const audioAuto = pick("audio-auto");
-const audioAutoSwitch = pick("audio-auto-switch");
-const instrumentalShortLabels = { waiting: t("Waiting"), preparing: t("Preparing"), failed: t("Couldn’t prepare") };
+const instrumentalShortLabels = {
+    waiting: t("Waiting"),
+    preparing: t("Preparing"),
+    failed: t("Couldn’t prepare"),
+    armed: t("Switches when ready"),
+};
 const instrumentalLabels = {
     waiting: t("Waiting to prepare"),
     preparing: t("Preparing instrumental"),
@@ -274,6 +277,7 @@ const showNotice = createToast({
     actions: {
         queue: { label: t("Queue"), go: "line", ms: 4500 },
         undoSkip: { label: t("Undo"), run: () => { showNotice(""); dispatch({ type: "undo_skip" }); }, ms: 8000 },
+        undoInstrumental: { label: t("Undo"), run: () => { showNotice(""); selectAudio("original"); }, ms: 8000 },
         downloadAdded: { label: t("Queue"), go: "line", ms: 4500 },
         downloadIssue: {
             label: t("Details"),
@@ -849,29 +853,35 @@ function renderLyricRetrieval() {
 }
 
 
-function renderAudio() {
+function audioState() {
     const current = view?.playback.entry;
-    const mode = audioSelection?.mode ?? "original";
-    const status = current ? instrumentals?.get(current.song_id) ?? "waiting" : "";
-    const ready = status === "ready";
-    const available = view?.playback.type === "playing" || view?.playback.type === "paused";
-    const disabled = !live || !available || !audioSelection || audioSelection.switching;
+    return audioSwitch({
+        connected: live,
+        loaded: view?.playback.type === "playing" || view?.playback.type === "paused",
+        selection: audioSelection,
+        status: current ? instrumentals?.get(current.song_id) ?? "waiting" : "",
+    });
+}
+
+function renderAudio() {
+    const state = audioState();
     // Hidden only on a host without the vocal separator; otherwise shown, disabled when idle.
     audioBand.hidden = instrumentals === null;
-    originalAudio.disabled = disabled;
-    instrumentalAudio.disabled = disabled || !ready;
-    originalAudio.setAttribute("aria-pressed", String(mode === "original"));
-    instrumentalAudio.setAttribute("aria-pressed", String(mode === "instrumental"));
-    instrumentalAudioStatus.hidden = ready || !status;
-    write(instrumentalAudioStatus, instrumentalShortLabels[status] ?? "");
-    // While the instrumental is still being made, the room can ask to switch over once it is ready.
-    audioAutoSwitch.checked = audioSelection?.preference === "instrumental";
-    audioAutoSwitch.disabled = disabled || ready || status === "failed" || !status;
-    audioAuto.classList.toggle("disabled", audioAutoSwitch.disabled);
+    originalAudio.disabled = state.originalDisabled;
+    instrumentalAudio.disabled = state.instrumentalDisabled;
+    originalAudio.setAttribute("aria-pressed", String(state.originalPressed));
+    instrumentalAudio.setAttribute("aria-pressed", String(state.instrumentalPressed));
+    // Armed: the room chose Instrumental before it was ready, and the session switches once it is.
+    instrumentalAudio.classList.toggle("armed", state.armed);
+    instrumentalAudioStatus.hidden = !state.note;
+    write(instrumentalAudioStatus, instrumentalShortLabels[state.note] ?? "");
 }
 
 function selectAudio(mode) {
-    if (audioSelection && (mode === "original" || audioSelection.mode !== mode)) {
+    if (!audioSelection) return;
+    // Instrumental is already the room's choice and switches over once it is ready.
+    if (mode === "instrumental" && audioState().armed) return;
+    if (mode === "original" || audioSelection.mode !== mode) {
         dispatch({ type: "select_audio", mode, play_token: audioSelection.play_token });
     }
 }
@@ -1457,6 +1467,8 @@ const session = createSessionClient({
     },
     onAudio(frame) {
         if (frame.type === "audio_selection") {
+            // When the session moves to Instrumental by itself, say why the sound changed.
+            if (autoSwitched(audioSelection, frame)) showNotice(t("Switched to Instrumental"), "undoInstrumental");
             audioSelection = frame;
             renderAudio();
             renderNormalization();
@@ -1507,9 +1519,6 @@ const session = createSessionClient({
 
 originalAudio.addEventListener("click", () => selectAudio("original"));
 instrumentalAudio.addEventListener("click", () => selectAudio("instrumental"));
-audioAutoSwitch.addEventListener("change", () => {
-    if (!audioSelection || !dispatch({ type: "select_audio", mode: audioAutoSwitch.checked ? "instrumental" : "original", play_token: audioSelection.play_token })) renderAudio();
-});
 
 function setSearch(value) {
     search.value = value;
