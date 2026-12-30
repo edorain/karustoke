@@ -20,6 +20,11 @@
 - VERIFIED. New tests: the command prints details before the title (the browser fixture reads the last print as the title), the details move by video ID and oversized ones are refused, parsing of full and partial lines, reading the folder past stray, oversized and linked entries, video IDs from download names, and the page fields. Formatting, clippy and `cargo test --workspace` pass locally, except `separator::cache::tests::persistent_cache_recovers_staging_enforces_budget_and_drops_retired_versions`, which fails here in a full run as root and passes alone; it also failed on the previous branch, which did not touch karaoke-jobs, and passes in CI. Existing test literals gained the empty field in a `test-change:` commit.
 - UNVERIFIED. A real yt-dlp 2026.12.12 run: that `%(artist|)s` and `%(track|)s` fill for music videos and that `--print-to-file` writes the details file after the move.
 
+## Easier to bring the tucked card back (2026-12-30)
+
+- Reported by the human on 2026-12-30: swiping the tucked Songs and Queue card back up was hard on an Android phone. The tucked strip above the bar is now 48 px tall instead of 30, and all of it is the grip, so a tap or swipe anywhere on it works. An upward swipe that starts on the navigation bar also returns the card; the bar waits for about 10 px of mostly upward movement, so taps still switch pages, and downward or sideways swipes on the bar do nothing. Tap to open already worked and is unchanged. The Now Playing pages are 18 px shorter in portrait.
+- VERIFIED. New Chromium check (`tests/tucked-card.mjs`) of the strip size, a tap and swipe at its edge, an upward swipe from Queue that does not press it, downward and sideways swipes that do nothing, and a tap that still switches; it runs in CI. UNVERIFIED. On a physical Android phone, next to the system's own bottom-edge gesture.
+
 ## Songs page: artist and title from the video title (2026-12-30)
 
 - First step of the Songs home feed the human picked on 2026-12-30 (layout A in the redesign proposal). Library pages now carry `parsed` for each song: the rules' guess at artist and song title, its script and whether it is sure (LIB11). The library list shows the guessed title with the artist under it. Queue, TV, rename, lyrics and search still use the full display title.
