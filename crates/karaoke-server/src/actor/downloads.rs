@@ -279,6 +279,8 @@ impl Session {
             | Intent::RescanLibrary
             | Intent::RenameSong { .. }
             | Intent::DeleteSong { .. }
+            | Intent::EditSongDetails { .. }
+            | Intent::RefreshSongDetails { .. }
             | Intent::RenameSelf { .. }
             | Intent::SelectPicture { .. }
             | Intent::Skip

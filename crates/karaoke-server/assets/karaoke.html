@@ -359,6 +359,20 @@
         </form>
     </dialog>
 
+    <dialog id="song-details-dialog" class="sheet" aria-labelledby="song-details-heading">
+        <form id="song-details-form" method="dialog">
+            <div class="between"><h2 id="song-details-heading">Edit details</h2><button id="cancel-song-details" type="button" class="close" aria-label="Close">✕</button></div>
+            <p class="hint">How the song shows on the Songs page. The file keeps its name.</p>
+            <label for="song-details-title">Song name</label>
+            <input id="song-details-title" name="title" type="text" maxlength="200" autocomplete="off">
+            <label for="song-details-artist">Artist</label>
+            <input id="song-details-artist" name="artist" type="text" maxlength="200" autocomplete="off">
+            <button id="save-song-details" class="primary" type="submit">Save</button>
+            <button id="reset-song-details" type="button" class="soft">Use the automatic name</button>
+            <button id="refresh-song-details" type="button" class="soft" hidden>Refresh cover and views from YouTube</button>
+        </form>
+    </dialog>
+
     <dialog id="delete-song-dialog" class="sheet" aria-labelledby="delete-song-heading" aria-describedby="delete-song-description">
         <div class="between"><h2 id="delete-song-heading">Delete song?</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
         <p id="delete-song-description">Permanently delete <strong id="delete-song-target"></strong> and its matching subtitle files.</p>

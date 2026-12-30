@@ -7,12 +7,12 @@
 //! fetch or on any download, pauses the worker for six hours, so filling in
 //! adds little traffic on an address `YouTube` may be watching.
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use karaoke_jobs::{DownloadWork, JobId, JobStatus, Transfer, VideoId, YtDlp};
 use tokio::{
     runtime::Handle,
-    sync::{mpsc, oneshot},
+    sync::{Notify, mpsc, oneshot},
 };
 use tokio_util::sync::CancellationToken;
 
@@ -22,15 +22,25 @@ use crate::actor::{DetailsMessage, DetailsTurn, Message};
 pub(crate) const PAUSE: Duration = Duration::from_hours(1);
 /// Time to wait after `YouTube` turned a fetch or a download away.
 pub(crate) const BLOCKED_PAUSE: Duration = Duration::from_hours(6);
+/// Time between asks while a host's refresh waits for downloads to finish,
+/// and the least time between two fetches when a host asks for one.
+pub(crate) const SHORT_PAUSE: Duration = Duration::from_secs(30);
 
 pub(crate) fn run(
     downloader: &YtDlp,
     actor: &mpsc::Sender<Message>,
     shutdown: &CancellationToken,
-    runtime: &Handle,
+    (runtime, wake): (&Handle, &Arc<Notify>),
 ) {
     let mut pause = PAUSE;
-    while wait(pause, shutdown, runtime) {
+    // A host's refresh wakes the worker early, but never during a block's pause
+    // and never sooner than the short pause after the last fetch.
+    while wait(
+        pause,
+        (pause != BLOCKED_PAUSE).then_some(wake.as_ref()),
+        shutdown,
+        runtime,
+    ) {
         pause = PAUSE;
         let (reply, answer) = oneshot::channel();
         if actor
@@ -44,6 +54,10 @@ pub(crate) fn run(
             Ok(DetailsTurn::BackOff) => {
                 tracing::info!("a download was blocked; pausing details fetches");
                 pause = BLOCKED_PAUSE;
+                continue;
+            }
+            Ok(DetailsTurn::Soon) => {
+                pause = SHORT_PAUSE;
                 continue;
             }
             Ok(DetailsTurn::Wait) | Err(_) => continue,
@@ -74,12 +88,28 @@ pub(crate) fn run(
     }
 }
 
-/// Sleeps unless shutdown comes first; returns whether to go on.
-fn wait(pause: Duration, shutdown: &CancellationToken, runtime: &Handle) -> bool {
+/// Sleeps unless shutdown comes first or, after the short pause, a host asks
+/// for a refresh; returns whether to go on.
+fn wait(
+    pause: Duration,
+    wake: Option<&Notify>,
+    shutdown: &CancellationToken,
+    runtime: &Handle,
+) -> bool {
     runtime.block_on(async {
+        let woken = async {
+            match wake {
+                Some(wake) => {
+                    tokio::time::sleep(SHORT_PAUSE.min(pause)).await;
+                    wake.notified().await;
+                }
+                None => std::future::pending::<()>().await,
+            }
+        };
         tokio::select! {
             () = shutdown.cancelled() => false,
             () = tokio::time::sleep(pause) => true,
+            () = woken => true,
         }
     })
 }
