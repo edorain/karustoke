@@ -65,6 +65,10 @@ const lyricSearchStatus = pick("lyric-search-status");
 const lyricCandidateControl = pick("lyric-candidate-control");
 const lyricCandidates = pick("lyric-candidates");
 const chooseLyrics = pick("choose-lyrics");
+const lyricSearchForm = pick("lyric-search-form");
+const lyricSearchSummary = pick("lyric-search-summary");
+const lyricSearched = pick("lyric-searched");
+const lyricSearchEdit = pick("lyric-search-edit");
 const lyricOffset = pick("lyric-offset");
 const lyricSteps = [["lyric-earlier-second", -1000], ["lyric-earlier", -50], ["lyric-later", 50], ["lyric-later-second", 1000]]
     .map(([id, step]) => [pick(id), step]);
@@ -220,6 +224,9 @@ let lyricRetrieval = null;
 let lyricQueryToken = null;
 let lyricParts = [];
 let lyricQueryTyped = false;
+// The results the search last folded for, so "Change search" keeps it open until new results come.
+let lyricFoldedFor = null;
+let lyricSearchFolded = false;
 let downloadsAvailable = false;
 let selectedEntry = null;
 // Whether lyric timing applies to the selected track of the current song.
@@ -894,6 +901,8 @@ function renderLyricRetrieval() {
         lyricQueryTyped = false;
         lyricQuery.value = lyricQueryText(lyricParts);
         lyricCandidates.replaceChildren();
+        lyricFoldedFor = null;
+        lyricSearchFolded = false;
     }
     const result = lyricRetrieval?.play_token === token ? lyricRetrieval : null;
     const busy = ["searching", "installing"].includes(result?.status);
@@ -933,7 +942,24 @@ function renderLyricRetrieval() {
         }));
     }
     for (const input of lyricCandidates.querySelectorAll("input")) input.disabled = busy;
-    chooseLyrics.disabled = busy || !lyricCandidates.querySelector("input:checked") || confirmedSubtitles.changing;
+    const resultsKey = result?.status === "results" ? candidates.map(candidate => candidate.id).join(",") : null;
+    if (resultsKey && resultsKey !== lyricFoldedFor) {
+        lyricFoldedFor = resultsKey;
+        lyricSearchFolded = true;
+    }
+    if (!candidates.length || result?.status === "selected") lyricSearchFolded = false;
+    lyricSearchForm.hidden = lyricSearchFolded;
+    lyricSearchSummary.hidden = !lyricSearchFolded;
+    lyricSearched.textContent = lyricQuery.value.trim();
+    lyricSearchEdit.disabled = busy;
+    renderChooseLyrics(busy);
+}
+
+function renderChooseLyrics(busy) {
+    const picked = lyricCandidates.querySelector("input:checked");
+    const length = picked?.closest("label").querySelector(".candidate-length")?.firstChild?.textContent;
+    chooseLyrics.textContent = length ? t("Use lyrics · {duration}", { duration: length }) : t("Use lyrics");
+    chooseLyrics.disabled = busy || !picked || confirmedSubtitles?.changing;
 }
 
 
@@ -1793,6 +1819,13 @@ lyricQuery.addEventListener("input", () => {
     renderLyricParts(lyricQuery.disabled);
 });
 lyricPartsReset.addEventListener("click", useLyricParts);
+lyricCandidates.addEventListener("change", () => renderChooseLyrics(lyricQuery.disabled));
+lyricSearchEdit.addEventListener("click", () => {
+    lyricSearchFolded = false;
+    lyricSearchForm.hidden = false;
+    lyricSearchSummary.hidden = true;
+    lyricQuery.focus();
+});
 lyricQuery.addEventListener("keydown", event => {
     if (event.key === "Enter") { event.preventDefault(); findLyrics.click(); }
 });
