@@ -4,7 +4,7 @@ import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
-import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
@@ -888,15 +888,37 @@ function renderLyricRetrieval() {
     write(lyricSearchStatus, result?.status === "results" && result.duration_ms ? t("Choose the matching recording · video {duration}", { duration: formatPosition(result.duration_ms) }) : messages[result?.status] ?? "");
     const candidates = result?.candidates ?? [];
     lyricCandidateControl.hidden = candidates.length === 0 || result?.status === "selected";
-    if (lyricCandidates.options.length !== candidates.length || candidates.some((candidate, index) => lyricCandidates.options[index]?.value !== String(candidate.id))) {
-        lyricCandidates.replaceChildren(...candidates.map(candidate => {
-            const option = document.createElement("option");
-            option.value = String(candidate.id);
-            option.textContent = [candidate.title, candidate.artist, candidate.album, formatPosition(candidate.duration_ms)].filter(Boolean).join(" · ");
-            return option;
+    const shown = Array.from(lyricCandidates.querySelectorAll("input"), input => input.value);
+    if (shown.length !== candidates.length || candidates.some(candidate => !shown.includes(String(candidate.id)))) {
+        lyricCandidates.replaceChildren(...rankLyricCandidates(candidates, result?.duration_ms).map((candidate, index) => {
+            const label = document.createElement("label");
+            label.className = "lyric-candidate";
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = "lyric-candidate";
+            input.value = String(candidate.id);
+            input.checked = index === 0;
+            const length = document.createElement("span");
+            length.className = "candidate-length";
+            length.textContent = formatPosition(candidate.duration_ms);
+            if (candidate.matches) {
+                const match = document.createElement("small");
+                match.textContent = t("Matches");
+                length.append(match);
+            }
+            const text = document.createElement("span");
+            text.className = "candidate-text";
+            const title = document.createElement("strong");
+            title.textContent = candidate.title;
+            const details = document.createElement("small");
+            details.textContent = [candidate.artist, candidate.album].filter(Boolean).join(" · ");
+            text.append(title, details);
+            label.append(input, length, text);
+            return label;
         }));
     }
-    chooseLyrics.disabled = busy || !candidates.length || confirmedSubtitles.changing;
+    for (const input of lyricCandidates.querySelectorAll("input")) input.disabled = busy;
+    chooseLyrics.disabled = busy || !lyricCandidates.querySelector("input:checked") || confirmedSubtitles.changing;
 }
 
 
@@ -1741,7 +1763,7 @@ lyricQuery.addEventListener("keydown", event => {
 });
 chooseLyrics.addEventListener("click", () => {
     if (!chooseLyrics.disabled && confirmedSubtitles) {
-        dispatch({ type: "choose_lyrics", play_token: confirmedSubtitles.play_token, candidate_id: Number(lyricCandidates.value) });
+        dispatch({ type: "choose_lyrics", play_token: confirmedSubtitles.play_token, candidate_id: Number(lyricCandidates.querySelector("input:checked")?.value) });
     }
 });
 subtitleSelect.addEventListener("change", () => {

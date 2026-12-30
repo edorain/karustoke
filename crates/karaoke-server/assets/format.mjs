@@ -145,3 +145,12 @@ export function lyricQueryParts(title) {
 export function lyricQueryText(parts) {
     return Array.from(parts.filter(part => part.on).map(part => part.text).join(" ")).slice(0, 128).join("").trim();
 }
+
+// Lyric recordings, closest to the video's length first, each marked when within 3 seconds of it.
+export function rankLyricCandidates(candidates, videoMs) {
+    const gap = candidate => videoMs ? Math.abs(candidate.duration_ms - videoMs) : 0;
+    return candidates
+        .map((candidate, index) => ({ ...candidate, matches: Boolean(videoMs) && gap(candidate) <= 3000, index }))
+        .sort((a, b) => gap(a) - gap(b) || a.index - b.index)
+        .map(({ index, ...candidate }) => candidate);
+}
