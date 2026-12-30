@@ -50,6 +50,9 @@ export async function checkToast(client, title) {
     await client.wait(`${shown} && document.querySelector('#notice-action').textContent === 'Undo' && ${queued} === ${before + 1}`);
     await client.tap("#notice-action");
     await client.wait(`${queued} === ${before}`, "Undo takes this phone's new request back out of the queue");
+    // Add it once more, so the queue is left as the later checks expect.
+    await add(client, title);
+    await client.wait(`${queued} === ${before + 1}`);
 
     await failName(client);
     assert.deepEqual(await client.js(state),
