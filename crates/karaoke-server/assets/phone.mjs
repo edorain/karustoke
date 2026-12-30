@@ -1070,20 +1070,37 @@ function refreshInstrumentals(song) {
     for (const element of document.querySelectorAll("[data-instrumental-song]")) {
         if (song === undefined || song === element.dataset.instrumentalSong) renderInstrumental(element);
     }
-    for (const control of document.querySelectorAll("[data-retry-instrumental]")) {
-        if (song === undefined || song === control.dataset.retryInstrumental) renderRetryInstrumental(control);
+    refreshRowTools(song);
+}
+
+// The host's fixes for one song sit in its row only while they apply, so a row
+// normally shows just Edit, Rename and Delete.
+function refreshRowTools(song) {
+    for (const tools of songs.querySelectorAll("[data-tools-song]")) {
+        if (song === undefined || song === tools.dataset.toolsSong) syncRowTools(tools);
     }
 }
 
-// Try again appears only on a song whose instrumental failed.
-function renderRetryInstrumental(control) {
-    control.hidden = instrumentals?.get(control.dataset.retryInstrumental) !== "failed";
-}
-
-// Download again appears only on a low-quality song that came from YouTube.
-function renderRedownload(control) {
-    const quality = qualities.get(control.dataset.redownload);
-    control.hidden = !quality || !describeQuality(quality).low || !songVideoId(control.dataset.redownload);
+function syncRowTools(tools) {
+    const id = tools.dataset.toolsSong;
+    const song = librarySongs.get(id);
+    const quality = qualities.get(id);
+    const fixes = [
+        ["retry-instrumental", instrumentals?.get(id) === "failed", retryInstrumentalButton],
+        ["retry-loudness", [loudness?.original.get(id), loudness?.instrumental.get(id)]
+            .some(analysis => analysis?.status === "failed"), retryLoudnessButton],
+        ["redownload", Boolean(quality) && describeQuality(quality).low && Boolean(songVideoId(id)), redownloadButton],
+    ];
+    for (const [kind, applies, make] of fixes) {
+        const shown = tools.querySelector(`[data-fix="${kind}"]`);
+        if (applies && !shown && song) {
+            const control = make(song);
+            control.dataset.fix = kind;
+            tools.append(control);
+        } else if (!applies && shown) {
+            shown.remove();
+        }
+    }
 }
 
 function redownloadButton(song) {
@@ -1093,38 +1110,23 @@ function redownloadButton(song) {
     control.textContent = t("Download again in HD");
     control.setAttribute("aria-haspopup", "dialog");
     control.setAttribute("aria-label", t("Download {title} again in HD", { title: song.title }));
-    control.dataset.redownload = song.song_id;
     control.addEventListener("click", () => {
         redownloadSheet.dialog.dataset.songId = song.song_id;
         write(redownloadSheet.heading, t("Download {title} again?", { title: songTitle(song) }));
         write(redownloadSheet.text, t("A copy up to 1080p replaces this one once it finishes. Its lyrics stay. One song at a time, so YouTube is less likely to block this server."));
         redownloadSheet.dialog.showModal();
     });
-    renderRedownload(control);
     return control;
-}
-
-// Check again appears only on a song whose loudness analysis failed.
-function renderRetryLoudness(control) {
-    const song = control.dataset.retryLoudness;
-    control.hidden = ![loudness?.original.get(song), loudness?.instrumental.get(song)]
-        .some(analysis => analysis?.status === "failed");
 }
 
 function retryLoudnessButton(song) {
-    const control = button(t("Check loudness again"), { type: "retry_loudness", song_id: song.song_id },
+    return button(t("Check loudness again"), { type: "retry_loudness", song_id: song.song_id },
         t("Check the loudness of {title} again", { title: song.title }));
-    control.dataset.retryLoudness = song.song_id;
-    renderRetryLoudness(control);
-    return control;
 }
 
 function retryInstrumentalButton(song) {
-    const control = button(t("Try instrumental again"), { type: "retry_instrumental", song_id: song.song_id },
+    return button(t("Try instrumental again"), { type: "retry_instrumental", song_id: song.song_id },
         t("Try the instrumental for {title} again", { title: song.title }));
-    control.dataset.retryInstrumental = song.song_id;
-    renderRetryInstrumental(control);
-    return control;
 }
 
 
@@ -1370,9 +1372,7 @@ function refreshLoudness(song) {
     for (const element of songs.querySelectorAll("[data-loudness-song]")) {
         if (song === undefined || song === element.dataset.loudnessSong) renderLoudnessRow(element);
     }
-    for (const control of songs.querySelectorAll("[data-retry-loudness]")) {
-        if (song === undefined || song === control.dataset.retryLoudness) renderRetryLoudness(control);
-    }
+    refreshRowTools(song);
     renderNormalization();
 }
 
@@ -1420,9 +1420,7 @@ function refreshQuality(song) {
     for (const element of songs.querySelectorAll("[data-quality-song]")) {
         if (song === element.dataset.qualitySong) renderQualityRow(element);
     }
-    for (const control of songs.querySelectorAll("[data-redownload]")) {
-        if (song === control.dataset.redownload) renderRedownload(control);
-    }
+    refreshRowTools(song);
 }
 
 function renderLibrary(page, offset) {
@@ -1448,8 +1446,9 @@ function renderLibrary(page, offset) {
             // Rename and Delete sit under the details so the title keeps the row's width on phones.
             const tools = document.createElement("span");
             tools.className = "row-actions row-tools";
-            tools.append(detailsButton(song), renameButton(song), deleteButton(song), retryInstrumentalButton(song),
-                retryLoudnessButton(song), redownloadButton(song));
+            tools.dataset.toolsSong = song.song_id;
+            tools.append(detailsButton(song), renameButton(song), deleteButton(song));
+            syncRowTools(tools);
             text.append(countsLine(song), quality, details, tools);
         }
         return item;
