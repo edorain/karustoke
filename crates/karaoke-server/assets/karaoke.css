@@ -230,6 +230,8 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .control-page{flex:0 0 100%;min-width:0;height:100%;padding:0 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;font-variant-numeric:tabular-nums}
 .control-page>*,.control-group>*{flex:none}
 .control-group{min-width:0;display:flex;flex-direction:column;gap:14px}
+/* A section with nothing to act on: one short line and the action that fixes it. */
+.idle-note{align-items:flex-start;gap:10px}
 .control-page .row{border:0;padding:4px 0}
 .control-page input[type=range]{touch-action:none}
 #volume{accent-color:#c9abff}

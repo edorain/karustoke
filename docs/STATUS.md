@@ -1,5 +1,11 @@
 # Status
 
+## Disable, hide or replace (2026-12-30)
+
+- The human revised the disable-not-hide rule the same day (LAY00): disable landmarks, hide controls that act on nothing, and replace sections that depend on missing content with a line and the fixing action.
+- Changed from the earlier sweep: search Clear is hidden again on an empty box; with nothing playing, Playback, Sound and Lyrics show “Nothing playing” with Pick a song instead of disabled song controls (Room volume and host loudness stay on Sound); a playing song with no lyric track shows “No lyrics for this song yet” with Find lyrics, without the empty list or lyric timing. Everything else from the sweep stays.
+- VERIFIED. `cargo test -p karaoke-server` and node tests pass locally. The quiet room Chromium check from the sweep now expects the empty states, in a `test-change:` commit, and a new check covers the no-lyrics state; Chromium runs in CI. UNVERIFIED. On a physical phone.
+
 ## Quality & captions looks tappable (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a screenshot of YouTube results on the guest Songs tab: "Quality & captions" looked like plain text. It now uses the same bordered pill as Sort and folders, with the settings icon and an open or closed chevron, on both pages (one shared document).
