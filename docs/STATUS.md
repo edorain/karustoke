@@ -1,5 +1,10 @@
 # Status
 
+## Easier to bring the tucked card back (2026-12-30)
+
+- Reported by the human on 2026-12-30: swiping the tucked Songs and Queue card back up was hard on an Android phone. The tucked strip above the bar is now 48 px tall instead of 30, and all of it is the grip, so a tap or swipe anywhere on it works. An upward swipe that starts on the navigation bar also returns the card; the bar waits for about 10 px of mostly upward movement, so taps still switch pages, and downward or sideways swipes on the bar do nothing. Tap to open already worked and is unchanged. The Now Playing pages are 18 px shorter in portrait.
+- VERIFIED. New Chromium check (`tests/tucked-card.mjs`) of the strip size, a tap and swipe at its edge, an upward swipe from Queue that does not press it, downward and sideways swipes that do nothing, and a tap that still switches; it runs in CI. UNVERIFIED. On a physical Android phone, next to the system's own bottom-edge gesture.
+
 ## Songs page: artist and title from the video title (2026-12-30)
 
 - First step of the Songs home feed the human picked on 2026-12-30 (layout A in the redesign proposal). Library pages now carry `parsed` for each song: the rules' guess at artist and song title, its script and whether it is sure (LIB11). The library list shows the guessed title with the artist under it. Queue, TV, rename, lyrics and search still use the full display title.
