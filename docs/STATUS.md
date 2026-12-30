@@ -1,5 +1,11 @@
 # Status
 
+## Songs page: YouTube details kept with downloads (2026-12-30)
+
+- Second step of the Songs home feed. yt-dlp prints the view count, upload date, channel, artist and track to a details file, kept as `.karaoke-youtube/<video id>.tsv` (LIB12). Scans read it; pages carry `youtube` and prefer YouTube's artist and track. The human chose "Popular on YouTube" over a Ready to sing row on 2026-12-30; it will use these views. Older downloads have no details yet; filling them in slowly is a later step.
+- VERIFIED. New tests: the command prints details before the title (the browser fixture reads the last print as the title), the details move by video ID and oversized ones are refused, parsing of full and partial lines, reading the folder past stray, oversized and linked entries, video IDs from download names, and the page fields. Formatting, clippy and `cargo test --workspace` pass locally, except `separator::cache::tests::persistent_cache_recovers_staging_enforces_budget_and_drops_retired_versions`, which fails here in a full run as root and passes alone; it also failed on the previous branch, which did not touch karaoke-jobs, and passes in CI. Existing test literals gained the empty field in a `test-change:` commit.
+- UNVERIFIED. A real yt-dlp 2026.12.12 run: that `%(artist|)s` and `%(track|)s` fill for music videos and that `--print-to-file` writes the details file after the move.
+
 ## Songs page: artist and title from the video title (2026-12-30)
 
 - First step of the Songs home feed the human picked on 2026-12-30 (layout A in the redesign proposal). Library pages now carry `parsed` for each song: the rules' guess at artist and song title, its script and whether it is sure (LIB11). The library list shows the guessed title with the artist under it. Queue, TV, rename, lyrics and search still use the full display title.
