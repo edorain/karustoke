@@ -133,6 +133,15 @@ impl YtDlp {
             "node",
             "--no-part",
             "--no-mtime",
+            // Space out requests to YouTube: a second between page requests and
+            // a short random pause before each download, so back-to-back songs
+            // look less like a bot and are less likely to trip its rate limit.
+            "--sleep-requests",
+            "1",
+            "--sleep-interval",
+            "3",
+            "--max-sleep-interval",
+            "8",
             "--max-filesize",
             "512M",
             "--format",
