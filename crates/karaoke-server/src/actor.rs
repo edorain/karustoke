@@ -44,6 +44,9 @@ mod notice_tests;
 mod notices;
 #[cfg(test)]
 mod player_tests;
+mod quality;
+#[cfg(test)]
+mod quality_tests;
 mod recent;
 mod seek;
 #[cfg(test)]
@@ -161,6 +164,8 @@ pub(crate) enum LoudnessMessage {
         crate::loudness_worker::Job,
         Option<crate::loudness_worker::RawAnalysis>,
     ),
+    /// Stream details read before a song's original loudness analysis.
+    Probed(SongId, karaoke_jobs::MediaQuality),
     Applied(PlayToken, WireAudioMode, bool, u64),
     SourceMismatch(
         PlayToken,
@@ -209,6 +214,7 @@ pub(crate) struct Session {
     subtitles: subtitles::Subtitles,
     lyrics: lyrics::Lyrics,
     normalization: normalization::Normalization,
+    qualities: quality::Qualities,
     player: Option<watch::Sender<Desired>>,
     join_qr: Option<watch::Sender<bool>>,
     notices: notices::Notices,
@@ -244,6 +250,7 @@ impl Session {
             subtitles: subtitles::Subtitles::default(),
             lyrics: lyrics::Lyrics::default(),
             normalization: normalization::Normalization::default(),
+            qualities: quality::Qualities::default(),
             player: None,
             join_qr: None,
             notices: notices::Notices::default(),

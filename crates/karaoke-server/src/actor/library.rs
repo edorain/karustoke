@@ -11,7 +11,7 @@ use tracing::warn;
 
 use crate::library_worker::Scanned;
 
-use super::Session;
+use super::{Session, quality::Qualities};
 
 #[cfg(test)]
 mod tests;
@@ -178,9 +178,12 @@ impl Session {
         let catalog = &self.library.catalog;
         let text = query.q.as_deref().unwrap_or("");
         let folder = query.folder.as_deref();
+        let qualities = &self.qualities;
         let mut songs = match query.sort {
-            LibrarySort::TitleAsc => page_songs(catalog.search(text), folder, offset),
-            LibrarySort::TitleDesc => page_songs(catalog.search_descending(text), folder, offset),
+            LibrarySort::TitleAsc => page_songs(catalog.search(text), folder, offset, qualities),
+            LibrarySort::TitleDesc => {
+                page_songs(catalog.search_descending(text), folder, offset, qualities)
+            }
         };
         let next_offset = if songs.len() > PAGE_SIZE {
             songs.truncate(PAGE_SIZE);
@@ -204,6 +207,7 @@ fn page_songs<'a>(
     songs: impl Iterator<Item = &'a Song>,
     folder: Option<&str>,
     offset: usize,
+    qualities: &Qualities,
 ) -> Vec<LibrarySong> {
     songs
         .filter(|song| folder.is_none_or(|folder| song.folder() == folder))
@@ -212,6 +216,7 @@ fn page_songs<'a>(
         .map(|song| LibrarySong {
             song_id: song.id.as_str().to_owned(),
             title: song.title.clone(),
+            quality: qualities.get(&song.id),
         })
         .collect()
 }
