@@ -15,6 +15,14 @@ pub struct LibraryQuery {
     pub sort: LibrarySort,
 }
 
+/// An HTTP request for a download's cover picture.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CoverQuery {
+    /// The `YouTube` video ID whose cover to read.
+    pub video: String,
+}
+
 /// Supported ordering of library search results.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]

@@ -131,3 +131,33 @@ fn downloads_ask_for_youtube_details_before_the_title() {
         "the title stays last"
     );
 }
+
+#[test]
+fn downloads_ask_for_a_jpeg_cover_before_the_payload_output() {
+    let adapter = YtDlp {
+        root: "unused".into(),
+        binary: "yt-dlp".to_owned(),
+    };
+    let command = adapter.command(
+        Path::new("work/payload.mp4"),
+        Path::new("work/title"),
+        "https://www.youtube.com/watch?v=abcdefghij0",
+        DownloadOptions::default(),
+    );
+    let args: Vec<_> = command.as_std().get_args().collect();
+    assert!(
+        args.windows(3)
+            .any(|found| found == ["--write-thumbnail", "--convert-thumbnails", "jpg"]),
+        "{args:?}"
+    );
+    let outputs: Vec<_> = args
+        .windows(2)
+        .filter(|pair| pair[0] == "--output")
+        .map(|pair| pair[1])
+        .collect();
+    assert_eq!(
+        outputs,
+        ["thumbnail:work/thumb.%(ext)s", "work/payload.mp4"],
+        "the cover goes beside the title and the payload output stays last"
+    );
+}

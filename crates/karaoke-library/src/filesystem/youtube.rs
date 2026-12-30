@@ -14,6 +14,7 @@ pub type YoutubeRecord = BTreeMap<String, YoutubeDetails>;
 
 const FILE_LIMIT: u64 = 4096;
 const ENTRY_LIMIT: usize = 20_000;
+const COVER_LIMIT: u64 = 2 << 20_u32;
 
 impl FileMediaStore {
     /// Reads the details that downloads kept for each video, by video ID,
@@ -59,6 +60,38 @@ impl FileMediaStore {
             }
         }
         Ok((details, skipped))
+    }
+}
+
+impl FileMediaStore {
+    /// Opens the cover picture a download kept for a video.
+    ///
+    /// # Errors
+    /// Returns `NotFound` for an unknown video and an error for an invalid
+    /// ID, a link, an oversized picture or anything but a regular file.
+    pub fn open_youtube_cover(&self, video: &str) -> io::Result<File> {
+        if !is_video_id(video) {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        let root = self.open_root()?;
+        let folder = fs::openat(
+            &root,
+            DETAILS_FOLDER,
+            DIRECTORY_FLAGS | OFlags::NOFOLLOW,
+            Mode::empty(),
+        )?;
+        let fd = fs::openat(
+            &folder,
+            format!("{video}.jpg"),
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+            Mode::empty(),
+        )?;
+        let file = File::from(fd);
+        let metadata = file.metadata()?;
+        if !metadata.is_file() || metadata.len() > COVER_LIMIT {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        Ok(file)
     }
 }
 

@@ -115,19 +115,24 @@ async fn run(config: Config) -> Result<(), RunError> {
     ] {
         let bind_address = listener.local_addr()?;
         tracing::info!(%bind_address, origin = %endpoint.origin, ?role, "listener started");
-        let web = web::router_with_youtube(
-            Listener {
-                endpoint,
-                role,
-                invitation,
-                actor: tx.clone(),
-                shutdown: shutdown.clone(),
-                connections: connections.clone(),
-                debug_state: config.debug_state,
-            },
-            downloader.as_ref(),
-            &search_permits,
-        );
+        let web_listener = Listener {
+            endpoint,
+            role,
+            invitation,
+            actor: tx.clone(),
+            shutdown: shutdown.clone(),
+            connections: connections.clone(),
+            debug_state: config.debug_state,
+        };
+        let web =
+            web::router_with_youtube(web_listener.clone(), downloader.as_ref(), &search_permits);
+        let web = match config.library_root.as_deref() {
+            Some(root) => web.merge(web::art_router(
+                web_listener,
+                FileMediaStore::new(root.into()),
+            )),
+            None => web,
+        };
         let web = match role {
             WireRole::Host => web.merge(tv_routes.clone()),
             WireRole::Guest => web,

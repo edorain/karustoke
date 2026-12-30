@@ -161,3 +161,23 @@ fn details_move_into_the_private_folder_by_video_id() {
         "oversized details are refused"
     );
 }
+
+#[test]
+fn covers_move_beside_the_details() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    let root = fixture.path().join("library");
+    fs::create_dir(&root).expect("create library");
+    let thumb = fixture.path().join("thumb.jpg");
+    fs::write(&thumb, b"\xff\xd8 jpeg").expect("write cover");
+    super::keep_thumbnail(&root, &thumb, "abcdefghij0").expect("cover kept");
+    assert_eq!(
+        fs::read(root.join(crate::DETAILS_FOLDER).join("abcdefghij0.jpg"))
+            .expect("read kept cover"),
+        b"\xff\xd8 jpeg",
+        "the picture moves unchanged"
+    );
+    assert!(
+        super::keep_thumbnail(&root, &thumb, "abcdefghij1").is_err(),
+        "a missing cover is an error to log"
+    );
+}

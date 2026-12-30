@@ -599,3 +599,43 @@ fn kept_youtube_details_are_read_by_video_id() {
         "the details folder holds no songs"
     );
 }
+
+#[test]
+fn kept_covers_open_by_video_id_only() {
+    let (root, store) = fixture();
+    let missing = store
+        .open_youtube_cover("abcdefghij0")
+        .expect_err("no folder yet");
+    assert_eq!(
+        missing.kind(),
+        io::ErrorKind::NotFound,
+        "an unknown cover is not found"
+    );
+    let folder = root.path().join(crate::DETAILS_FOLDER);
+    fs::create_dir(&folder).expect("create details folder");
+    fs::write(folder.join("abcdefghij0.jpg"), b"\xff\xd8 cover").expect("write cover");
+    symlink(
+        folder.join("abcdefghij0.jpg"),
+        folder.join("abcdefghij1.jpg"),
+    )
+    .expect("link cover");
+    let mut bytes = Vec::new();
+    store
+        .open_youtube_cover("abcdefghij0")
+        .expect("open cover")
+        .read_to_end(&mut bytes)
+        .expect("read cover");
+    assert_eq!(bytes, b"\xff\xd8 cover", "the kept picture");
+    assert!(
+        store.open_youtube_cover("abcdefghij1").is_err(),
+        "links are refused"
+    );
+    assert_eq!(
+        store
+            .open_youtube_cover("../escape")
+            .expect_err("bad id")
+            .kind(),
+        io::ErrorKind::InvalidInput,
+        "only video IDs are accepted"
+    );
+}

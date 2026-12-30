@@ -100,12 +100,12 @@ impl YtDlp {
         payload
             .persist_noclobber(self.root.join(filename))
             .map_err(|error| transfer.failed(&error.error))?;
-        if let Err(error) = keep_details(
-            &self.root,
-            &details_path(&title),
-            transfer.work.video.as_str(),
-        ) {
+        let video = transfer.work.video.as_str();
+        if let Err(error) = keep_details(&self.root, &details_path(&title), video) {
             tracing::warn!(job_id = transfer.work.id.get(), %error, "download details not kept");
+        }
+        if let Err(error) = keep_thumbnail(&self.root, &title.with_file_name("thumb.jpg"), video) {
+            tracing::warn!(job_id = transfer.work.id.get(), %error, "download picture not kept");
         }
         Ok(id)
     }
@@ -165,7 +165,16 @@ impl YtDlp {
                 "vtt/srt/best",
             ]);
         }
+        // The cover picture goes beside the title file. Its --output comes
+        // before the payload's, which test fixtures read as the last one.
         command
+            .args([
+                "--write-thumbnail",
+                "--convert-thumbnails",
+                "jpg",
+                "--output",
+            ])
+            .arg(thumbnail_template(title))
             .arg("--output")
             .arg(payload)
             .args(["--print-to-file", DETAILS_TEMPLATE])
@@ -193,11 +202,28 @@ fn details_path(title: &Path) -> PathBuf {
     title.with_file_name("details")
 }
 
+const THUMBNAIL_LIMIT: u64 = 2 << 20_u32;
+
+fn thumbnail_template(title: &Path) -> std::ffi::OsString {
+    let mut template = std::ffi::OsString::from("thumbnail:");
+    template.push(title.with_file_name("thumb.%(ext)s"));
+    template
+}
+
 /// Moves the video's details into the library's private details folder, one
 /// file per video ID, so every copy of the video and a host rename share them.
 fn keep_details(root: &Path, details: &Path, video_id: &str) -> io::Result<()> {
-    let metadata = fs::symlink_metadata(details)?;
-    if !metadata.is_file() || metadata.len() > DETAILS_LIMIT {
+    keep(root, details, DETAILS_LIMIT, &format!("{video_id}.tsv"))
+}
+
+/// Moves the video's cover picture beside its details.
+fn keep_thumbnail(root: &Path, thumbnail: &Path, video_id: &str) -> io::Result<()> {
+    keep(root, thumbnail, THUMBNAIL_LIMIT, &format!("{video_id}.jpg"))
+}
+
+fn keep(root: &Path, source: &Path, limit: u64, name: &str) -> io::Result<()> {
+    let metadata = fs::symlink_metadata(source)?;
+    if !metadata.is_file() || metadata.len() > limit {
         return Err(io::ErrorKind::InvalidData.into());
     }
     let folder = root.join(crate::DETAILS_FOLDER);
@@ -209,7 +235,7 @@ fn keep_details(root: &Path, details: &Path, video_id: &str) -> io::Result<()> {
     if !fs::symlink_metadata(&folder)?.is_dir() {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    fs::rename(details, folder.join(format!("{video_id}.tsv")))
+    fs::rename(source, folder.join(name))
 }
 
 fn file_name(title_file: &Path, video_id: &str, options: DownloadOptions) -> String {

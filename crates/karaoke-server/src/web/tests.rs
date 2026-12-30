@@ -297,3 +297,111 @@ fn exit_requires_local_host_with_matching_origin() {
     );
     assert!(shutdown.is_cancelled());
 }
+
+struct CoverFixture {
+    _library: tempfile::TempDir,
+    state: super::art::ArtListener,
+    actor: mpsc::Sender<crate::actor::Message>,
+    shutdown: CancellationToken,
+    workers: tokio::task::JoinSet<()>,
+}
+
+fn cover_fixture() -> CoverFixture {
+    use std::collections::BTreeSet;
+
+    use karaoke_library::FileMediaStore;
+
+    let library = tempfile::tempdir().expect("library");
+    let folder = library.path().join(karaoke_library::DETAILS_FOLDER);
+    std::fs::create_dir(&folder).expect("details folder");
+    std::fs::write(folder.join("abcdefghij0.jpg"), b"\xff\xd8 cover").expect("cover");
+    std::fs::write(folder.join("abcdefghij1.jpg"), b"<svg/>").expect("not a jpeg");
+    let store = FileMediaStore::new(library.path().to_str().expect("UTF-8").into());
+    let (actor, mailbox) = mpsc::channel(3);
+    let shutdown = CancellationToken::new();
+    let stop = shutdown.clone();
+    let mut workers = tokio::task::JoinSet::new();
+    workers.spawn(async move { crate::actor::run(mailbox, stop, BTreeSet::new()).await });
+    let state = super::art::ArtListener {
+        listener: guest_listener(actor.clone(), shutdown.clone()),
+        store,
+    };
+    CoverFixture {
+        _library: library,
+        state,
+        actor,
+        shutdown,
+        workers,
+    }
+}
+
+async fn cover_status(
+    fixture: &CoverFixture,
+    admitted: bool,
+    video: &str,
+) -> axum::response::Response {
+    use axum::extract::{ConnectInfo, Query, State};
+    use karaoke_protocol::CoverQuery;
+
+    let mut headers = HeaderMap::new();
+    headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:8787"));
+    if admitted {
+        headers.insert(header::AUTHORIZATION, admitted_header(&fixture.actor).await);
+    }
+    super::art::cover(
+        State(fixture.state.clone()),
+        ConnectInfo("127.0.0.1:44000".parse().expect("valid peer")),
+        headers,
+        Query(CoverQuery {
+            video: video.to_owned(),
+        }),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn covers_need_a_session_and_a_kept_jpeg() {
+    use axum::http::StatusCode;
+
+    let fixture = cover_fixture();
+    let refused = cover_status(&fixture, false, "abcdefghij0").await;
+    assert_eq!(
+        refused.status(),
+        StatusCode::UNAUTHORIZED,
+        "guests need a session"
+    );
+    for video in ["abcdefghij1", "abcdefghij2", "../../etc"] {
+        let missing = cover_status(&fixture, true, video).await;
+        assert_eq!(
+            missing.status(),
+            StatusCode::NOT_FOUND,
+            "{video} has no JPEG cover"
+        );
+    }
+    fixture.shutdown.cancel();
+    fixture.workers.join_all().await;
+}
+
+#[tokio::test]
+async fn covers_are_served_to_admitted_participants() {
+    use axum::{body::to_bytes, http::StatusCode};
+
+    let fixture = cover_fixture();
+    let served = cover_status(&fixture, true, "abcdefghij0").await;
+    assert_eq!(
+        served.status(),
+        StatusCode::OK,
+        "an admitted guest gets the cover"
+    );
+    assert_eq!(
+        served.headers()[header::CONTENT_TYPE],
+        "image/jpeg",
+        "served as JPEG"
+    );
+    let bytes = to_bytes(served.into_body(), 4096)
+        .await
+        .expect("small cover");
+    assert_eq!(&bytes[..], b"\xff\xd8 cover", "the kept picture");
+    fixture.shutdown.cancel();
+    fixture.workers.join_all().await;
+}
