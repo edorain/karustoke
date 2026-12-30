@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
-import { jobForEntry, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
@@ -303,4 +303,31 @@ test("a queued download shows on its queue row, not in the host download list", 
     assert.deepEqual(unqueuedJobs(jobs, []), jobs, "a job whose rows were all removed goes back to the list");
     assert.equal(jobForEntry(jobs, 5), queued);
     assert.equal(jobForEntry(jobs, 4), null);
+});
+
+test("lyric search pills keep the song and artist on and the video tags off", () => {
+    const parts = title => lyricQueryParts(title).map(({ text, on }) => [text, on]);
+    assert.deepEqual(parts("Daughtry - Over You (Official Video)"),
+        [["Daughtry", true], ["Over You", true], ["Official Video", false]]);
+    assert.deepEqual(parts("奋不顾身 萧敬腾 (歌词版)"),
+        [["奋不顾身", true], ["萧敬腾", true], ["歌词版", false]]);
+    assert.deepEqual(parts("Bon Iver - Holocene (Lyrics)"),
+        [["Bon Iver", true], ["Holocene", true], ["Lyrics", false]]);
+    assert.deepEqual(parts("Artist - Song ft. Someone Else [4K]"),
+        [["Artist", true], ["Song", true], ["ft. Someone Else", false], ["4K", false]]);
+    assert.deepEqual(parts("Song (feat. Guest) | Official Music Video HD"),
+        [["Song", true], ["feat. Guest", false], ["Official Music Video HD", false]]);
+    assert.deepEqual(parts("萧敬腾 Jam Hsiao《王妃》Official MV"),
+        [["萧敬腾", true], ["Jam Hsiao", true], ["王妃", true], ["Official MV", false]]);
+    assert.deepEqual(parts("【动态歌词】周杰伦 - 晴天"),
+        [["动态歌词", false], ["周杰伦", true], ["晴天", true]]);
+    assert.deepEqual(parts("First"), [["First", true]]);
+    assert.deepEqual(parts("  "), []);
+});
+
+test("lyric search pills keep at least one word on and join within the field limit", () => {
+    assert.deepEqual(lyricQueryParts("(Official Video) [Lyrics]").map(part => part.on), [true, true]);
+    const parts = lyricQueryParts(`${"A".repeat(100)} - ${"B".repeat(100)}`);
+    assert.equal(lyricQueryText(parts).length, 128);
+    assert.equal(lyricQueryText([{ text: "One", on: true }, { text: "Two", on: false }, { text: "Three", on: true }]), "One Three");
 });

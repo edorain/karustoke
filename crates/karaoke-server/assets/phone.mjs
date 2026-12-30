@@ -3,7 +3,7 @@ import { initializeLocalization } from "./localization.mjs";
 import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
-import { describeOffset, downloadVideoId, formatPosition, jobForEntry, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 
@@ -53,6 +53,10 @@ const openFindLyrics = pick("open-find-lyrics");
 const findLyricsEmpty = pick("find-lyrics-empty");
 const lyricsDialog = pick("lyrics-dialog");
 const lyricQuery = pick("lyric-query");
+const lyricPartsControl = pick("lyric-parts-control");
+const lyricPartList = pick("lyric-parts");
+const lyricQueryEdited = pick("lyric-query-edited");
+const lyricPartsReset = pick("lyric-parts-reset");
 const findLyrics = pick("find-lyrics");
 const lyricSearchStatus = pick("lyric-search-status");
 const lyricCandidateControl = pick("lyric-candidate-control");
@@ -181,6 +185,8 @@ let confirmedSubtitles = null;
 let confirmedLyrics = null;
 let lyricRetrieval = null;
 let lyricQueryToken = null;
+let lyricParts = [];
+let lyricQueryTyped = false;
 let downloadsAvailable = false;
 let selectedEntry = null;
 // Whether lyric timing applies to the selected track of the current song.
@@ -753,6 +759,41 @@ function row(title, subtitle, actions, song, subtitleClass = "") {
     return item;
 }
 
+// The video title as pills the singer turns on or off. Typing in the field pauses them until
+// a pill is tapped or "Use pills again" brings the pills' search back.
+function renderLyricParts(busy) {
+    lyricPartsControl.hidden = lyricParts.length === 0;
+    lyricPartList.classList.toggle("paused", lyricQueryTyped);
+    lyricQueryEdited.hidden = !lyricQueryTyped;
+    lyricPartsReset.disabled = busy;
+    findLyrics.disabled = busy || !lyricQuery.value.trim();
+    const buttons = lyricPartList.children;
+    if (buttons.length !== lyricParts.length || lyricParts.some((part, index) => buttons[index].dataset.text !== part.text)) {
+        lyricPartList.replaceChildren(...lyricParts.map((part, index) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "lyric-part";
+            button.dataset.text = part.text;
+            button.textContent = part.text;
+            button.addEventListener("click", () => {
+                lyricParts[index].on = !lyricParts[index].on;
+                useLyricParts();
+            });
+            return button;
+        }));
+    }
+    lyricParts.forEach((part, index) => {
+        buttons[index].setAttribute("aria-pressed", String(part.on));
+        buttons[index].disabled = busy;
+    });
+}
+
+function useLyricParts() {
+    lyricQueryTyped = false;
+    lyricQuery.value = lyricQueryText(lyricParts);
+    renderLyricParts(lyricQuery.disabled);
+}
+
 function renderLyricRetrieval() {
     const token = confirmedSubtitles?.play_token;
     const active = live && token != null && ["playing", "paused"].includes(view?.playback.type);
@@ -764,13 +805,15 @@ function renderLyricRetrieval() {
     }
     if (lyricQueryToken !== token) {
         lyricQueryToken = token;
-        lyricQuery.value = (view.playback.entry?.title ?? "").slice(0, 128);
+        lyricParts = lyricQueryParts(view.playback.entry?.title ?? "");
+        lyricQueryTyped = false;
+        lyricQuery.value = lyricQueryText(lyricParts);
         lyricCandidates.replaceChildren();
     }
     const result = lyricRetrieval?.play_token === token ? lyricRetrieval : null;
     const busy = ["searching", "installing"].includes(result?.status);
-    findLyrics.disabled = busy;
     lyricQuery.disabled = busy;
+    renderLyricParts(busy);
     const messages = { searching: t("Finding synchronized lyrics…"), results: t("Choose the matching recording."), empty: t("No synchronized lyrics found."), failed: t("Couldn’t reach LRCLIB. Try again."), timeout: t("LRCLIB took too long. Try again."), invalid_response: t("LRCLIB returned unusable data. Try again."), rate_limited: t("LRCLIB is busy. Try again later."), installing: t("Saving lyrics…"), selected: t("Lyrics selected."), installation_failed: t("Couldn’t activate lyrics. Try again.") };
     write(lyricSearchStatus, result?.status === "results" && result.duration_ms ? t("Choose the matching recording · video {duration}", { duration: formatPosition(result.duration_ms) }) : messages[result?.status] ?? "");
     const candidates = result?.candidates ?? [];
@@ -1488,6 +1531,11 @@ findLyrics.addEventListener("click", () => {
         dispatch({ type: "find_lyrics", play_token: confirmedSubtitles.play_token, query: lyricQuery.value.trim() });
     }
 });
+lyricQuery.addEventListener("input", () => {
+    lyricQueryTyped = lyricQuery.value.trim() !== lyricQueryText(lyricParts);
+    renderLyricParts(lyricQuery.disabled);
+});
+lyricPartsReset.addEventListener("click", useLyricParts);
 lyricQuery.addEventListener("keydown", event => {
     if (event.key === "Enter") { event.preventDefault(); findLyrics.click(); }
 });

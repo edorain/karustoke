@@ -1,5 +1,11 @@
 # Status
 
+## Find lyrics pills (2026-12-30)
+
+- Asked by the human on 2026-12-30: lyrics search started from the whole video title, so they trimmed it by hand. They chose pills over silent clean-up and approved the mock-up (LYR01 revised).
+- Implemented. `lyricQueryParts` in format.mjs splits a title into parts: plain text at " - ", "|" and spaces next to Chinese, Japanese or Korean words; bracketed groups as their own parts; "ft."/"feat." parts. Song and artist parts start on; bracket tags, featured artists and tag-only parts (Official Video, Lyrics, MV, 4K, 歌词版, 动态歌词…) start off; 《》「」『』 hold the song's name and start on. If every part looks like a tag, all start on. Find lyrics shows them as pills above the field, which shows the search they make. Typing pauses the pills and shows Use pills again; tapping a pill or that button brings the pills' search back. Search is disabled while the field is empty. No server change.
+- VERIFIED. New node tests cover English, Chinese and mixed titles, all-tag titles and the 128-character limit; `node crates/karaoke-server/assets/session.test.mjs` passes here. A new Chromium check (lyric-pills.mjs) covers toggling, the hand-typed search and Use pills again; it has not run here (no Chromium), CI runs it. UNVERIFIED. On a physical phone, and how often LRCLIB finds the right recording from the pills' search (LRCLIB is not reachable from this environment).
+
 ## Disable, hide or replace (2026-12-30)
 
 - The human revised the disable-not-hide rule the same day (LAY00): disable landmarks, hide controls that act on nothing, and replace sections that depend on missing content with a line and the fixing action.

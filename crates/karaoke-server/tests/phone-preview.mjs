@@ -12,6 +12,7 @@ import {
 } from "./harness.mjs";
 import { checkNoLyricsState, checkQueuedDownloadRow, checkQuietRoomBar, checkQuietRoomControls } from "./host-queue.mjs";
 import { checkLocalization } from "./localization.mjs";
+import { checkLyricPills } from "./lyric-pills.mjs";
 import { checkPitchTempo } from "./pitch-tempo.mjs";
 import { checkProfileButton, checkQueuePictures } from "./profile-button.mjs";
 import { checkQueueDrag } from "./queue-drag.mjs";
@@ -799,6 +800,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await maya.wait("document.querySelector('#current-title').textContent === 'Third'");
     await alex.wait("document.querySelector('#current-title').textContent === 'Third'");
     await checkNoLyricsState(maya);
+    await checkLyricPills(maya);
     await skip(alex);
     await maya.wait(`document.querySelector('#skip').disabled && document.querySelector('#pause').disabled &&
         document.querySelector('#now-playing-label').textContent === 'Room is quiet'`);

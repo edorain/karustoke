@@ -291,7 +291,16 @@
 
     <dialog id="lyrics-dialog" class="sheet" aria-labelledby="lyrics-heading">
         <div class="between"><h2 id="lyrics-heading">Find lyrics</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
-        <input id="lyric-query" type="search" aria-label="Song or artist" maxlength="128" placeholder="Song or artist">
+        <div id="lyric-parts-control">
+            <p id="lyric-parts-hint" class="hint">Tap to include or leave out</p>
+            <div id="lyric-parts" class="lyric-parts" role="group" aria-labelledby="lyric-parts-hint"></div>
+        </div>
+        <label for="lyric-query" class="lyric-query-label">Search for</label>
+        <input id="lyric-query" type="search" maxlength="128" placeholder="Song or artist">
+        <div class="lyric-query-edited between" id="lyric-query-edited" hidden>
+            <small>Edited by hand</small>
+            <button id="lyric-parts-reset" type="button" class="soft">Use pills again</button>
+        </div>
         <button id="find-lyrics" type="button" class="primary">Search</button>
         <output id="lyric-search-status" aria-live="polite"></output>
         <div id="lyric-candidate-control" hidden>
