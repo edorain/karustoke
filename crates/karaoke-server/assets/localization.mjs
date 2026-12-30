@@ -282,6 +282,7 @@ const chinese = {
     "Enable JavaScript to join the session.": "请启用 JavaScript 以加入会话。",
     // Layered karaoke-night interface (D22).
     "+ Add": "+ 点歌",
+    "✓ Added": "✓ 已点",
     "+ Find songs": "+ 找歌",
     "A practice loop needs at least one second.": "练习循环至少需要一秒。",
     "Adjust this song ›": "调整这首歌 ›",
