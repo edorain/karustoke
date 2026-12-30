@@ -8,6 +8,7 @@ import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosit
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
+import { fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
 const t = initializeLocalization();
@@ -119,6 +120,17 @@ const songs = pick("songs");
 const deleteSongDialog = pick("delete-song-dialog");
 const deleteSongTarget = pick("delete-song-target");
 const renameSongDialog = pick("rename-song-dialog");
+const singersSection = pick("singers");
+const singersAlone = pick("singers-alone");
+const singerList = pick("singer-list");
+const queueFor = pick("queue-for");
+const queueForSinger = pick("queue-for-singer");
+const entrySingerControl = pick("entry-singer-control");
+const entrySinger = pick("entry-singer");
+const renameSingerDialog = pick("rename-singer-dialog");
+const renameSingerName = pick("rename-singer-name");
+const removeSingerDialog = pick("remove-singer-dialog");
+const removeSingerDescription = pick("remove-singer-description");
 const renameSongTitle = pick("rename-song-title");
 const libraryStatus = pick("library-status");
 const instrumentalAvailability = pick("instrumental-availability");
@@ -218,6 +230,8 @@ let lyricParts = [];
 let lyricQueryTyped = false;
 let downloadsAvailable = false;
 let selectedEntry = null;
+// The singer a host is adding songs for; null means the host themself.
+let queueForChoice = null;
 // Whether lyric timing applies to the selected track of the current song.
 let lyricsEditable = false;
 // Active download jobs from the host list, each naming the queue entries waiting for it.
@@ -304,11 +318,16 @@ const showNotice = createToast({
 
 // Undo takes back this phone's newest request for the song it just added.
 let undoSong = null;
+let undoSinger = null;
 function undoAdd() {
-    const own = view?.pending.filter(entry => entry.song_id === undoSong && entry.singer_id === member?.clientId) ?? [];
+    const singer = undoSinger ?? member?.clientId;
+    const own = view?.pending.filter(entry => entry.song_id === undoSong && entry.singer_id === singer) ?? [];
     undoSong = null;
+    undoSinger = null;
     const newest = own.reduce((latest, entry) => (!latest || entry.entry_id > latest.entry_id ? entry : latest), null);
-    if (newest) dispatch({ type: "remove_own_entry", entry: newest.entry_id });
+    if (!newest) return;
+    if (singer === member?.clientId) dispatch({ type: "remove_own_entry", entry: newest.entry_id });
+    else dispatch({ type: "remove_any_entry", entry: newest.entry_id });
 }
 
 // Songs waiting in the queue show ✓ on their round Add buttons and cover badges.
@@ -324,10 +343,13 @@ function markQueued() {
 }
 
 function showAccepted(intent) {
-    if (intent.type === "add_to_queue") {
+    if (intent.type === "add_to_queue" || intent.type === "add_to_queue_for") {
         const title = songTitles.get(intent.song_id) ?? intent.song_id;
         undoSong = intent.song_id;
-        showNotice(t("Added · {title}", { title }), "undoAdd");
+        undoSinger = intent.singer ?? null;
+        showNotice(intent.singer === undefined
+            ? t("Added · {title}", { title })
+            : t("Added for {singer} · {title}", { singer: singerName(intent.singer), title }), "undoAdd");
         flashAdded(intent.song_id, t("✓ Added"));
     } else if (intent.type === "request_download_and_queue") {
         showNotice(t("Downloading · In queue"), "queue");
@@ -338,12 +360,13 @@ function showAccepted(intent) {
 
 
 function dispatch(intent, expectedRevision = null) {
+    const forSinger = intent.type === "add_to_queue" && isHost() ? addingFor() : null;
     const command = intent.type === "download_and_queue" ? {
         ...intent,
         type: "request_download_and_queue",
         quality: downloadQuality.value,
         captions: downloadCaptions.checked,
-    } : intent;
+    } : forSinger !== null ? { type: "add_to_queue_for", song_id: intent.song_id, singer: forSinger } : intent;
     const sent = session.command(command, expectedRevision);
     if (sent) showNotice("");
     if (sent && intent.type === "add_to_queue") feed.noteAdded(intent.song_id);
@@ -463,6 +486,7 @@ function syncControls() {
     nameField.disabled = !live;
     saveName.disabled = !live;
     for (const choice of pictureChoices) choice.disabled = !live;
+    renderSingers();
     rescan.hidden = !isHost();
     rescan.disabled = !live;
     clearQueue.disabled = !live || !view?.pending.length;
@@ -475,7 +499,7 @@ function syncControls() {
     if (!live) {
         queueDrag.cancel();
         for (const handle of queueRows.querySelectorAll(".queue-drag-handle")) handle.draggable = false;
-        for (const dialog of [renameSongDialog, deleteSongDialog, entryDialog, lyricsDialog]) {
+        for (const dialog of [renameSongDialog, deleteSongDialog, entryDialog, lyricsDialog, renameSingerDialog, removeSingerDialog]) {
             if (dialog.open) dialog.close();
         }
         for (const action of document.querySelectorAll(".row-actions button")) action.disabled = true;
@@ -1007,10 +1031,74 @@ const queueDrag = createQueueDrag({
 });
 
 
+// The singer that a host's Add buttons queue for, or null for the host themself.
+function addingFor() {
+    if (!view || !member) return null;
+    const target = queueTarget(queueForChoice, view.singers, member.clientId);
+    return target === member.clientId ? null : target;
+}
+
+function renderSingers() {
+    const host = isHost() && Boolean(view) && Boolean(member);
+    singersSection.hidden = !host;
+    const alone = !host || view.singers.length < 2;
+    queueFor.hidden = alone;
+    entrySingerControl.hidden = alone;
+    if (!host) return;
+    const self = member.clientId;
+    singersAlone.hidden = !alone;
+    singerList.hidden = alone;
+    renderSingerRows(singerList, {
+        singers: view.singers,
+        self,
+        onMic: view.playback.entry?.singer_id ?? null,
+        live,
+        t,
+        onRename: openRenameSinger,
+        onRemove: openRemoveSinger,
+    });
+    const choices = singerChoices(view.singers, self, t);
+    queueForChoice = queueTarget(queueForChoice, view.singers, self);
+    fillSelect(queueForSinger, choices, queueForChoice);
+    queueForSinger.disabled = !live;
+    const entry = view.pending.find(pending => pending.entry_id === selectedEntry);
+    if (entry) fillSelect(entrySinger, choices, entry.singer_id);
+    entrySinger.disabled = !live || !entry;
+    for (const dialog of [renameSingerDialog, removeSingerDialog]) {
+        const id = Number(dialog.dataset.singerId);
+        if (dialog.open && !view.singers.some(singer => singer.client_id === id)) dialog.close();
+    }
+    if (removeSingerDialog.open) describeRemoval(Number(removeSingerDialog.dataset.singerId));
+}
+
+function openRenameSinger(singer) {
+    renameSingerName.setCustomValidity("");
+    renameSingerName.value = singer.name;
+    renameSingerDialog.dataset.singerId = String(singer.client_id);
+    renameSingerDialog.showModal();
+    renameSingerName.select();
+}
+
+function describeRemoval(id) {
+    const count = waitingCount(view?.pending ?? [], id);
+    const name = singerName(id);
+    write(removeSingerDescription, count
+        ? t("{name}'s {count} waiting songs leave the queue too. They can join again by scanning the QR on the TV.", { name, count })
+        : t("{name} has no waiting songs. They can join again by scanning the QR on the TV.", { name }));
+}
+
+function openRemoveSinger(singer) {
+    removeSingerDialog.dataset.singerId = String(singer.client_id);
+    write(pick("remove-singer-heading"), t("Remove {name}?", { name: singer.name }));
+    describeRemoval(singer.client_id);
+    removeSingerDialog.showModal();
+}
+
 function openEntry(entry) {
     selectedEntry = entry.entry_id;
     write(entryTitle, entry.title);
     const index = view.pending.findIndex(pending => pending.entry_id === entry.entry_id);
+    renderSingers();
     entryUp.disabled = !live || index < 1;
     entryDown.disabled = !live || index + 1 >= view.pending.length;
     renderEntryDownload();
@@ -1888,6 +1976,32 @@ pick("rename-song-form").addEventListener("submit", event => {
     dispatch({ type: "rename_song", song_id: renameSongDialog.dataset.songId, title });
 });
 renameSongTitle.addEventListener("input", () => renameSongTitle.setCustomValidity(""));
+pick("cancel-rename-singer").addEventListener("click", () => renameSingerDialog.close());
+pick("rename-singer-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!live || !renameSingerDialog.open || !isHost()) return;
+    const name = renameSingerName.value;
+    if (!name.trim() || [...name].length > 80) {
+        renameSingerName.setCustomValidity(t("Enter a name of 1–80 characters."));
+        renameSingerName.reportValidity();
+        return;
+    }
+    renameSingerDialog.close();
+    dispatch({ type: "rename_singer", singer: Number(renameSingerDialog.dataset.singerId), name });
+});
+renameSingerName.addEventListener("input", () => renameSingerName.setCustomValidity(""));
+pick("confirm-remove-singer").addEventListener("click", () => {
+    if (!live || !removeSingerDialog.open || !isHost()) return;
+    removeSingerDialog.close();
+    dispatch({ type: "remove_singer", singer: Number(removeSingerDialog.dataset.singerId) }, revision);
+});
+queueForSinger.addEventListener("change", () => {
+    queueForChoice = Number(queueForSinger.value);
+});
+entrySinger.addEventListener("change", () => {
+    if (!live || !isHost() || selectedEntry === null) return;
+    dispatch({ type: "set_entry_singer", entry: selectedEntry, singer: Number(entrySinger.value) });
+});
 normalizationToggle.addEventListener("change", () => dispatch({ type: "set_normalization", enabled: normalizationToggle.checked }));
 joinQr.addEventListener("click", () => dispatch({ type: "set_join_qr", visible: view?.join_qr !== true }));
 rescan.addEventListener("click", () => dispatch({ type: "rescan_library" }));

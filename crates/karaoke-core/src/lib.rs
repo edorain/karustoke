@@ -21,6 +21,8 @@ pub use queue::{
 #[cfg(test)]
 mod catalog_tests;
 #[cfg(test)]
+mod host_singer_tests;
+#[cfg(test)]
 mod playback_tests;
 #[cfg(test)]
 mod queue_tests;

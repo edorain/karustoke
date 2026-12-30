@@ -1,5 +1,11 @@
 # Status
 
+## Host controls for the singers in the room (2026-12-30)
+
+- Asked for by the human on 2026-12-30: "In host, try to expose more controls, reasonably." Of the seven controls proposed he chose all. This first batch is the singers list and picking the singer (HOSTUI08, HOSTUI09). New host-only intents `add_to_queue_for`, `set_entry_singer`, `rename_singer` and `remove_singer`, new events `entry_singer_changed` and `singer_removed`, and rejections `unknown_singer` and `singer_on_mic`. The core keeps these in `queue/transition/singers.rs`; the actor retires a removed singer's tokens, receipts and connections and tells their phones the session is invalid. The phone draws the list from `singers.mjs`.
+- VERIFIED. New core tests cover host-only admission, adding for and handing a song to another singer, renaming, removal with their waiting songs, and refusing to remove the host or the singer on the mic. New actor tests cover the wire path, the guest rejection and the removed singer's token and connection. New node tests cover the two events and the choice helpers. A new Chromium check renames a guest from the host's list (CI only; no Chromium here). Two protocol and one actor function were split to stay under the line limit, without changing behaviour. The known separator cache test failed in a parallel workspace run here, as before, and passes alone.
+- UNVERIFIED. The list and the two choices on a physical phone.
+
 ## TV idle glow baked into a video loop (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a TV photo after the corner fix: "Now every side is too thick." He asked to bake the animation into a video and stretch it to the screen ("Yes, bake it"). The glow is now three seamless 24-second 640x360 H.264 loops in `crates/karaoke-player/assets` (thin, medium and wide bands of about 48, 80 and 120 pixels at 1280 wide; 100 to 180 KB each), made by `make-idle-glow.py` there, which reproduces the committed files exactly. The band is thinner than before, the same width in the corners, and fades in toward the edge on a power curve so most of the light sits at the very edge. The wheel turns once per loop and every drift completes whole cycles, so the loop has no seam (frames 0 and 720 match at 66 dB PSNR).

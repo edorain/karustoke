@@ -205,6 +205,13 @@ dialog input[type=search],dialog input[type=text],dialog select{width:100%}
 .picture-choice{padding:2px;border-radius:50%}
 .picture-choice[aria-pressed=true] .avatar{background:var(--gold);color:#222039}
 .language-choice{display:grid;gap:4px;margin-top:16px;color:var(--muted);font-size:14px}
+.singers{margin:16px 0}
+.singers h3{margin:0 0 4px;font-size:15px}
+.singers .row{padding:10px 0}
+.singers .row strong{font-size:16px}
+.queue-for,.entry-singer{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:10px 0}
+.queue-for select,.entry-singer select{flex:1;min-width:0;color:var(--ink)}
+#session-sheet .singers button:disabled{opacity:.45}
 #name-form label{font-weight:700}
 /* In Your session a disabled button keeps readable text instead of fading as a whole. Save is gold
    when it can save and quiet when it cannot. The name field and Save share one height and top edge. */

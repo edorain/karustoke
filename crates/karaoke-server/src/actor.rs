@@ -56,6 +56,8 @@ mod quality_tests;
 mod recent;
 mod seek;
 #[cfg(test)]
+mod singers_tests;
+#[cfg(test)]
 mod subtitle_tests;
 mod subtitles;
 mod tuning;
@@ -622,7 +624,7 @@ impl Session {
             Ok(command) => command,
             Err(reason) => return Outcome::Rejected(reason),
         };
-        if let Command::AddToQueue(song) = &command
+        if let Command::AddToQueue(song) | Command::AddToQueueFor(song, _) = &command
             && self.edits.reserves(song)
         {
             return Outcome::Rejected(WireRejection::Busy);
@@ -632,7 +634,7 @@ impl Session {
         } else {
             None
         };
-        let adding = matches!(command, Command::AddToQueue(_));
+        let adding = matches!(command, Command::AddToQueue(_) | Command::AddToQueueFor(..));
         let rescanning = matches!(command, Command::RescanLibrary);
         let resume = matches!(command, Command::UndoSkip)
             .then(|| self.state.undo_skip_position())
@@ -735,7 +737,7 @@ impl Session {
         let catalog_changed = self.state.catalog_revision() != applied.state.catalog_revision();
         let token = |state: &State| state.current().map(|current| current.play_token);
         let load_changed = token(&self.state) != token(&applied.state);
-        self.downloads.forget_removed_entries(&applied.events);
+        self.forget_removed(&applied.events);
         if self.state.join_qr() != applied.state.join_qr()
             && let Some(overlay) = &self.join_qr
         {
@@ -787,6 +789,43 @@ impl Session {
             self.reconcile_loudness();
         }
         self.schedule_instrumental();
+    }
+
+    fn forget_removed(&mut self, events: &[Event]) {
+        self.downloads.forget_removed_entries(events);
+        self.forget_removed_singers(events);
+    }
+
+    /// Retires the tokens, receipts and connections of singers the host removed. Their
+    /// phones hear that the session is no longer valid and show the join prompt.
+    fn forget_removed_singers(&mut self, events: &[Event]) {
+        for event in events {
+            let Event::SingerRemoved(singer) = event else {
+                continue;
+            };
+            self.tokens.retain(|_, owner| owner != singer);
+            self.receipts.remove(singer);
+            let removed: Vec<ConnectionId> = self
+                .connections
+                .iter()
+                .filter(|(_, connection)| connection.singer == *singer)
+                .map(|(id, _)| *id)
+                .collect();
+            for id in removed {
+                if let Some(connection) = self.connections.get(&id)
+                    && connection
+                        .outbound
+                        .try_send(ServerMessage::Error {
+                            protocol_version: VERSION,
+                            code: ErrorCode::InvalidSession,
+                        })
+                        .is_err()
+                {
+                    debug!(connection_id = id.0, "removed singer's notice dropped");
+                }
+                self.disconnect(id);
+            }
+        }
     }
 
     fn update_player(&self) {

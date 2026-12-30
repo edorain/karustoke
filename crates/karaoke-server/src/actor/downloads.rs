@@ -248,7 +248,17 @@ impl Session {
         role: Role,
         intent: &Intent,
     ) -> Option<Outcome> {
-        let outcome = match intent {
+        let outcome = self.download_request(singer, role, intent)?;
+        Some(self.download_outcome(outcome))
+    }
+
+    fn download_request(
+        &mut self,
+        singer: ClientId,
+        role: Role,
+        intent: &Intent,
+    ) -> Option<Result<JobId, WireRejection>> {
+        Some(match intent {
             Intent::RequestDownload { url } => {
                 self.downloads
                     .request(singer, url, DownloadOptions::default())
@@ -272,6 +282,10 @@ impl Session {
             ),
             Intent::CancelDownload { job_id } => self.cancel_download(role, JobId::new(*job_id)),
             Intent::AddToQueue { .. }
+            | Intent::AddToQueueFor { .. }
+            | Intent::SetEntrySinger { .. }
+            | Intent::RenameSinger { .. }
+            | Intent::RemoveSinger { .. }
             | Intent::RemoveOwnEntry { .. }
             | Intent::RemoveAnyEntry { .. }
             | Intent::Reorder { .. }
@@ -303,8 +317,7 @@ impl Session {
             | Intent::SetNormalization { .. }
             | Intent::SetJoinQr { .. }
             | Intent::SetVolume { .. } => return None,
-        };
-        Some(self.download_outcome(outcome))
+        })
     }
 
     fn download_outcome(&mut self, outcome: Result<JobId, WireRejection>) -> Outcome {
