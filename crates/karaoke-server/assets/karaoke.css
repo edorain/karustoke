@@ -372,6 +372,7 @@ body:not([data-role=host]) [data-host]{display:none!important}
 /* A copy of a queue row that just left, over the list while it slides away. */
 #line{position:relative}
 .row.leaving{position:absolute;margin:0;pointer-events:none;z-index:1;background:var(--paper)}
+.queue-drag-copy{color:var(--muted);padding:14px 4px;margin:-14px 0}
 /* A download that is going: a short gold line runs along under its row. */
 .busy-line{position:relative;display:block;height:3px;margin-top:7px;border-radius:3px;background:var(--rule);overflow:hidden}
 .busy-line i{position:absolute;inset:0;width:35%;border-radius:3px;background:var(--gold);transform-origin:left}

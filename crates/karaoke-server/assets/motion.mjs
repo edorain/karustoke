@@ -103,7 +103,12 @@ export function leave(row, holder, lift) {
     ghost.setAttribute("aria-hidden", "true");
     ghost.inert = true;
     for (const child of row.children) ghost.append(child.cloneNode(true));
-    for (const element of ghost.querySelectorAll("[id]")) element.removeAttribute("id");
+    // The copy is only a picture of the row: no ids, labels or data, and its drag handle is not one,
+    // so anything that looks for the page's handles, buttons or rows finds only the real ones.
+    for (const element of ghost.querySelectorAll("*")) {
+        for (const name of [...element.getAttributeNames()]) if (name !== "class") element.removeAttribute(name);
+        if (element.classList.contains("queue-drag-handle")) element.className = "queue-drag-copy";
+    }
     const box = holder.getBoundingClientRect();
     const rect = row.getBoundingClientRect();
     if (!rect.height) return;
