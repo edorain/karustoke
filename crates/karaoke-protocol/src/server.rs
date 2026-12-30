@@ -132,6 +132,12 @@ pub struct WireDownloadJob {
     pub job_id: u64,
     /// `YouTube` video ID.
     pub video_id: String,
+    /// The title a `YouTube` search showed for the video, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Pending queue entries waiting for this job, in entry order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entries: Vec<u64>,
 }
 
 /// An active download and the settings identifying its copy.
@@ -149,6 +155,9 @@ pub struct WireDownloadCopy {
     /// The title a `YouTube` search showed for the video, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// Pending queue entries waiting for this job, in entry order. Empty in private details.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entries: Vec<u64>,
 }
 
 /// Audio heard by everyone for one player load.

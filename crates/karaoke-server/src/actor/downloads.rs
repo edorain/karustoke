@@ -63,6 +63,7 @@ impl Downloads {
                         quality: wire_quality(request.options.quality),
                         captions: request.options.captions,
                         title: self.found_title(&request.video),
+                        entries: self.entries_for(id),
                     })
                     .collect(),
             };
@@ -75,9 +76,20 @@ impl Downloads {
                 .map(|(id, request)| WireDownloadJob {
                     job_id: id.get(),
                     video_id: request.video.as_str().to_owned(),
+                    title: self.found_title(&request.video),
+                    entries: self.entries_for(id),
                 })
                 .collect(),
         }
+    }
+
+    /// Queue entries still waiting for a job, so a host sees one row per queued song.
+    fn entries_for(&self, id: JobId) -> Vec<u64> {
+        self.queue_entries
+            .get(&id)
+            .map_or_else(Vec::new, |entries| {
+                entries.iter().map(|entry| entry.get()).collect()
+            })
     }
 
     pub(super) fn latest(&self, singer: ClientId) -> impl Iterator<Item = ServerMessage> {
@@ -452,6 +464,7 @@ fn frames(request: &RequestStatus, title: Option<String>) -> impl Iterator<Item 
                     quality: wire_quality(copy.options.quality),
                     captions: copy.options.captions,
                     title,
+                    entries: Vec::new(),
                 },
             })
         }

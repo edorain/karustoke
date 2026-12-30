@@ -3,7 +3,7 @@ import { initializeLocalization } from "./localization.mjs";
 import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
-import { describeOffset, downloadVideoId, formatPosition } from "./format.mjs";
+import { describeOffset, downloadVideoId, formatPosition, jobForEntry, separatorCounts, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 
@@ -96,6 +96,7 @@ const entryTitle = pick("entry-title");
 const entryUp = pick("entry-up");
 const entryDown = pick("entry-down");
 const entryRemove = pick("entry-remove");
+const entryCancelDownload = pick("entry-cancel-download");
 const clearQueue = pick("clear-queue");
 const clearQueueDialog = pick("clear-queue-dialog");
 const search = pick("search");
@@ -179,6 +180,8 @@ let lyricRetrieval = null;
 let lyricQueryToken = null;
 let downloadsAvailable = false;
 let selectedEntry = null;
+// Active download jobs from the host list, each naming the queue entries waiting for it.
+let hostJobs = [];
 
 let normalization = null;
 let normalizationSettings = null;
@@ -603,9 +606,10 @@ function render(model, identity) {
         lyricRetrieval = null;
         lyricQueryToken = null;
     }
-    const pauseLabel = paused ? t("Resume") : t("Pause");
+    // Nothing to pause while the room is quiet, so the disabled button shows Play.
+    const pauseLabel = paused ? t("Resume") : current ? t("Pause") : t("Play");
     pause.setAttribute("aria-label", pauseLabel);
-    pauseIcon.setAttribute("href", paused ? "#i-play" : "#i-pause");
+    pauseIcon.setAttribute("href", paused || !current ? "#i-play" : "#i-pause");
 
     if (previous?.volume !== view.volume) {
         if (view.volume !== null) volume.value = String(view.volume);
@@ -799,18 +803,25 @@ function renderQueueSeparator() {
         queueSeparator.hidden = true;
         return;
     }
-    const counts = { waiting: 0, preparing: 0, ready: 0, failed: 0 };
-    for (const entry of view.pending) {
-        const status = instrumentals?.get(entry.song_id) ?? "waiting";
-        if (status in counts) counts[status] += 1;
+    if (instrumentals === null) {
+        write(queueSeparator, t("Vocal separator unavailable on this host"));
+        queueSeparator.hidden = false;
+        return;
     }
-    const text = instrumentals === null
-        ? t("Vocal separator unavailable on this host")
-        : view.pending.length
-            ? t("Vocal separator: {ready} ready, {preparing} preparing, {waiting} waiting, {failed} failed", counts)
-            : t("Vocal separator idle");
-    write(queueSeparator, text);
-    queueSeparator.hidden = false;
+    // Only what still needs the separator; nothing when every queued song is ready.
+    const labels = { preparing: "{count} preparing", waiting: "{count} waiting to prepare", failed: "{count} failed to prepare" };
+    const parts = separatorCounts(view.pending.map(entry => instrumentals.get(entry.song_id) ?? "waiting"))
+        .map(({ status, count }) => {
+            const part = document.createElement("span");
+            part.textContent = t(labels[status], { count });
+            if (status === "failed") part.className = "accent";
+            return part;
+        });
+    const text = parts.map(part => part.textContent).join(" · ");
+    if (queueSeparator.textContent !== text) {
+        queueSeparator.replaceChildren(...parts.flatMap((part, index) => index ? [" · ", part] : [part]));
+    }
+    queueSeparator.hidden = parts.length === 0;
 }
 
 function refreshInstrumentals(song) {
@@ -838,6 +849,7 @@ function openEntry(entry) {
     const index = view.pending.findIndex(pending => pending.entry_id === entry.entry_id);
     entryUp.hidden = index < 1;
     entryDown.hidden = index + 1 >= view.pending.length;
+    renderEntryDownload();
     entryDialog.showModal();
 }
 
@@ -886,10 +898,40 @@ function renderQueue() {
         const target = sameRow ?? entries[Math.min(focusedIndex, entries.length - 1)];
         (target?.querySelector("button:enabled") ?? pick("queue-heading")).focus();
     }
-    write(queueCount, pending.length ? `(${pending.length})` : "");
+    write(queueCount, pending.length ? `· ${pending.length}` : "");
     write(queueEmpty, t("The queue is empty."));
     queueEmpty.hidden = pending.length > 0;
     renderQueueSeparator();
+    renderDownloadJobs();
+}
+
+function jobTitle(job) {
+    return job.title || t("YouTube video {id}", { id: job.video_id });
+}
+
+// A download that has a queue row shows there only, with Cancel in its Edit sheet. This list keeps
+// downloads with no row left: library-only requests, and queued ones whose rows were removed.
+function renderDownloadJobs() {
+    const unqueued = unqueuedJobs(hostJobs, (view?.pending ?? []).map(entry => entry.entry_id));
+    downloadJobs.replaceChildren(...unqueued.map(job => {
+        const title = jobTitle(job);
+        const quality = downloadQualityNames[job.quality];
+        const details = quality ? `${quality} · ${job.captions ? t("Creator captions") : t("Captions off")}` : "";
+        return row(title, details, [
+            button(t("Cancel"), { type: "cancel_download", job_id: job.job_id },
+                t("Cancel download for {title}", { title: [title, details].filter(Boolean).join(", ") })),
+        ]);
+    }));
+    downloadJobs.hidden = unqueued.length === 0;
+    if (entryDialog.open) renderEntryDownload();
+}
+
+function renderEntryDownload() {
+    const entry = view?.pending.find(pending => pending.entry_id === selectedEntry);
+    const job = entry?.downloading && isHost() ? jobForEntry(hostJobs, entry.entry_id) : null;
+    entryCancelDownload.hidden = !job;
+    entryCancelDownload.disabled = !live || !job;
+    entryCancelDownload.dataset.jobId = job ? String(job.job_id) : "";
 }
 
 function queueSubtitle(entry) {
@@ -1178,6 +1220,7 @@ const session = createSessionClient({
             refreshLoudness();
             seekGesture = null;
             browseRequest?.abort();
+            hostJobs = [];
             if (downloadJobs) downloadJobs.hidden = true;
         }
         refreshInstrumentals();
@@ -1319,16 +1362,8 @@ const session = createSessionClient({
                 break;
             case "download_queue":
             case "download_queue_with_options":
-                downloadJobs.replaceChildren(...frame.jobs.map(job => {
-                    const title = job.title || t("YouTube video {id}", { id: job.video_id });
-                    const quality = downloadQualityNames[job.quality];
-                    const details = quality ? `${quality} · ${job.captions ? t("Creator captions") : t("Captions off")}` : "";
-                    return row(title, details, [
-                        button(t("Cancel"), { type: "cancel_download", job_id: job.job_id },
-                            t("Cancel download for {title}", { title: [title, details].filter(Boolean).join(", ") })),
-                    ]);
-                }));
-                downloadJobs.hidden = frame.jobs.length === 0;
+                hostJobs = frame.jobs;
+                renderDownloadJobs();
                 break;
         }
     },
@@ -1531,6 +1566,12 @@ entryDown.addEventListener("click", () => {
     if (index < 0 || index + 1 >= pending.length) return;
     entryDialog.close();
     dispatch({ type: "reorder", entry: selectedEntry, after: pending[index + 1].entry_id }, revision);
+});
+entryCancelDownload.addEventListener("click", () => {
+    const jobId = Number(entryCancelDownload.dataset.jobId);
+    if (!live || !isHost() || !jobId) return;
+    entryDialog.close();
+    dispatch({ type: "cancel_download", job_id: jobId });
 });
 entryRemove.addEventListener("click", () => {
     const entry = view.pending.find(pending => pending.entry_id === selectedEntry);

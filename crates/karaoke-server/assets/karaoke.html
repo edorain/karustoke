@@ -220,7 +220,7 @@
                 <section id="line" aria-labelledby="queue-heading" hidden>
                     <h1 id="queue-heading" class="sr-only" tabindex="-1">Who’s next?</h1>
                     <button id="line-ticket" type="button" class="ticket" hidden></button>
-                    <div class="between"><h2>Up next <span id="queue-count" class="hint"></span></h2><button type="button" class="soft" data-go="find">+ Find songs</button></div>
+                    <div class="between"><h2 class="queue-title">Up next <span id="queue-count"></span></h2><button type="button" class="soft" data-go="find">+ Find songs</button></div>
                     <p id="queue-empty" class="hint">Waiting for the queue</p>
                     <p id="queue-separator" class="hint" data-host hidden></p>
                     <ol id="queue-entries" class="rows" aria-label="Pending requests"></ol>
@@ -274,6 +274,7 @@
         <p id="entry-title"></p>
         <button id="entry-up" type="button" class="wide soft" hidden>Move up</button>
         <button id="entry-down" type="button" class="wide soft" hidden>Move down</button>
+        <button id="entry-cancel-download" type="button" class="wide soft" data-host hidden>Cancel download</button>
         <button id="entry-remove" type="button" class="primary">Remove request</button>
     </dialog>
 
