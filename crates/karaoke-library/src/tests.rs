@@ -639,3 +639,30 @@ fn kept_covers_open_by_video_id_only() {
         "only video IDs are accepted"
     );
 }
+
+#[test]
+fn titles_sort_by_the_song_name_the_songs_page_shows() {
+    let (root, store) = fixture();
+    for path in [
+        "Damien Rice - Delicate.mp4",
+        "Daughtry - Over You.mp4",
+        "奋不顾身 萧敬腾.mp4",
+        "周杰伦 《搁浅》.mp4",
+        "Adele - Hello.mp4",
+    ] {
+        fs::write(root.path().join(path), b"fixture").expect("write media fixture");
+    }
+    let catalog = Catalog::new(store.scan().expect("scan library").songs);
+    let ascending: Vec<_> = catalog.search("").map(|song| song.title.as_str()).collect();
+    assert_eq!(
+        ascending,
+        [
+            "Damien Rice - Delicate",
+            "奋不顾身 萧敬腾",
+            "周杰伦 《搁浅》",
+            "Adele - Hello",
+            "Daughtry - Over You",
+        ],
+        "Delicate, fen, ge, Hello, Over You"
+    );
+}
