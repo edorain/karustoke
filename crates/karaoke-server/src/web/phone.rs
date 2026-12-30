@@ -68,9 +68,9 @@ pub(super) const BRAND_FILES: [BrandFile; 9] = [
         include_bytes!("../../assets/brand/wordmark.svg"),
     ),
     (
-        "/assets/brand/flame-pilot-light.svg",
-        "image/svg+xml",
-        include_bytes!("../../assets/brand/flame-pilot-light.svg"),
+        "/assets/brand/flame-pilot-light.webp",
+        "image/webp",
+        include_bytes!("../../assets/brand/flame-pilot-light.webp"),
     ),
     (
         "/assets/brand/favicon.svg",

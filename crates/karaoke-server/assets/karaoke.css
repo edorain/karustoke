@@ -420,7 +420,9 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .busy-line.done i{width:100%}
 /* The Open flame in the mini player tile, on the panel with no gold behind it: the pilot light
    burns while a song plays, and the still mark stands in when paused, loading or reduced motion. */
-.player-icon .flame{display:none;width:40px;height:40px}
+/* The Pilot light picture leaves room above the mark for the flame, so it is drawn larger and
+   raised a little to put its mark where the still one stands. */
+.player-icon .flame{display:none;position:absolute;left:50%;top:50%;width:50px;height:50px;max-width:none;translate:-50% calc(-50% - 4px)}
 .player-icon .flame-still{display:none;height:37px;width:auto}
 #player:is([data-playback=playing],[data-playback=paused],[data-playback=loading]) .player-icon{background:transparent}
 #player:is([data-playback=playing],[data-playback=paused],[data-playback=loading]) .player-icon>svg{display:none}
