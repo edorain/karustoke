@@ -122,10 +122,11 @@ fn parse(report: &str) -> io::Result<Loudness> {
 }
 
 fn parse_raw(report: &str) -> io::Result<(Loudness, Vec<i32>)> {
-    let invalid = || io::Error::new(io::ErrorKind::InvalidData, "invalid loudness report");
     let mut levels = Vec::new();
     let mut momentary = Vec::new();
-    let (frames, summary) = report.rsplit_once("Summary:").ok_or_else(invalid)?;
+    let (frames, summary) = report
+        .rsplit_once("Summary:")
+        .ok_or_else(|| invalid("no summary after", last_line(report)))?;
     for line in frames
         .lines()
         .filter(|line| line.starts_with("[Parsed_ebur128_"))
@@ -137,18 +138,23 @@ fn parse_raw(report: &str) -> io::Result<(Loudness, Vec<i32>)> {
             momentary.push(level);
         }
         if (time - time.round()).abs() < 0.025_f64 && time >= 0.975_f64 {
-            levels.push(tenths(value(line, "S:").ok_or_else(invalid)?).ok_or_else(invalid)?);
+            let level = value(line, "S:").and_then(tenths);
+            levels.push(level.ok_or_else(|| invalid("short-term level in", line))?);
         }
     }
-    let integrated_tenths = value(summary, "I:").and_then(tenths).ok_or_else(invalid)?;
-    let range_tenths = value(summary, "LRA:")
-        .and_then(tenths)
-        .ok_or_else(invalid)?;
-    let peak = value(summary, "Peak:").ok_or_else(invalid)?;
+    let field = |label: &str| {
+        let found = value(summary, label);
+        found
+            .and_then(tenths)
+            .ok_or_else(|| invalid(label, found.unwrap_or("nothing")))
+    };
+    let integrated_tenths = field("I:")?;
+    let range_tenths = field("LRA:")?;
+    let peak = value(summary, "Peak:").ok_or_else(|| invalid("Peak:", "nothing"))?;
     let peak_tenths = if peak == "-inf" {
         None
     } else {
-        Some(tenths(peak).ok_or_else(invalid)?)
+        Some(tenths(peak).ok_or_else(|| invalid("Peak:", peak))?)
     };
     if levels.is_empty() {
         levels.push(integrated_tenths);
@@ -198,6 +204,24 @@ fn waveform(momentary: &[i32]) -> Vec<u8> {
             u8::try_from(scaled).unwrap_or(u8::MAX)
         })
         .collect()
+}
+
+/// An unreadable report, naming the part that could not be read so that the
+/// server log shows why a song has no loudness analysis.
+fn invalid(part: &str, found: &str) -> io::Error {
+    let found: String = found.chars().take(160).collect();
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!("invalid loudness report: {part} {found:?}"),
+    )
+}
+
+fn last_line(report: &str) -> &str {
+    report
+        .lines()
+        .rev()
+        .find(|line| !line.trim().is_empty())
+        .unwrap_or("nothing")
 }
 
 fn value<'a>(line: &'a str, label: &str) -> Option<&'a str> {
@@ -304,6 +328,22 @@ mod tests {
         assert_eq!(analysis.peak_tenths, Some(-12_i32));
         assert_eq!(analysis.gains, vec![3_000_i32, 3_000_i32]);
         assert!(parse("no audio").is_err());
+    }
+
+    #[test]
+    fn an_unreadable_report_names_the_part_that_failed() {
+        let message = |report: &str| parse(report).map(|_| ()).unwrap_err().to_string();
+        assert_eq!(
+            message("Output file is empty, nothing was encoded\n"),
+            "invalid loudness report: no summary after \"Output file is empty, nothing was encoded\""
+        );
+        let report = "[Parsed_ebur128_0 @ 0] t: 0.99998 TARGET:-23 LUFS M: nan S: nan\n\
+            [Parsed_ebur128_0 @ 0] Summary:\n I: -19.4 LUFS\n LRA: 1.0 LU\n Peak: -1.0 dBFS\n";
+        assert!(
+            message(report).contains("short-term level in \"[Parsed_ebur128_0 @ 0] t: 0.99998")
+        );
+        let summary = "[Parsed_ebur128_0 @ 0] Summary:\n I: -inf LUFS\n";
+        assert_eq!(message(summary), "invalid loudness report: I: \"-inf\"");
     }
 
     #[test]

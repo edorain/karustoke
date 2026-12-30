@@ -94,12 +94,19 @@ impl YtDlp {
         }
         transfer.validate(&payload, dir.path())?;
         transfer.check_stop()?;
-        let filename = file_name(&title, transfer.work.video.as_str(), transfer.options);
+        let filename = transfer.replace.map_or_else(
+            || file_name(&title, transfer.work.video.as_str(), transfer.options),
+            |song| song.as_str().to_owned(),
+        );
         let id = SongId::new(filename.clone()).ok_or(JobStatus::Failed)?;
         let payload = TempPath::try_from_path(payload).map_err(|error| transfer.failed(&error))?;
-        payload
-            .persist_noclobber(self.root.join(filename))
-            .map_err(|error| transfer.failed(&error.error))?;
+        let target = self.root.join(filename);
+        if transfer.replace.is_some() {
+            payload.persist(target).map(drop)
+        } else {
+            payload.persist_noclobber(target)
+        }
+        .map_err(|error| transfer.failed(&error.error))?;
         let video = transfer.work.video.as_str();
         if let Err(error) = keep_details(&self.root, &details_path(&title), video) {
             tracing::warn!(job_id = transfer.work.id.get(), %error, "download details not kept");
@@ -337,6 +344,7 @@ pub struct Transfer<'a> {
     runtime: &'a Handle,
     deadline: Instant,
     options: DownloadOptions,
+    replace: Option<&'a SongId>,
 }
 
 impl<'a> Transfer<'a> {
@@ -364,7 +372,16 @@ impl<'a> Transfer<'a> {
             runtime,
             deadline: Instant::now().checked_add(LIMIT)?,
             options,
+            replace: None,
         })
+    }
+
+    /// Installs the copy over an existing library song, keeping its name, so its
+    /// lyric files and remembered details still belong to it.
+    #[must_use]
+    pub const fn replacing(mut self, song: Option<&'a SongId>) -> Self {
+        self.replace = song;
+        self
     }
 
     fn failed(&self, error: &io::Error) -> JobStatus {

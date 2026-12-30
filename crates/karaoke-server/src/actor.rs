@@ -41,6 +41,9 @@ mod lyric_style;
 mod lyric_style_tests;
 mod lyrics;
 mod mailbox;
+mod maintenance;
+#[cfg(test)]
+mod maintenance_tests;
 mod normalization;
 #[cfg(test)]
 mod notice_tests;
@@ -602,7 +605,10 @@ impl Session {
         }) {
             return Some(Outcome::Rejected(WireRejection::Stale));
         }
-        if let Some(outcome) = self.song_details_intent(&request.command) {
+        if let Some(outcome) = self
+            .song_details_intent(&request.command)
+            .or_else(|| self.maintenance_intent(&request.command))
+        {
             return Some(outcome);
         }
         if matches!(

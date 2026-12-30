@@ -1,3 +1,5 @@
+import { element, sheetHead } from "./sheets.mjs";
+
 // Host controls for the other singers in the room: the list in Your session, the
 // "Adding songs for" choice and the "Sung by" choice on a waiting song.
 
@@ -79,19 +81,6 @@ export function renderSingerRows(list, { singers, self, onMic, live, t, onRename
         return item;
     });
     list.replaceChildren(...rows);
-}
-
-function element(tag, attributes = {}, text = "") {
-    const node = document.createElement(tag);
-    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-    if (text) node.textContent = text;
-    return node;
-}
-
-function sheetHead(id, title, close) {
-    const head = element("div", { class: "between" });
-    head.append(element("h2", { id }, title), close);
-    return head;
 }
 
 // The Rename and Remove sheets, built here to keep the page under its size budget.

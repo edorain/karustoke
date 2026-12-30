@@ -154,3 +154,17 @@ export function rankLyricCandidates(candidates, videoMs) {
         .sort((a, b) => gap(a) - gap(b) || a.index - b.index)
         .map(({ index, ...candidate }) => candidate);
 }
+
+// The next step of putting the key and tempo back: the key first, then the tempo, one
+// change at a time because the server takes one tuning change at once.
+export function tuningResetStep(tuning) {
+    if (!tuning || tuning.changing) return null;
+    if (tuning.semitones !== 0) return { type: "set_pitch", semitones: 0 };
+    if (tuning.tempo_percent !== 100) return { type: "set_tempo", percent: 100 };
+    return null;
+}
+
+// The YouTube video a downloaded song came from, read from its "Title [id].mp4" name.
+export function songVideoId(songId) {
+    return /\[([A-Za-z0-9_-]{11})(?: [^\]]*)?\]\.mp4$/i.exec(songId)?.[1] ?? null;
+}

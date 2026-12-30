@@ -4,10 +4,11 @@ import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
-import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
+import { buildConfirmSheet } from "./sheets.mjs";
 import { buildSingerDialogs, fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
@@ -46,6 +47,7 @@ const pitchValue = pick("pitch");
 const tempoValue = pick("tempo");
 const pitchDown = pick("pitch-down");
 const pitchUp = pick("pitch-up");
+const tuningReset = pick("tuning-reset");
 const tempoDown = pick("tempo-down");
 const tempoUp = pick("tempo-up");
 const normalizationControl = pick("normalization-control");
@@ -132,6 +134,7 @@ const queueForSinger = pick("queue-for-singer");
 const entrySingerControl = pick("entry-singer-control");
 const entrySinger = pick("entry-singer");
 const singerDialogs = buildSingerDialogs(t);
+const redownloadSheet = buildConfirmSheet("redownload-dialog", t, t("Download again"));
 const renameSingerDialog = singerDialogs.rename;
 const renameSingerName = singerDialogs.field;
 const removeSingerDialog = singerDialogs.remove;
@@ -230,6 +233,8 @@ const feed = createFeed({
 let audioSelection = null;
 let seekRange = null;
 let confirmedTuning = null;
+// The load whose key and tempo are being put back, step by step.
+let resettingTuning = null;
 let confirmedLoop = null;
 let confirmedSubtitles = null;
 let confirmedLyrics = null;
@@ -369,6 +374,8 @@ function showAccepted(intent) {
             ? t("Added · {title}", { title })
             : t("Added for {singer} · {title}", { singer: singerName(intent.singer), title }), "undoAdd");
         flashAdded(intent.song_id, t("✓ Added"));
+    } else if (intent.type === "redownload_song") {
+        showNotice(t("Downloading a better copy · {title}", { title: songTitles.get(intent.song_id) ?? intent.song_id }));
     } else if (intent.type === "request_download_and_queue") {
         showNotice(t("Downloading · In queue"), "queue");
     } else if (intent.type === "edit_song_details") {
@@ -522,7 +529,7 @@ function syncControls() {
     if (!live) {
         queueDrag.cancel();
         for (const handle of queueRows.querySelectorAll(".queue-drag-handle")) handle.draggable = false;
-        for (const dialog of [renameSongDialog, songDetailsDialog, deleteSongDialog, entryDialog, lyricsDialog, renameSingerDialog, removeSingerDialog]) {
+        for (const dialog of [renameSongDialog, songDetailsDialog, deleteSongDialog, entryDialog, lyricsDialog, renameSingerDialog, removeSingerDialog, redownloadSheet.dialog]) {
             if (dialog.open) dialog.close();
         }
         for (const action of document.querySelectorAll(".row-actions button")) action.disabled = true;
@@ -798,6 +805,8 @@ function renderTuning() {
     pitchUp.disabled = disabled || semitones >= 6;
     tempoDown.disabled = disabled || tempo <= 75;
     tempoUp.disabled = disabled || tempo >= 125;
+    tuningReset.hidden = !active || (semitones === 0 && tempo === 100);
+    tuningReset.disabled = disabled || resettingTuning !== null;
     const offset = confirmedTuning?.video_offset_ms ?? 0;
     videoEarlier.disabled = disabled || offset <= -2000;
     videoLater.disabled = disabled || offset >= 2000;
@@ -1061,6 +1070,63 @@ function refreshInstrumentals(song) {
     for (const element of document.querySelectorAll("[data-instrumental-song]")) {
         if (song === undefined || song === element.dataset.instrumentalSong) renderInstrumental(element);
     }
+    refreshRowTools(song);
+}
+
+// The host's fixes for one song sit in its row only while they apply, so a row
+// normally shows just Edit, Rename and Delete.
+function refreshRowTools(song) {
+    for (const tools of songs.querySelectorAll("[data-tools-song]")) {
+        if (song === undefined || song === tools.dataset.toolsSong) syncRowTools(tools);
+    }
+}
+
+function syncRowTools(tools) {
+    const id = tools.dataset.toolsSong;
+    const song = librarySongs.get(id);
+    const quality = qualities.get(id);
+    const fixes = [
+        ["retry-instrumental", instrumentals?.get(id) === "failed", retryInstrumentalButton],
+        ["retry-loudness", [loudness?.original.get(id), loudness?.instrumental.get(id)]
+            .some(analysis => analysis?.status === "failed"), retryLoudnessButton],
+        ["redownload", Boolean(quality) && describeQuality(quality).low && Boolean(songVideoId(id)), redownloadButton],
+    ];
+    for (const [kind, applies, make] of fixes) {
+        const shown = tools.querySelector(`[data-fix="${kind}"]`);
+        if (applies && !shown && song) {
+            const control = make(song);
+            control.dataset.fix = kind;
+            tools.append(control);
+        } else if (!applies && shown) {
+            shown.remove();
+        }
+    }
+}
+
+function redownloadButton(song) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.disabled = !live;
+    control.textContent = t("Download again in HD");
+    control.setAttribute("aria-haspopup", "dialog");
+    control.setAttribute("aria-label", t("Download {title} again in HD", { title: song.title }));
+    control.addEventListener("click", () => {
+        redownloadSheet.dialog.dataset.songId = song.song_id;
+        write(redownloadSheet.heading, t("Download {title} again?", { title: songTitle(song) }));
+        write(redownloadSheet.text, t("A copy up to 1080p replaces this one once it finishes. Its lyrics stay. One song at a time, so YouTube is less likely to block this server."));
+        redownloadSheet.dialog.showModal();
+    });
+    return control;
+}
+
+function retryLoudnessButton(song) {
+    return button(t("Check loudness again"), { type: "retry_loudness", song_id: song.song_id },
+        t("Check the loudness of {title} again", { title: song.title }));
+}
+
+function retryInstrumentalButton(song) {
+    return button(t("Try instrumental again"), { type: "retry_instrumental", song_id: song.song_id },
+        t("Try the instrumental for {title} again", { title: song.title }));
 }
 
 
@@ -1306,6 +1372,7 @@ function refreshLoudness(song) {
     for (const element of songs.querySelectorAll("[data-loudness-song]")) {
         if (song === undefined || song === element.dataset.loudnessSong) renderLoudnessRow(element);
     }
+    refreshRowTools(song);
     renderNormalization();
 }
 
@@ -1353,6 +1420,7 @@ function refreshQuality(song) {
     for (const element of songs.querySelectorAll("[data-quality-song]")) {
         if (song === element.dataset.qualitySong) renderQualityRow(element);
     }
+    refreshRowTools(song);
 }
 
 function renderLibrary(page, offset) {
@@ -1378,7 +1446,9 @@ function renderLibrary(page, offset) {
             // Rename and Delete sit under the details so the title keeps the row's width on phones.
             const tools = document.createElement("span");
             tools.className = "row-actions row-tools";
+            tools.dataset.toolsSong = song.song_id;
             tools.append(detailsButton(song), renameButton(song), deleteButton(song));
+            syncRowTools(tools);
             text.append(countsLine(song), quality, details, tools);
         }
         return item;
@@ -1733,6 +1803,7 @@ const session = createSessionClient({
     onTuning(frame) {
         if (frame.type === "pitch_tempo") {
             confirmedTuning = frame;
+            continueTuningReset();
             renderTuning();
             renderSeek();
         } else if (frame.type === "practice_loop") {
@@ -1904,6 +1975,18 @@ tempoUp.addEventListener("click", () => tune({ type: "set_tempo", percent: Math.
 videoEarlier.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: confirmedTuning.video_offset_ms - 50 }));
 videoLater.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: confirmedTuning.video_offset_ms + 50 }));
 videoReset.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: 0 }));
+function continueTuningReset() {
+    if (resettingTuning === null) return;
+    const step = confirmedTuning?.play_token === resettingTuning ? tuningResetStep(confirmedTuning) : null;
+    if (step) tune(step);
+    else if (!confirmedTuning?.changing) resettingTuning = null;
+    renderTuning();
+}
+tuningReset.addEventListener("click", () => {
+    if (!confirmedTuning || !playable()) return;
+    resettingTuning = confirmedTuning.play_token;
+    continueTuningReset();
+});
 
 for (const opener of [openFindLyrics, findLyricsEmpty]) {
     opener.addEventListener("click", () => {
@@ -2076,6 +2159,11 @@ pick("confirm-remove-singer").addEventListener("click", () => {
     if (!live || !removeSingerDialog.open || !isHost()) return;
     removeSingerDialog.close();
     dispatch({ type: "remove_singer", singer: Number(removeSingerDialog.dataset.singerId) }, revision);
+});
+redownloadSheet.confirm.addEventListener("click", () => {
+    if (!live || !redownloadSheet.dialog.open || !isHost()) return;
+    redownloadSheet.dialog.close();
+    dispatch({ type: "redownload_song", song_id: redownloadSheet.dialog.dataset.songId }, revision);
 });
 queueForSinger.addEventListener("change", () => {
     queueForChoice = Number(queueForSinger.value);

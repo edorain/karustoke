@@ -79,6 +79,22 @@ pub enum Intent {
         /// The singer who will sing it.
         singer: u64,
     },
+    /// Try preparing a song's instrumental again after it failed, with host authority.
+    RetryInstrumental {
+        /// The exact current song ID.
+        song_id: String,
+    },
+    /// Measure a song's loudness again after the analysis failed, with host authority.
+    RetryLoudness {
+        /// The exact current song ID.
+        song_id: String,
+    },
+    /// Download an older song's video again in the best quality, replacing its file,
+    /// with host authority.
+    RedownloadSong {
+        /// The exact current song ID.
+        song_id: String,
+    },
     /// Rename another singer with host authority.
     RenameSinger {
         /// The singer to rename.
@@ -321,6 +337,9 @@ impl Intent {
             | Self::SetEntrySinger { .. }
             | Self::RenameSinger { .. }
             | Self::RemoveSinger { .. }
+            | Self::RetryInstrumental { .. }
+            | Self::RetryLoudness { .. }
+            | Self::RedownloadSong { .. }
             | Self::SetNormalization { .. } => true,
             Self::RequestDownload { .. }
             | Self::RequestDownloadWithOptions { .. }
@@ -372,6 +391,9 @@ impl Intent {
             | Self::SetEntrySinger { .. }
             | Self::RenameSinger { .. }
             | Self::RemoveSinger { .. }
+            | Self::RetryInstrumental { .. }
+            | Self::RetryLoudness { .. }
+            | Self::RedownloadSong { .. }
             | Self::RemoveOwnEntry { .. }
             | Self::RemoveAnyEntry { .. }
             | Self::Reorder { .. }
@@ -429,6 +451,9 @@ impl TryFrom<Intent> for Command {
             | Intent::DeleteSong { .. }
             | Intent::EditSongDetails { .. }
             | Intent::RefreshSongDetails { .. }
+            | Intent::RetryInstrumental { .. }
+            | Intent::RetryLoudness { .. }
+            | Intent::RedownloadSong { .. }
             | Intent::CancelDownload { .. } => return Err(invalid),
             Intent::SetNormalizationParameter { parameter, value } => {
                 karaoke_core::NormalizationSettings::default()

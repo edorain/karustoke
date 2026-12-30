@@ -52,6 +52,11 @@ impl Library {
         self.catalog.reorder(|song| names.given(&song.id).cloned());
     }
 
+    /// The catalogued song with this ID, if any.
+    pub(super) fn song(&self, id: &SongId) -> Option<&Song> {
+        self.catalog.search("").find(|song| &song.id == id)
+    }
+
     pub(super) fn song_ids(&self) -> impl Iterator<Item = &SongId> {
         self.catalog.search("").map(|song| &song.id)
     }

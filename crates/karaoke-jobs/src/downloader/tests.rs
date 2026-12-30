@@ -181,3 +181,86 @@ fn covers_move_beside_the_details() {
         "a missing cover is an error to log"
     );
 }
+
+fn tiny_mp4(path: &std::path::Path) {
+    let made = std::process::Command::new("ffmpeg")
+        .args([
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=size=64x64:duration=1",
+        ])
+        .args(["-f", "lavfi", "-i", "sine=duration=1", "-shortest"])
+        .args(["-c:v", "libx264", "-c:a", "aac"])
+        .arg(path)
+        .status()
+        .expect("run FFmpeg");
+    assert!(made.success());
+}
+
+/// A stand-in for yt-dlp that copies `media` to the payload and names it "A New Title".
+fn copying_fixture(dir: &std::path::Path, media: &std::path::Path) -> String {
+    let binary = dir.join("fake-yt-dlp");
+    fs::write(
+        &binary,
+        format!(
+            r#"#!/bin/sh
+for argument in "$@"; do
+    if [ "$previous" = --output ]; then payload="$argument"; fi
+    if [ "$previous" = after_move:title ]; then title="$argument"; fi
+    previous="$argument"
+done
+cp '{}' "$payload"
+printf 'A New Title' > "$title"
+"#,
+            media.display()
+        ),
+    )
+    .expect("write executable fixture");
+    fs::set_permissions(&binary, fs::Permissions::from_mode(0o700)).expect("make fixture runnable");
+    binary.to_str().expect("UTF-8 fixture path").to_owned()
+}
+
+// A host's download again writes over the song it replaces and keeps its name.
+#[tokio::test]
+#[ignore = "requires FFmpeg and ffprobe"]
+async fn a_replacing_download_keeps_the_old_name_and_overwrites_it() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    let root = fixture.path().join("library");
+    fs::create_dir(&root).expect("create library");
+    let old = root.join("Old Song [abcdefghij0].mp4");
+    fs::write(&old, b"old 360p copy").expect("create the old copy");
+    let media = fixture.path().join("new.mp4");
+    tiny_mp4(&media);
+    let runtime = Handle::current();
+    let adapter = YtDlp {
+        root: root.clone(),
+        binary: copying_fixture(fixture.path(), &media),
+    };
+    let song = karaoke_core::SongId::new("Old Song [abcdefghij0].mp4".to_owned()).expect("song");
+    let result = tokio::task::spawn_blocking(move || {
+        let work = DownloadWork {
+            id: JobId::new(1),
+            video: VideoId::from_url("https://youtu.be/abcdefghij0").expect("valid fixture"),
+            cancel: CancellationToken::new(),
+        };
+        let shutdown = CancellationToken::new();
+        let transfer = Transfer::new(&work, &shutdown, &runtime)
+            .expect("valid deadline")
+            .replacing(Some(&song));
+        adapter.download(&transfer)
+    })
+    .await
+    .expect("worker joins");
+    assert_eq!(
+        result.map(|song| song.as_str().to_owned()),
+        Ok("Old Song [abcdefghij0].mp4".to_owned())
+    );
+    assert_eq!(
+        fs::read(&old).expect("read"),
+        fs::read(&media).expect("read")
+    );
+    assert!(!root.join("A New Title [abcdefghij0].mp4").exists());
+}
