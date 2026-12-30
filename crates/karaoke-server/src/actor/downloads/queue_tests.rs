@@ -351,3 +351,29 @@ fn the_host_download_list_names_the_queue_entries_waiting_for_each_job() {
         "a library-only download has no queue row"
     );
 }
+
+#[test]
+fn a_blocked_download_makes_the_details_worker_back_off_once() {
+    let mut session = Session::new(BTreeSet::new());
+    let (work, mut worker) = mpsc::channel(1);
+    session.downloads.configure(work);
+    let (guest, _frames) = connect(&mut session, WireRole::Guest);
+    command(&mut session, guest, 1, queue_intent());
+    let job = worker.try_recv().expect("job dispatched");
+    session.download_finished(job.id, JobStatus::Blocked);
+    let mut ask = || {
+        let (reply, mut answer) = tokio::sync::oneshot::channel();
+        session.details_message(crate::actor::DetailsMessage::Next(reply));
+        answer.try_recv().expect("an answer")
+    };
+    assert_eq!(
+        ask(),
+        crate::actor::DetailsTurn::BackOff,
+        "the block pauses fetches"
+    );
+    assert_eq!(
+        ask(),
+        crate::actor::DetailsTurn::Wait,
+        "only once per block"
+    );
+}

@@ -3,8 +3,9 @@
 //!
 //! The worker asks the actor for one video at a time, and the actor answers
 //! only while no download is running or waiting and no instrumental is being
-//! prepared. Requests are minutes apart, and a block from `YouTube` pauses
-//! the worker for an hour, so filling in never competes with the night.
+//! prepared. Requests are an hour apart, and a block from `YouTube`, on a
+//! fetch or on any download, pauses the worker for six hours, so filling in
+//! adds little traffic on an address `YouTube` may be watching.
 
 use std::time::Duration;
 
@@ -15,12 +16,12 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 
-use crate::actor::{DetailsMessage, Message};
+use crate::actor::{DetailsMessage, DetailsTurn, Message};
 
 /// Time between fetches, and before the first one after start.
-pub(crate) const PAUSE: Duration = Duration::from_secs(180);
-/// Time to wait after `YouTube` turned a fetch away.
-pub(crate) const BLOCKED_PAUSE: Duration = Duration::from_secs(3600);
+pub(crate) const PAUSE: Duration = Duration::from_secs(60 * 60);
+/// Time to wait after `YouTube` turned a fetch or a download away.
+pub(crate) const BLOCKED_PAUSE: Duration = Duration::from_secs(6 * 60 * 60);
 
 pub(crate) fn run(
     downloader: &YtDlp,
@@ -38,8 +39,14 @@ pub(crate) fn run(
         {
             break;
         }
-        let Ok(Some(video)) = answer.blocking_recv() else {
-            continue;
+        let video = match answer.blocking_recv() {
+            Ok(DetailsTurn::Fetch(video)) => video,
+            Ok(DetailsTurn::BackOff) => {
+                tracing::info!("a download was blocked; pausing details fetches");
+                pause = BLOCKED_PAUSE;
+                continue;
+            }
+            Ok(DetailsTurn::Wait) | Err(_) => continue,
         };
         let work = DownloadWork {
             id: JobId::new(0),
