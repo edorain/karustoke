@@ -1,5 +1,10 @@
 # Status
 
+## Pull down over a Songs feed row (2026-12-30)
+
+- Reported by the human on 2026-12-30 on an Android phone: a pull down at the top of the Songs card did not reveal Now Playing when it started on a feed row, and the grip flickered. Each feed row and the chip row scroll sideways, and a browser takes touch-action from the nearest scroller, not the list, so it took the downward pull itself and cancelled the card's drag partway. The rows now copy the list's vertical rule beside pan-x (`pan-x pan-down` at the top, `pan-x pan-y` once scrolled), so sideways scrolling stays native and the pull reaches the card.
+- VERIFIED. The node session tests pass here. The native scrolling Chromium check gained a pull that starts on a feed row, in a `test-change:` commit; it runs in CI (no Chromium here). UNVERIFIED. On the physical Android phone.
+
 ## Songs page: slower fill for older songs (2026-12-30)
 
 - The human agreed on 2026-12-30 to slow the background fill of covers and view counts (LIB14 revised): one fetch an hour instead of every three minutes, and six hours of pause after YouTube blocks a fetch or any download. About 35 older songs now take about 35 idle hours.

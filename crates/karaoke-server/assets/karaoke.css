@@ -327,6 +327,7 @@ body:not([data-role=host]) [data-host]{display:none!important}
 }
 /* Songs home feed (LIB15): chips, rows of cards that scroll sideways, and See all pages. */
 .feed{margin:4px 0 18px}
+.feed-chips,.feed-track{touch-action:var(--row-touch,pan-x pan-y)}
 .feed-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 6px;padding:2px 20px}
 .feed-chips::-webkit-scrollbar,.feed-track::-webkit-scrollbar{display:none}
 .feed-chip{flex:none;min-height:44px;padding:6px 14px;border-radius:999px;background:var(--panel);font-size:14px;font-weight:700;white-space:nowrap}
