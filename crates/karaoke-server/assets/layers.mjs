@@ -92,7 +92,11 @@ function updateScrollCue() {
     const pages = controls.children;
     const page = pages[Math.max(0, Math.min(Math.round(controls.scrollLeft / (controls.clientWidth || 1)), pages.length - 1))];
     if (!page) return;
-    const below = page.scrollHeight - page.clientHeight - page.scrollTop > 2;
+    // Only content counts: the page keeps room at its bottom so its last part clears More below,
+    // and that room alone is nothing to show.
+    const parts = [...page.children].filter(part => part.getClientRects().length);
+    const end = Math.max(0, ...parts.map(part => part.getBoundingClientRect().bottom));
+    const below = parts.length > 0 && end - page.getBoundingClientRect().bottom > 2;
     panel.toggleAttribute("data-scrolled", page.scrollTop > 2);
     panel.toggleAttribute("data-more", below);
     if (!below && document.activeElement === more) tabs[controlIndex].focus({ preventScroll: true });
