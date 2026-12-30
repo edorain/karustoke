@@ -5,6 +5,13 @@
 - Asked by the human on 2026-12-30: update yt-dlp from 2026.12.06 to the newest stable release, 2026.12.12. The Docker build, the downloader version check, the packaged downloader check and the release image check now pin 2026.12.12 and digest `64dc23fc…a07cf` ([D12](adr/0012-download-tool.md)). Node.js 22 or newer is still required.
 - VERIFIED. The downloaded artifact's SHA-256 matched the release's `SHA2-256SUMS`. The fake downloaders in the search and Chromium tests report the new version in a `test-change:` commit; `cargo test` for the workspace passed. UNVERIFIED. The new executable on Omanja, and whether it changes how often YouTube blocks this server, which is mostly about the address rather than the version.
 
+## Library quality line and row buttons (2026-12-30)
+
+- Asked by the human on 2026-12-30: show each song's download quality in the host Library, so the old 360p copies stand out, and fix the row buttons, which took over half of a phone's width and wrapped titles into many lines.
+- Implemented (LOUD07, HOSTUI03 revised). The loudness worker reads the first video and audio streams with ffprobe before each Original analysis, cached per source version, and sends them to the actor, which keeps them for songs still in the catalog, adds them to library pages and tells hosts in a new `media_quality_changed` frame. Host Library rows show a line such as "480p H.264 · Opus 135 kbps", in coral with "Low quality" below 480p. Only Add stays beside the title; Rename and Delete moved under the song's details as outlined buttons.
+- VERIFIED. New tests cover parsing ffprobe's report (cover art skipped, unknown bit rate, unsafe codec names, empty reports), an opt-in probe of a real FFmpeg file (passed here with FFmpeg 6.1), the wire snapshots, and the actor publishing to hosts only, staying quiet on an unchanged read, replacing a changed one and dropping removed songs. A new Chromium check covers the quality line for the host, its absence for guests and the title's share of a 390px row; it has not run here (no Chromium), CI runs it. `cargo test --workspace --all-features`, formatting and clippy passed locally.
+- UNVERIFIED. The new rows on a physical phone, and real Omanja files (the H.264/Opus and older AAC copies) through ffprobe in Docker.
+
 ## Download pacing (2026-12-30)
 
 - Asked by the human on 2026-12-30, after YouTube rate-limited Omanja: pace the downloader's requests. yt-dlp now waits a second between page requests and a random three to eight seconds before each download (DWL04). Each download starts a few seconds later; searches are unchanged.

@@ -6,6 +6,7 @@ use karaoke_core::{ClientId, Role};
 
 mod downloader;
 mod loudness;
+mod quality;
 mod separator;
 
 pub use downloader::{DownloadWork, Downloader, Transfer, VideoMatch, YtDlp};
@@ -13,6 +14,7 @@ pub use loudness::{
     Loudness, LoudnessFormat, WAVEFORM_POINTS, analyze_loudness, analyze_loudness_raw, envelope,
 };
 
+pub use quality::{AudioQuality, MediaQuality, VideoQuality, probe_quality};
 pub use separator::{PreparedAudio, Separator};
 
 const MAX_JOBS: usize = 8;

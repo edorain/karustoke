@@ -4,7 +4,9 @@ use karaoke_core::{Rejection, Role};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{ProtocolVersion, PublicState, SessionToken, WireDownloadQuality, WireEvent};
+use crate::{
+    ProtocolVersion, PublicState, SessionToken, WireDownloadQuality, WireEvent, WireMediaQuality,
+};
 
 /// Authority assigned to this connection by the server.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -403,6 +405,16 @@ pub enum ServerMessage {
         mode: WireAudioMode,
         /// Measurement status.
         analysis: WireLoudness,
+    },
+    /// Host-only stream details of one library song, read with its
+    /// original loudness analysis.
+    MediaQualityChanged {
+        /// Protocol version.
+        protocol_version: ProtocolVersion,
+        /// Song ID.
+        song_id: String,
+        /// Stream details.
+        quality: WireMediaQuality,
     },
     /// Shared join QR availability and current playback preference.
     JoinQr {

@@ -509,6 +509,29 @@ async function checkHostLibraryLayout(host) {
     console.log("PASS host Library titles and actions at phone and desktop widths");
 }
 
+async function checkHostLibraryQuality(guest, host) {
+    // The fixture songs are 96x64 MPEG-4 Part 2 with AAC; the server reads that before measuring loudness.
+    const line = `document.querySelector('#songs li:has(button[aria-label="Add First"]) [data-quality-song]')`;
+    await search(host, "");
+    await search(guest, "");
+    await host.wait(`(() => {
+        const quality = ${line};
+        return quality && !quality.hidden && quality.dataset.low === 'true' &&
+            quality.textContent.startsWith('64p MPEG4 · AAC') && quality.textContent.endsWith('Low quality');
+    })()`, "host Library shows the song file's quality", 30000);
+    await guest.wait(`document.querySelector('#songs button[aria-label="Add First"]') && !document.querySelector('#songs [data-quality-song]')`);
+
+    const title = "長い曲名".repeat(16);
+    await host.viewport(390, 844);
+    const share = await host.js(`(() => {
+        const row = document.querySelector('#songs button[aria-label="Add ${title}"]').closest('li');
+        return row.querySelector('.row-text').getBoundingClientRect().width / row.getBoundingClientRect().width;
+    })()`);
+    assert(share >= 0.6, `a long host Library title keeps most of a 390px row (${share.toFixed(2)})`);
+    await host.viewport(320, 568);
+    console.log("PASS host Library quality line, hidden from guests, and title width beside Add");
+}
+
 async function checkPlayerSummary(guest) {
     const longTitle = "長い曲名".repeat(16);
     await guest.wait(paused);
@@ -758,6 +781,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await checkLibraryRename(maya, host);
     await checkLibraryDelete(maya, host);
     await checkHostLibraryLayout(host);
+    await checkHostLibraryQuality(maya, host);
     await checkPlayerSummary(maya);
     const savedSong = await maya.js("document.querySelector('#current-title').textContent");
     await checkSavedVideoTiming(maya, async () => {

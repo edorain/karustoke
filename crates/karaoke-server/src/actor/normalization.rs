@@ -46,6 +46,7 @@ impl Session {
     pub(super) fn loudness_message(&mut self, message: LoudnessMessage) {
         match message {
             LoudnessMessage::Analyzed(job, result) => self.raw_loudness_finished(&job, result),
+            LoudnessMessage::Probed(song, quality) => self.quality_probed(song, &quality),
             LoudnessMessage::Applied(token, mode, active, revision) => {
                 if revision == self.normalization.settings_revision {
                     self.normalization_finished(token, mode, active);
@@ -321,6 +322,7 @@ impl Session {
         self.normalization
             .levels
             .retain(|key, _| self.normalization.results.contains_key(key));
+        self.retain_qualities();
         if let Some(frame) = self.loudness_snapshot() {
             self.broadcast_host(&frame);
         }
@@ -465,7 +467,7 @@ impl Session {
         }
     }
 
-    fn broadcast_host(&mut self, frame: &ServerMessage) {
+    pub(super) fn broadcast_host(&mut self, frame: &ServerMessage) {
         let dropped: Vec<_> = self
             .connections
             .iter()
