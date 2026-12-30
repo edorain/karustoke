@@ -66,11 +66,11 @@ async function reorderChecks(host, guest, otherGuest) {
     await waitOrder("Second", "Third");
 
     await editEntry(guest, "Second");
-    assert(await guest.js("document.querySelector('#entry-up').hidden && !document.querySelector('#entry-down').hidden"));
+    assert(await guest.js("document.querySelector('#entry-up').disabled && !document.querySelector('#entry-down').disabled"));
     await guest.tap("#entry-down");
     await waitOrder("Third", "Second");
     await editEntry(otherGuest, "Second");
-    assert(await otherGuest.js("!document.querySelector('#entry-up').hidden && document.querySelector('#entry-down').hidden"));
+    assert(await otherGuest.js("!document.querySelector('#entry-up').disabled && document.querySelector('#entry-down').disabled"));
     await otherGuest.tap("#entry-up");
     await waitOrder("Second", "Third");
     console.log("PASS drag reordering by both roles, shared order, cancellation and Move up or down");

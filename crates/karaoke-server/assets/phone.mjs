@@ -15,8 +15,6 @@ const playerLabel = pick("now-playing-label");
 const currentTitle = pick("current-title");
 const currentSinger = pick("current-singer");
 const playerIdle = pick("player-idle");
-const playbackGroup = pick("playback-group");
-const loopGroup = pick("loop-group");
 const lineTicket = pick("line-ticket");
 const time = pick("time");
 const seek = pick("seek");
@@ -33,7 +31,6 @@ const loopStart = pick("loop-start");
 const loopEnd = pick("loop-end");
 const loopStartTime = pick("loop-start-time");
 const loopEndTime = pick("loop-end-time");
-const tuningControls = pick("pitch-tempo");
 const pitchValue = pick("pitch");
 const tempoValue = pick("tempo");
 const pitchDown = pick("pitch-down");
@@ -47,7 +44,6 @@ const subtitleSelect = pick("subtitles");
 const subtitleEmpty = pick("subtitle-empty");
 const openFindLyrics = pick("open-find-lyrics");
 const lyricsDialog = pick("lyrics-dialog");
-const lyricControl = pick("lyric-timing-control");
 const lyricQuery = pick("lyric-query");
 const findLyrics = pick("find-lyrics");
 const lyricSearchStatus = pick("lyric-search-status");
@@ -58,7 +54,6 @@ const lyricOffset = pick("lyric-offset");
 const lyricSteps = [["lyric-earlier-second", -1000], ["lyric-earlier", -50], ["lyric-later", 50], ["lyric-later-second", 1000]]
     .map(([id, step]) => [pick(id), step]);
 const lyricReset = pick("lyric-reset");
-const videoTiming = pick("video-timing-control");
 const videoOffset = pick("video-offset");
 const videoEarlier = pick("video-earlier");
 const videoLater = pick("video-later");
@@ -180,6 +175,8 @@ let lyricRetrieval = null;
 let lyricQueryToken = null;
 let downloadsAvailable = false;
 let selectedEntry = null;
+// Whether lyric timing applies to the selected track of the current song.
+let lyricsEditable = false;
 // Active download jobs from the host list, each naming the queue entries waiting for it.
 let hostJobs = [];
 
@@ -313,7 +310,6 @@ function renderDownload() {
         };
     }
     write(downloadDescription, copy ? `${message} ${describeDownloadCopy(copy)}` : message);
-    retryDownload.hidden = !downloadRetryIntent;
     if (!hasIssue && downloadDetails.open) downloadDetails.close();
     const key = downloadKey();
     if ((succeeded || hasIssue) && key !== shownDownload && key !== seenDownload) {
@@ -338,7 +334,7 @@ function syncDownloadControls() {
     const active = ["pending", "running"].includes(downloadProgress?.status);
     const disabled = !live || !downloadsAvailable || active;
     downloadSubmit.disabled = disabled;
-    retryDownload.disabled = disabled;
+    retryDownload.disabled = disabled || !downloadRetryIntent;
     for (const action of youtubeResults.querySelectorAll("button")) action.disabled = disabled;
 }
 
@@ -461,7 +457,6 @@ function renderSeek() {
     seek.disabled = !ranged;
     seekBack.disabled = !ranged;
     seekForward.disabled = !ranged;
-    loopGroup.hidden = !ranged || !confirmedTuning;
     write(seekDuration, ranged ? formatPosition(seekRange.duration_ms) : "");
     const position = view?.playback.position_ms ?? 0;
     const shown = seekGesture === null ? position : seek.valueAsNumber;
@@ -596,7 +591,6 @@ function render(model, identity) {
     currentInstrumental.dataset.instrumentalSong = current?.song_id ?? "";
     renderInstrumental(currentInstrumental);
     playerIdle.hidden = Boolean(current);
-    playbackGroup.hidden = !current;
     if (!current || (loading && previous?.playback !== view.playback)) {
         seekRange = null;
         confirmedTuning = null;
@@ -659,8 +653,6 @@ function renderInstrumental(element) {
 
 function renderTuning() {
     const active = playable() && Boolean(confirmedTuning);
-    tuningControls.hidden = !active;
-    videoTiming.hidden = !active;
     const disabled = !active || confirmedTuning.changing;
     const semitones = confirmedTuning?.semitones ?? 0;
     const tempo = confirmedTuning?.tempo_percent ?? 100;
@@ -680,20 +672,23 @@ function renderTuning() {
 function renderSubtitles() {
     renderLyricRetrieval();
     const active = playable() && Boolean(confirmedSubtitles) && confirmedSubtitles.tracks.length > 0;
-    subtitleSelect.hidden = !active;
     subtitleEmpty.hidden = active || !playable();
     subtitleSelect.disabled = !active || confirmedSubtitles.changing;
     const lyricsActive = active && confirmedLyrics && confirmedSubtitles.selected !== 0
         && confirmedLyrics.play_token === confirmedSubtitles.play_token
         && confirmedLyrics.track_id === confirmedSubtitles.selected;
-    lyricControl.hidden = !lyricsActive;
+    lyricsEditable = Boolean(lyricsActive);
     const offset = confirmedLyrics?.offset_ms ?? 0;
     for (const [control, step] of lyricSteps) {
         control.disabled = !lyricsActive || subtitleSelect.disabled || (step < 0 ? offset + step < -15000 : offset + step > 15000);
     }
     lyricReset.disabled = !lyricsActive || subtitleSelect.disabled || offset === 0;
     write(lyricOffset, describeOffset(offset, t));
-    if (!active) return;
+    if (!active) {
+        // Disabled with no stale tracks from an earlier song.
+        if (subtitleSelect.options.length) subtitleSelect.replaceChildren();
+        return;
+    }
     const options = [{ id: 0, label: t("Off") }, ...confirmedSubtitles.tracks.map(track => {
         const prefix = ["Embedded", "Local"].find(source => track.label.startsWith(source + ": "));
         return prefix ? { ...track, label: t(prefix + ": {label}", { label: track.label.slice(prefix.length + 2) }) } : track;
@@ -779,7 +774,8 @@ function renderAudio() {
     const ready = status === "ready";
     const available = view?.playback.type === "playing" || view?.playback.type === "paused";
     const disabled = !live || !available || !audioSelection || audioSelection.switching;
-    audioBand.hidden = !live || !current || instrumentals === null;
+    // Hidden only on a host without the vocal separator; otherwise shown, disabled when idle.
+    audioBand.hidden = instrumentals === null;
     originalAudio.disabled = disabled;
     instrumentalAudio.disabled = disabled || !ready;
     originalAudio.setAttribute("aria-pressed", String(mode === "original"));
@@ -787,9 +783,9 @@ function renderAudio() {
     instrumentalAudioStatus.hidden = ready || !status;
     write(instrumentalAudioStatus, instrumentalShortLabels[status] ?? "");
     // While the instrumental is still being made, the room can ask to switch over once it is ready.
-    audioAuto.hidden = ready || status === "failed" || !status;
     audioAutoSwitch.checked = audioSelection?.preference === "instrumental";
-    audioAutoSwitch.disabled = disabled;
+    audioAutoSwitch.disabled = disabled || ready || status === "failed" || !status;
+    audioAuto.classList.toggle("disabled", audioAutoSwitch.disabled);
 }
 
 function selectAudio(mode) {
@@ -847,8 +843,8 @@ function openEntry(entry) {
     selectedEntry = entry.entry_id;
     write(entryTitle, entry.title);
     const index = view.pending.findIndex(pending => pending.entry_id === entry.entry_id);
-    entryUp.hidden = index < 1;
-    entryDown.hidden = index + 1 >= view.pending.length;
+    entryUp.disabled = !live || index < 1;
+    entryDown.disabled = !live || index + 1 >= view.pending.length;
     renderEntryDownload();
     entryDialog.showModal();
 }
@@ -1381,7 +1377,7 @@ function setSearch(value) {
 }
 
 search.addEventListener("input", () => {
-    searchClear.hidden = !search.value;
+    searchClear.disabled = !search.value;
     clearTimeout(searchTimer);
     browseRequest?.abort();
     nextOffset = null;
@@ -1485,7 +1481,7 @@ subtitleSelect.addEventListener("change", () => {
     renderSubtitles();
 });
 function adjustLyrics(offset) {
-    if (confirmedLyrics && !lyricControl.hidden && !subtitleSelect.disabled) {
+    if (confirmedLyrics && lyricsEditable && !subtitleSelect.disabled) {
         dispatch({ type: "set_lyric_offset", play_token: confirmedLyrics.play_token,
             track_id: confirmedLyrics.track_id, offset_ms: Math.max(-15000, Math.min(15000, offset)) });
     }

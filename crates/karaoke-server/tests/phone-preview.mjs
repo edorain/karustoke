@@ -10,7 +10,7 @@ import {
 import {
     browser, closedSockets, errors, remoteRequests, start, stopAll, until,
 } from "./harness.mjs";
-import { checkQueuedDownloadRow, checkQuietRoomBar } from "./host-queue.mjs";
+import { checkQueuedDownloadRow, checkQuietRoomBar, checkQuietRoomControls } from "./host-queue.mjs";
 import { checkLocalization } from "./localization.mjs";
 import { checkPitchTempo } from "./pitch-tempo.mjs";
 import { checkProfileButton, checkQueuePictures } from "./profile-button.mjs";
@@ -286,7 +286,7 @@ async function checkDownloadFeedback(open, guest, host) {
     await hostRequester.tap("#download-submit");
     await hostRequester.wait(`${toastText} === 'Enter a valid YouTube video link.'`);
     await hostRequester.tap("#notice-action");
-    assert(await hostRequester.js("document.querySelector('#retry-download').hidden"),
+    assert(await hostRequester.js("document.querySelector('#retry-download').disabled"),
         "invalid links need correction before resubmission");
     console.log("PASS private download failure, reload, retry, host jobs and invalid links");
 }
@@ -377,7 +377,7 @@ async function checkDownloadDismissal(open, guest, host) {
         await client.wait(`${failed} && ${toastText} === 'Download failed.'`);
         assert.equal(await client.js("document.querySelector('#notice-close').hidden"), false, "a failure can be closed");
         await client.tap("#notice-action");
-        await client.wait("document.querySelector('#download-details').open && !document.querySelector('#retry-download').hidden");
+        await client.wait("document.querySelector('#download-details').open && !document.querySelector('#retry-download').disabled");
         await closeSheet(client, "download-details");
         await client.tap("#notice-close");
         await client.call("Page.reload", {});
@@ -778,8 +778,9 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await skip(alex);
     await maya.wait(`document.querySelector('#skip').disabled && document.querySelector('#pause').disabled &&
         document.querySelector('#now-playing-label').textContent === 'Room is quiet'`);
+    await checkQuietRoomControls(maya);
     await showControls(maya, 0);
-    await maya.wait("!document.querySelector('#player-idle').hidden && document.querySelector('#playback-group').hidden");
+    await maya.wait("!document.querySelector('#player-idle').hidden && !document.querySelector('#playback-group').hidden");
     await maya.tap("#player-idle [data-go]");
     await maya.wait("document.querySelector('#player-toggle').getAttribute('aria-expanded') === 'false'");
 
