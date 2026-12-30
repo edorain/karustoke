@@ -514,15 +514,11 @@ impl Engine {
         Ok(())
     }
 
-    /// Shows the paused idle background with its join drawing and exit button.
+    /// Shows the moving idle background with its join drawing and exit hint.
     async fn present_idle(&mut self, drawing: &str) -> io::Result<()> {
         self.reset_window().await?;
         self.window = window::Controls::Idle;
-        self.exchange(load_command(
-            "av://lavfi:color=c=0x141321:s=1280x720:r=1",
-            "lavfi",
-        ))
-        .await?;
+        self.exchange(idle_background_command()).await?;
         self.media = None;
         self.begin_generation(PlayToken::new(0), Showing::Idle);
         loop {
@@ -538,8 +534,10 @@ impl Engine {
                 | None => {}
             }
         }
+        self.exchange(json!(["set_property", "pause", false]))
+            .await?;
         self.exchange(qr_command(Some(drawing))).await?;
-        self.draw_exit_button().await
+        self.draw_exit_hint().await
     }
 
     async fn send(&mut self, command: Value) -> io::Result<()> {
@@ -675,6 +673,29 @@ fn spawn(
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
+}
+
+/// The idle screen's background: the app's night colour with a soft band of coral, violet and
+/// gold turning slowly around the edges, which also hides a TV's edge bleed. A colour wheel is
+/// drawn once and turned at 320x180. A small mask redrawn each frame fades the band out on an
+/// S-curve whose reach drifts along each edge, so the fade never settles into a visible line.
+/// mpv scales the soft result to the screen; text and the QR code stay sharp in the overlay.
+const IDLE_BACKGROUND: &str = concat!(
+    "nullsrc=s=480x480:r=30,trim=end_frame=1,format=gbrp,",
+    "geq=r='(255*pow(0.5+0.5*cos(atan2(Y-240,X-240)),2)+123*pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),2)+255*pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),2))/(pow(0.5+0.5*cos(atan2(Y-240,X-240)),2)+pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),2)+pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),2))'",
+    ":g='(128*pow(0.5+0.5*cos(atan2(Y-240,X-240)),2)+77*pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),2)+223*pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),2))/(pow(0.5+0.5*cos(atan2(Y-240,X-240)),2)+pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),2)+pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),2))'",
+    ":b='(104*pow(0.5+0.5*cos(atan2(Y-240,X-240)),2)+255*pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),2)+131*pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),2))/(pow(0.5+0.5*cos(atan2(Y-240,X-240)),2)+pow(0.5+0.5*cos(atan2(Y-240,X-240)-2.094),2)+pow(0.5+0.5*cos(atan2(Y-240,X-240)+2.094),2))',",
+    "loop=loop=-1:size=1,rotate=a=t*0.12:ow=320:oh=180,format=gbrp[glow];",
+    "color=c=0x100e16:s=320x180:r=30,format=gbrp[night];",
+    "nullsrc=s=80x45:r=30,format=gray,",
+    "geq=lum='220*pow(clip((pow(pow(abs(X-40)/40,4)+pow(abs(Y-22.5)/22.5,4),0.25)-(0.72+0.045*sin(X/9.2+T*0.31)*cos(Y/5.8-T*0.23)+0.025*sin((X+Y)/7.2-T*0.17)))/0.3,0,1),2)*(3-2*clip((pow(pow(abs(X-40)/40,4)+pow(abs(Y-22.5)/22.5,4),0.25)-(0.72+0.045*sin(X/9.2+T*0.31)*cos(Y/5.8-T*0.23)+0.025*sin((X+Y)/7.2-T*0.17)))/0.3,0,1))',",
+    "scale=320:180:flags=bicubic,format=gbrp[edge];",
+    "[night][glow][edge]maskedmerge,format=yuv420p[out0]",
+);
+
+/// Loads the idle background into the window.
+fn idle_background_command() -> Value {
+    load_command(&format!("av://lavfi:{IDLE_BACKGROUND}"), "lavfi")
 }
 
 /// Replaces the current file. The container format applies to this file only,

@@ -1,11 +1,107 @@
-use std::io;
+use std::{io, time::Duration};
 
 use serde_json::{Value, json};
 
 use super::Engine;
 
-const BUTTON: &str = "{\\an7\\pos(520,632)\\p1\\bord0\\shad0\\1c&H55436D&}m 0 0 l 240 0 240 56 0 56\n{\\an5\\pos(640,660)\\fs28\\bord0\\shad0}Exit  ·  Esc";
-const PROMPT: &str = "{\\an7\\pos(340,265)\\p1\\bord0\\shad0\\1c&H211314&}m 0 0 l 600 0 600 190 0 190\n{\\an5\\pos(640,320)\\fs42\\bord0\\shad0}End karaoke session?\n{\\an5\\pos(640,396)\\fs30\\bord0\\shad0}Y — Exit    Esc / N — Cancel";
+/// How long the goodbye stays on the TV before the window closes.
+const GOODBYE_FOR: Duration = Duration::from_secs(2);
+
+/// The idle hint in the top-right corner: the words, then the key, as on a keyboard.
+const HINT: &str = "{\\an6\\pos(1133,110)\\fs22\\bord0\\shad0\\1c&HEED0D9&}End session\n\
+                    {\\an7\\pos(1147,93)\\p1\\bord0\\shad0\\1c&HFFFFFF&\\1a&HDF&}m 8 0 l 48 0 b 52 0 56 4 56 8 l 56 26 b 56 30 52 34 48 34 l 8 34 b 4 34 0 30 0 26 l 0 8 b 0 4 4 0 8 0\n\
+                    {\\an5\\pos(1175,110)\\b1\\fs19\\bord0\\shad0\\1c&HFFFFFF&}Esc";
+/// Where a click opens the prompt from the idle hint.
+const HINT_AREA: Area = Area::new(990.0, 1215.0, 80.0, 140.0);
+/// The two keys on the exit card.
+const END_KEY: Area = Area::new(385.0, 625.0, 410.0, 470.0);
+const KEEP_KEY: Area = Area::new(655.0, 895.0, 410.0, 470.0);
+
+/// A rectangle in the 1280x720 overlay space.
+#[derive(Clone, Copy, Debug)]
+struct Area {
+    left: f64,
+    right: f64,
+    top: f64,
+    bottom: f64,
+}
+
+impl Area {
+    const fn new(left: f64, right: f64, top: f64, bottom: f64) -> Self {
+        Self {
+            left,
+            right,
+            top,
+            bottom,
+        }
+    }
+
+    fn contains(self, x: f64, y: f64) -> bool {
+        (self.left..=self.right).contains(&x) && (self.top..=self.bottom).contains(&y)
+    }
+}
+
+/// The exit card: a shade over the screen, a dark panel like the room notices, and one key
+/// to end the night (coral) beside one to keep it going.
+pub(super) fn prompt() -> String {
+    let key = |area: Area, fill: &str, ink: &str, letter: &str, label: &str| {
+        let (left, top) = (area.left, area.top);
+        let middle = top + 30.0_f64;
+        format!(
+            "{{\\an7\\pos({left},{top})\\p1\\bord0\\shad0\\1c&H{fill}&}}{}\n\
+             {{\\an7\\pos({},{})\\p1\\bord0\\shad0\\1c&H000000&\\1a&HC8&}}{}\n\
+             {{\\an5\\pos({},{middle})\\b1\\fs22\\bord0\\shad0\\1c&H{ink}&}}{letter}\n\
+             {{\\an4\\pos({},{middle})\\b1\\fs25\\bord0\\shad0\\1c&H{ink}&}}{label}",
+            rounded(240, 60, 30),
+            left + 20.0_f64,
+            middle - 17.0_f64,
+            rounded(34, 34, 8),
+            left + 37.0_f64,
+            left + 66.0_f64,
+        )
+    };
+    format!(
+        "{{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\1c&H100A0B&\\1a&H3C&}}m 0 0 l 1280 0 1280 720 0 720\n\
+         {{\\an7\\pos(345,230)\\p1\\bord0\\shad0\\1c&H291A1E&}}{}\n\
+         {{\\an7\\pos(385,262)\\b1\\fs44\\bord0\\shad0\\1c&HFFFFFF&}}End tonight's session?\n\
+         {{\\an7\\pos(385,322)\\fs24\\bord0\\shad0\\1c&HEED0D9&}}Phones will disconnect and the TV goes\\Nback to the desktop.\n\
+         {}\n{}",
+        rounded(590, 270, 28),
+        key(END_KEY, "6880FF", "14142A", "Y", "End session"),
+        key(KEEP_KEY, "443138", "FFFFFF", "N", "Keep going"),
+    )
+}
+
+/// The last thing the room sees. Over a song it covers the paused video; over the idle screen
+/// the edge glow stays and only the words change.
+pub(super) fn goodbye(cover: bool) -> String {
+    let words = "{\\an5\\pos(640,335)\\b1\\fs72\\bord0\\shad0\\1c&HFFFFFF&}Thanks for singing\n\
+                 {\\an5\\pos(640,410)\\fs30\\bord0\\shad0\\1c&HEED0D9&}See you next time";
+    if cover {
+        format!(
+            "{{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\1c&H160E10&}}m 0 0 l 1280 0 1280 720 0 720\n{words}"
+        )
+    } else {
+        words.to_owned()
+    }
+}
+
+/// A rounded rectangle drawing with its top-left corner at the origin.
+fn rounded(width: u32, height: u32, radius: u32) -> String {
+    let (w, h, r) = (width, height, radius.min(width / 2).min(height / 2));
+    let (wr, hr) = (w.saturating_sub(r), h.saturating_sub(r));
+    // Bezier handles 0.552 of the radius long draw quarter circles.
+    let k = r.saturating_mul(552) / 1000;
+    let (rk, wrk, hrk) = (
+        r.saturating_sub(k),
+        wr.saturating_add(k),
+        hr.saturating_add(k),
+    );
+    format!(
+        "m {r} 0 l {wr} 0 b {wrk} 0 {w} {rk} {w} {r} l {w} {hr} b {w} {hrk} {wrk} {h} {wr} {h} \
+         l {r} {h} b {rk} {h} 0 {hrk} 0 {hr} l 0 {r} b 0 {rk} {rk} 0 {r} 0"
+    )
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Input {
@@ -45,32 +141,54 @@ pub(super) enum Action {
     Exit,
 }
 
+/// What the window returns to when the exit card is cancelled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Behind {
+    Idle,
+    Playing,
+}
+
 #[derive(Debug)]
 pub(super) enum Controls {
     Idle,
     Playing,
-    Confirming,
+    Confirming(Behind),
 }
 
 impl Controls {
     pub(super) fn apply(&mut self, input: Input) -> Action {
         match (&*self, input) {
-            (Self::Idle, Input::Escape) | (Self::Confirming, Input::Confirm) => Action::Exit,
-            (Self::Idle, Input::Click(x, y))
-                if (520.0..=760.0).contains(&x) && (632.0..=688.0).contains(&y) =>
-            {
-                Action::Exit
-            }
-            (Self::Playing, Input::Escape) => {
-                *self = Self::Confirming;
+            (Self::Confirming(_), Input::Confirm) => Action::Exit,
+            (Self::Confirming(_), Input::Click(x, y)) if END_KEY.contains(x, y) => Action::Exit,
+            (Self::Idle, Input::Escape) => {
+                *self = Self::Confirming(Behind::Idle);
                 Action::ShowPrompt
             }
-            (Self::Confirming, Input::Escape | Input::Cancel) => {
-                *self = Self::Playing;
+            (Self::Idle, Input::Click(x, y)) if HINT_AREA.contains(x, y) => {
+                *self = Self::Confirming(Behind::Idle);
+                Action::ShowPrompt
+            }
+            (Self::Playing, Input::Escape) => {
+                *self = Self::Confirming(Behind::Playing);
+                Action::ShowPrompt
+            }
+            (Self::Confirming(behind), Input::Escape | Input::Cancel) => {
+                *self = Self::back(*behind);
+                Action::HidePrompt
+            }
+            (Self::Confirming(behind), Input::Click(x, y)) if KEEP_KEY.contains(x, y) => {
+                *self = Self::back(*behind);
                 Action::HidePrompt
             }
             (Self::Idle | Self::Playing, Input::Confirm | Input::Cancel | Input::Click(..))
-            | (Self::Confirming, Input::Click(..)) => Action::None,
+            | (Self::Confirming(_), Input::Click(..)) => Action::None,
+        }
+    }
+
+    const fn back(behind: Behind) -> Self {
+        match behind {
+            Behind::Idle => Self::Idle,
+            Behind::Playing => Self::Playing,
         }
     }
 }
@@ -80,7 +198,7 @@ impl Engine {
         self.bind("ESC", "karaoke-exit").await?;
         match self.window {
             Controls::Idle => self.bind("MBTN_LEFT", "karaoke-exit-click").await,
-            Controls::Playing | Controls::Confirming => {
+            Controls::Playing | Controls::Confirming(_) => {
                 self.bind("y", "karaoke-exit-yes").await?;
                 self.bind("Y", "karaoke-exit-yes").await?;
                 self.bind("n", "karaoke-exit-no").await?;
@@ -112,16 +230,22 @@ impl Engine {
             };
             match self.window.apply(input) {
                 Action::None => {}
-                Action::Exit => return Ok(true),
+                Action::Exit => {
+                    self.say_goodbye().await?;
+                    return Ok(true);
+                }
                 Action::ShowPrompt => {
                     self.exchange(json!(["keybind", "ENTER", "ignore"])).await?;
-                    self.exchange(overlay(PROMPT)).await?;
+                    self.exchange(overlay(&prompt())).await?;
                 }
-                Action::HidePrompt => {
-                    self.bind("ENTER", super::SKIP_MESSAGE).await?;
-                    self.exchange(json!(["osd-overlay", 43_i32, "none", ""]))
-                        .await?;
-                }
+                Action::HidePrompt => match self.window {
+                    Controls::Idle => self.draw_exit_hint().await?,
+                    Controls::Playing | Controls::Confirming(_) => {
+                        self.bind("ENTER", super::SKIP_MESSAGE).await?;
+                        self.exchange(json!(["osd-overlay", 43_i32, "none", ""]))
+                            .await?;
+                    }
+                },
             }
         }
         Ok(false)
@@ -135,8 +259,22 @@ impl Engine {
         Ok(click_position(&mouse, &osd))
     }
 
-    pub(super) async fn draw_exit_button(&mut self) -> io::Result<()> {
-        self.exchange(overlay(BUTTON)).await?;
+    pub(super) async fn draw_exit_hint(&mut self) -> io::Result<()> {
+        self.exchange(overlay(HINT)).await?;
+        Ok(())
+    }
+
+    /// Thanks the room for a moment before the window closes.
+    async fn say_goodbye(&mut self) -> io::Result<()> {
+        let cover = self.showing == super::Showing::Song;
+        if cover {
+            self.exchange(json!(["set_property", "pause", true]))
+                .await?;
+        }
+        self.exchange(super::qr_command(None)).await?;
+        self.exchange(super::notice_command(None)).await?;
+        self.exchange(overlay(&goodbye(cover))).await?;
+        tokio::time::sleep(GOODBYE_FOR).await;
         Ok(())
     }
 }
