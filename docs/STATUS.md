@@ -1,5 +1,10 @@
 # Status
 
+## Songs page: slower fill for older songs (2026-12-30)
+
+- The human agreed on 2026-12-30 to slow the background fill of covers and view counts (LIB14 revised): one fetch an hour instead of every three minutes, and six hours of pause after YouTube blocks a fetch or any download. About 35 older songs now take about 35 idle hours.
+- VERIFIED. New test: a blocked download makes the worker back off once. Formatting, clippy and the server tests pass locally. UNVERIFIED. On Omanja.
+
 ## TV idle screen and exit card (2026-12-30)
 
 - Picked by the human on 2026-12-30 (D26, S01, S06): idea A from the TV idle screen ideas page, after asking that the glow's inner fade not show a line. The idle background is now an FFmpeg graph in mpv (`IDLE_BACKGROUND` in `mpv.rs`): a colour wheel in the app's coral, violet and gold drawn once and turned at 320×180, merged over the night colour `#100e16` through an 80×45 mask redrawn each frame. The mask fades on an S-curve (smoothstep) over a superellipse, and its reach drifts slowly along each edge, so the end of the fade never settles into a line. mpv scales it to the screen and plays it at 30 fps; it stops as soon as a song loads.
