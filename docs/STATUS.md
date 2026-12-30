@@ -4,6 +4,7 @@
 
 - Third step of the Songs home feed. yt-dlp writes the thumbnail as JPEG (`--write-thumbnail --convert-thumbnails jpg`, with its own `--output thumbnail:` placed before the payload's so test fixtures still read the payload), kept as `.karaoke-youtube/<video id>.jpg`; `/art/cover` serves it (LIB13).
 - VERIFIED. New tests: the command asks for a JPEG cover and keeps the payload output last, the cover moves by video ID, the store opens covers by ID only and refuses links, and the route needs a session and a real JPEG. Formatting, clippy and the touched crates' tests pass locally.
+- Older downloads (LIB14): a details worker asks the actor for one video every three minutes and gets one only while downloads and vocal separation are idle; it fetches details and the cover without the media, then a rescan reads them. A block pauses it for an hour. The human approved filling in older songs slowly on 2026-12-30. For about 35 older songs this takes roughly two hours of idle time. New tests cover the fetch command, the candidate choice and the actor handing each older download out once.
 - UNVERIFIED. A real yt-dlp run: that the thumbnail converts to JPEG with the container's ffmpeg and that a conversion failure does not fail the download.
 
 ## Songs page: YouTube details kept with downloads (2026-12-30)
