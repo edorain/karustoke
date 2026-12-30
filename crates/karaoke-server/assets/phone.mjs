@@ -1261,6 +1261,7 @@ async function browse(offset = 0) {
         renderLibrary(page, offset);
         if (offset === 0) showFeed(page);
         renderYoutube();
+        if (offset === 0) youtubeView.searchIfNoMatch();
     } catch {
         if (!request.signal.aborted) write(libraryStatus, t("Search unavailable. Try again."));
     } finally {
