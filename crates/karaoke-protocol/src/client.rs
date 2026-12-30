@@ -1,6 +1,6 @@
 use karaoke_core::{
-    Command, DisplayName, EntryId, LyricOffset, Picture, PitchTempoChange, PlayToken, PracticeLoop,
-    Semitones, SongId, SubtitleChoice, Tempo, VideoOffset, Volume,
+    ClientId, Command, DisplayName, EntryId, LyricOffset, Picture, PitchTempoChange, PlayToken,
+    PracticeLoop, Semitones, SongId, SubtitleChoice, Tempo, VideoOffset, Volume,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -64,6 +64,32 @@ pub enum Intent {
     AddToQueue {
         /// The public song ID.
         song_id: String,
+    },
+    /// Enqueue one request for another singer with host authority.
+    AddToQueueFor {
+        /// The public song ID.
+        song_id: String,
+        /// The singer who will sing it.
+        singer: u64,
+    },
+    /// Hand a pending request to another singer with host authority.
+    SetEntrySinger {
+        /// Pending request ID.
+        entry: u64,
+        /// The singer who will sing it.
+        singer: u64,
+    },
+    /// Rename another singer with host authority.
+    RenameSinger {
+        /// The singer to rename.
+        singer: u64,
+        /// New display name.
+        name: String,
+    },
+    /// Remove another singer and their pending requests with host authority.
+    RemoveSinger {
+        /// The singer to remove.
+        singer: u64,
     },
     /// Remove a request owned by the connected singer.
     RemoveOwnEntry {
@@ -291,6 +317,10 @@ impl Intent {
             | Self::SetNormalizationParameter { .. }
             | Self::ResetNormalization
             | Self::SetLyricStyle { .. }
+            | Self::AddToQueueFor { .. }
+            | Self::SetEntrySinger { .. }
+            | Self::RenameSinger { .. }
+            | Self::RemoveSinger { .. }
             | Self::SetNormalization { .. } => true,
             Self::RequestDownload { .. }
             | Self::RequestDownloadWithOptions { .. }
@@ -338,6 +368,10 @@ impl Intent {
             | Self::RequestDownloadAndQueue { .. }
             | Self::CancelDownload { .. }
             | Self::AddToQueue { .. }
+            | Self::AddToQueueFor { .. }
+            | Self::SetEntrySinger { .. }
+            | Self::RenameSinger { .. }
+            | Self::RemoveSinger { .. }
             | Self::RemoveOwnEntry { .. }
             | Self::RemoveAnyEntry { .. }
             | Self::Reorder { .. }
@@ -376,6 +410,10 @@ impl TryFrom<Intent> for Command {
             Intent::AddToQueue { song_id } => {
                 Self::AddToQueue(SongId::new(song_id).ok_or(invalid)?)
             }
+            Intent::AddToQueueFor { .. }
+            | Intent::SetEntrySinger { .. }
+            | Intent::RenameSinger { .. }
+            | Intent::RemoveSinger { .. } => return singer_command(&intent),
             Intent::RemoveOwnEntry { entry } => Self::RemoveOwnEntry(EntryId::new(entry)),
             Intent::RemoveAnyEntry { entry } => Self::RemoveAnyEntry(EntryId::new(entry)),
             Intent::Reorder { entry, after } => Self::Reorder {
@@ -418,19 +456,58 @@ impl TryFrom<Intent> for Command {
             | Intent::SetLyricOffset { .. }
             | Intent::SetVideoOffset { .. }
             | Intent::SelectSubtitle { .. } => return tuning_command(&intent),
-            Intent::SetPracticeLoop {
-                play_token,
-                start_ms,
-                end_ms,
-            } => Self::Tune(
-                PlayToken::new(play_token),
-                PitchTempoChange::Loop(Some(PracticeLoop::new(start_ms, end_ms).ok_or(invalid)?)),
-            ),
-            Intent::ClearPracticeLoop { play_token } => {
-                Self::Tune(PlayToken::new(play_token), PitchTempoChange::Loop(None))
+            Intent::SetPracticeLoop { .. } | Intent::ClearPracticeLoop { .. } => {
+                return loop_command(&intent);
             }
             Intent::SetVolume { percent } => Self::SetVolume(Volume::new(percent).ok_or(invalid)?),
         })
+    }
+}
+
+/// Host commands that act for or on another singer.
+fn singer_command(intent: &Intent) -> Result<Command, WireRejection> {
+    let invalid = WireRejection::InvalidCommand;
+    if let Intent::AddToQueueFor { song_id, singer } = intent {
+        let song = SongId::new(song_id.clone()).ok_or(invalid)?;
+        Ok(Command::AddToQueueFor(song, ClientId::new(*singer)))
+    } else if let Intent::SetEntrySinger { entry, singer } = *intent {
+        Ok(Command::SetEntrySinger {
+            entry: EntryId::new(entry),
+            singer: ClientId::new(singer),
+        })
+    } else if let Intent::RenameSinger { singer, name } = intent {
+        Ok(Command::RenameSinger(
+            ClientId::new(*singer),
+            valid_name(name.clone())?,
+        ))
+    } else if let Intent::RemoveSinger { singer } = *intent {
+        Ok(Command::RemoveSinger(ClientId::new(singer)))
+    } else {
+        Err(invalid)
+    }
+}
+
+/// Sets or clears the shared practice loop.
+fn loop_command(intent: &Intent) -> Result<Command, WireRejection> {
+    let invalid = WireRejection::InvalidCommand;
+    if let Intent::SetPracticeLoop {
+        play_token,
+        start_ms,
+        end_ms,
+    } = *intent
+    {
+        let range = PracticeLoop::new(start_ms, end_ms).ok_or(invalid)?;
+        Ok(Command::Tune(
+            PlayToken::new(play_token),
+            PitchTempoChange::Loop(Some(range)),
+        ))
+    } else if let Intent::ClearPracticeLoop { play_token } = *intent {
+        Ok(Command::Tune(
+            PlayToken::new(play_token),
+            PitchTempoChange::Loop(None),
+        ))
+    } else {
+        Err(invalid)
     }
 }
 

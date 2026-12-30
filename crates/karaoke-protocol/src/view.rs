@@ -226,6 +226,18 @@ pub enum WireEvent {
     },
     /// Pending requests were cleared.
     PendingCleared,
+    /// A pending request now belongs to another singer.
+    EntrySingerChanged {
+        /// Request ID.
+        entry_id: u64,
+        /// The singer who will sing it.
+        singer_id: u64,
+    },
+    /// The host removed a singer; their pending requests were removed first.
+    SingerRemoved {
+        /// The removed singer.
+        singer_id: u64,
+    },
     /// The media library published a replacement catalog.
     CatalogReplaced,
     /// A singer joined or changed their display name.
@@ -233,6 +245,18 @@ pub enum WireEvent {
         /// Identity and current display name.
         singer: SingerView,
     },
+}
+
+fn singer_view(
+    singer: karaoke_core::ClientId,
+    name: &karaoke_core::DisplayName,
+    picture: Option<karaoke_core::Picture>,
+) -> SingerView {
+    SingerView {
+        client_id: singer.get(),
+        name: name.as_str().to_owned(),
+        picture: picture.map(karaoke_core::Picture::get),
+    }
 }
 
 impl From<&Event> for WireEvent {
@@ -269,6 +293,13 @@ impl From<&Event> for WireEvent {
                 after: after.map(karaoke_core::EntryId::get),
             },
             Event::PendingCleared => Self::PendingCleared,
+            Event::EntrySingerChanged { entry, singer } => Self::EntrySingerChanged {
+                entry_id: entry.get(),
+                singer_id: singer.get(),
+            },
+            Event::SingerRemoved(singer) => Self::SingerRemoved {
+                singer_id: singer.get(),
+            },
             Event::CatalogReplaced => Self::CatalogReplaced,
             Event::SingerRenamed {
                 singer,
@@ -280,18 +311,10 @@ impl From<&Event> for WireEvent {
                 name,
                 picture,
             } => Self::SingerChanged {
-                singer: SingerView {
-                    client_id: singer.get(),
-                    name: name.as_str().to_owned(),
-                    picture: picture.map(karaoke_core::Picture::get),
-                },
+                singer: singer_view(*singer, name, *picture),
             },
             Event::SingerJoined { singer, name } => Self::SingerChanged {
-                singer: SingerView {
-                    client_id: singer.get(),
-                    name: name.as_str().to_owned(),
-                    picture: None,
-                },
+                singer: singer_view(*singer, name, None),
             },
         }
     }

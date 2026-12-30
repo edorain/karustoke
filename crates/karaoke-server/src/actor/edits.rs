@@ -137,6 +137,10 @@ impl Session {
                 Edit::Delete(song)
             }
             Intent::AddToQueue { .. }
+            | Intent::AddToQueueFor { .. }
+            | Intent::SetEntrySinger { .. }
+            | Intent::RenameSinger { .. }
+            | Intent::RemoveSinger { .. }
             | Intent::RemoveOwnEntry { .. }
             | Intent::RemoveAnyEntry { .. }
             | Intent::Reorder { .. }

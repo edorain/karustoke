@@ -248,65 +248,44 @@ impl Session {
         role: Role,
         intent: &Intent,
     ) -> Option<Outcome> {
-        let outcome = match intent {
-            Intent::RequestDownload { url } => {
-                self.downloads
-                    .request(singer, url, DownloadOptions::default())
-            }
-            Intent::RequestDownloadWithOptions {
-                url,
-                quality,
-                captions,
-            } => self
-                .downloads
-                .request(singer, url, download_options(*quality, *captions)),
-            Intent::RequestDownloadAndQueue {
-                url,
-                quality,
-                captions,
-            } => self.request_download_and_queue(
+        let outcome = self.download_request(singer, role, intent)?;
+        Some(self.download_outcome(outcome))
+    }
+
+    fn download_request(
+        &mut self,
+        singer: ClientId,
+        role: Role,
+        intent: &Intent,
+    ) -> Option<Result<JobId, WireRejection>> {
+        Some(if let Intent::RequestDownload { url } = intent {
+            self.downloads
+                .request(singer, url, DownloadOptions::default())
+        } else if let Intent::RequestDownloadWithOptions {
+            url,
+            quality,
+            captions,
+        } = intent
+        {
+            self.downloads
+                .request(singer, url, download_options(*quality, *captions))
+        } else if let Intent::RequestDownloadAndQueue {
+            url,
+            quality,
+            captions,
+        } = intent
+        {
+            self.request_download_and_queue(
                 singer,
                 role,
                 url,
                 download_options(*quality, *captions),
-            ),
-            Intent::CancelDownload { job_id } => self.cancel_download(role, JobId::new(*job_id)),
-            Intent::AddToQueue { .. }
-            | Intent::RemoveOwnEntry { .. }
-            | Intent::RemoveAnyEntry { .. }
-            | Intent::Reorder { .. }
-            | Intent::ClearQueue
-            | Intent::RescanLibrary
-            | Intent::RenameSong { .. }
-            | Intent::DeleteSong { .. }
-            | Intent::EditSongDetails { .. }
-            | Intent::RefreshSongDetails { .. }
-            | Intent::RenameSelf { .. }
-            | Intent::SelectPicture { .. }
-            | Intent::Skip
-            | Intent::UndoSkip
-            | Intent::Restart
-            | Intent::Pause
-            | Intent::Resume
-            | Intent::Seek { .. }
-            | Intent::SelectAudio { .. }
-            | Intent::SetPitch { .. }
-            | Intent::SetTempo { .. }
-            | Intent::SetVideoOffset { .. }
-            | Intent::SetLyricOffset { .. }
-            | Intent::SetPracticeLoop { .. }
-            | Intent::ClearPracticeLoop { .. }
-            | Intent::SelectSubtitle { .. }
-            | Intent::FindLyrics { .. }
-            | Intent::ChooseLyrics { .. }
-            | Intent::SetNormalizationParameter { .. }
-            | Intent::ResetNormalization
-            | Intent::SetLyricStyle { .. }
-            | Intent::SetNormalization { .. }
-            | Intent::SetJoinQr { .. }
-            | Intent::SetVolume { .. } => return None,
-        };
-        Some(self.download_outcome(outcome))
+            )
+        } else if let Intent::CancelDownload { job_id } = *intent {
+            self.cancel_download(role, JobId::new(job_id))
+        } else {
+            return None;
+        })
     }
 
     fn download_outcome(&mut self, outcome: Result<JobId, WireRejection>) -> Outcome {

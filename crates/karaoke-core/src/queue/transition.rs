@@ -8,6 +8,7 @@ use crate::{Playback, SongId};
 
 mod downloads;
 mod playback;
+mod singers;
 pub use downloads::{discard_download, install_download};
 pub use playback::apply_player_event;
 
@@ -28,13 +29,17 @@ pub fn apply(state: &State, command: Command, ctx: &Ctx) -> Result<Applied, Reje
     // The actor can publish this owned snapshot only after the full change succeeds.
     let mut next = state.clone();
     let events = match command {
-        Command::AddToQueue(song) => add_to_queue(&mut next, song, ctx)?,
-        Command::QueueDownload(title) => enqueue(&mut next, None, title, ctx)?,
+        Command::AddToQueue(song) => add_to_queue(&mut next, song, ctx.client, ctx)?,
+        Command::QueueDownload(title) => enqueue(&mut next, None, title, ctx.client, ctx)?,
         Command::RemoveOwnEntry(entry) => remove_pending(&mut next, entry, Some(ctx.client))?,
         Command::RemoveAnyEntry(entry) => remove_pending(&mut next, entry, None)?,
         Command::Reorder { entry, after } => reorder_pending(&mut next, entry, after)?,
         Command::ClearQueue => clear_pending(&mut next),
         Command::RenameSelf(name) => rename(&mut next, ctx.client, name),
+        Command::AddToQueueFor(song, singer) => singers::add_for(&mut next, song, singer, ctx)?,
+        Command::SetEntrySinger { entry, singer } => singers::hand_over(&mut next, entry, singer)?,
+        Command::RenameSinger(singer, name) => singers::rename_singer(&mut next, singer, name)?,
+        Command::RemoveSinger(singer) => singers::remove_singer(&mut next, singer, ctx.client)?,
         Command::SelectPicture(picture) => select_picture(&mut next, ctx.client, picture)?,
         Command::RescanLibrary | Command::SetNormalization | Command::SetLyricStyle => Vec::new(),
         Command::SetJoinQr(visible) => {
@@ -133,7 +138,13 @@ fn update_catalog(
 
 const fn requires_host(command: &Command) -> bool {
     match command {
-        Command::RescanLibrary | Command::SetNormalization | Command::SetLyricStyle => true,
+        Command::RescanLibrary
+        | Command::SetNormalization
+        | Command::SetLyricStyle
+        | Command::AddToQueueFor(..)
+        | Command::SetEntrySinger { .. }
+        | Command::RenameSinger(..)
+        | Command::RemoveSinger(_) => true,
         Command::RemoveAnyEntry(_)
         | Command::Reorder { .. }
         | Command::ClearQueue
@@ -156,19 +167,25 @@ const fn requires_host(command: &Command) -> bool {
     }
 }
 
-fn add_to_queue(state: &mut State, song: SongId, ctx: &Ctx) -> Result<Vec<Event>, Rejection> {
+fn add_to_queue(
+    state: &mut State,
+    song: SongId,
+    singer: ClientId,
+    ctx: &Ctx,
+) -> Result<Vec<Event>, Rejection> {
     let title = state
         .catalog
         .get(&song)
         .ok_or(Rejection::UnknownSong)?
         .clone();
-    enqueue(state, Some(song), title, ctx)
+    enqueue(state, Some(song), title, singer, ctx)
 }
 
 fn enqueue(
     state: &mut State,
     song: Option<SongId>,
     title: String,
+    singer: ClientId,
     ctx: &Ctx,
 ) -> Result<Vec<Event>, Rejection> {
     let id = ctx
@@ -179,7 +196,7 @@ fn enqueue(
         id,
         song,
         title,
-        singer: ctx.client,
+        singer,
     };
     let mut events = vec![Event::EntryAdded(entry.clone())];
     state.pending.push(entry);

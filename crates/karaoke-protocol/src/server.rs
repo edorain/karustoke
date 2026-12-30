@@ -46,6 +46,10 @@ pub enum WireRejection {
     UnknownSong,
     /// The target or anchor is absent from pending requests.
     EntryNotPending,
+    /// The singer named by a host command is no longer in the session.
+    UnknownSinger,
+    /// The named singer's song is current, so they cannot be removed yet.
+    SingerOnMic,
     /// The move anchors the moving request to itself.
     SelfAnchor,
     /// The playback phase does not support this command.
@@ -81,6 +85,8 @@ impl From<Rejection> for WireRejection {
             Rejection::UnknownSong => Self::UnknownSong,
             Rejection::SongInUse => Self::SongInUse,
             Rejection::EntryNotPending => Self::EntryNotPending,
+            Rejection::UnknownSinger => Self::UnknownSinger,
+            Rejection::SingerOnMic => Self::SingerOnMic,
             Rejection::SelfAnchor => Self::SelfAnchor,
             Rejection::StalePlayback => Self::Stale,
             Rejection::InvalidPlaybackState => Self::InvalidPlaybackState,

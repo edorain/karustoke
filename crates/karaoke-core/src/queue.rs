@@ -168,6 +168,15 @@ impl Picture {
 pub enum Command {
     /// Adds an intentional request for the authenticated singer.
     AddToQueue(SongId),
+    /// Adds a request on behalf of another registered singer with host authority.
+    AddToQueueFor(SongId, ClientId),
+    /// Changes which registered singer a pending request belongs to, with host authority.
+    SetEntrySinger {
+        /// The pending request.
+        entry: EntryId,
+        /// The singer who will sing it.
+        singer: ClientId,
+    },
     /// Queues an admitted download under a provisional title.
     QueueDownload(String),
     /// Removes a pending request owned by the authenticated singer.
@@ -185,6 +194,10 @@ pub enum Command {
     ClearQueue,
     /// Changes the authenticated singer's display name.
     RenameSelf(DisplayName),
+    /// Changes another singer's display name with host authority.
+    RenameSinger(ClientId, DisplayName),
+    /// Removes another singer and their pending requests with host authority.
+    RemoveSinger(ClientId),
     /// Changes the authenticated singer’s profile picture.
     SelectPicture(Option<Picture>),
     /// Requests a catalog rescan with host authority.
@@ -263,6 +276,15 @@ pub enum Event {
     },
     /// All pending requests were removed.
     PendingCleared,
+    /// A pending request now belongs to another singer.
+    EntrySingerChanged {
+        /// The pending request.
+        entry: EntryId,
+        /// The singer who will sing it.
+        singer: ClientId,
+    },
+    /// The host removed a singer; their pending requests were removed before this event.
+    SingerRemoved(ClientId),
     /// A successful scan replaced the catalog.
     CatalogReplaced,
     /// A new singer was registered for this session.
@@ -301,6 +323,12 @@ pub enum Rejection {
     /// The trusted sender is absent from this session.
     #[error("the singer is not registered in this session")]
     UnknownClient,
+    /// The singer named by a host command is absent from this session.
+    #[error("the named singer is not in this session")]
+    UnknownSinger,
+    /// The named singer's song is current, so they cannot be removed yet.
+    #[error("the singer is on the mic")]
+    SingerOnMic,
     /// The server tried to register an existing singer ID.
     #[error("the singer is already registered in this session")]
     ClientAlreadyRegistered,

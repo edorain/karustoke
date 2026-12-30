@@ -19,6 +19,7 @@ import { checkPitchTempo } from "./pitch-tempo.mjs";
 import { checkProfileButton, checkQueuePictures } from "./profile-button.mjs";
 import { checkQueueDrag } from "./queue-drag.mjs";
 import { checkSeekAndLoop } from "./seek-loop.mjs";
+import { checkSingers } from "./singers.mjs";
 import { checkScrollCue } from "./scroll-cue.mjs";
 import { checkToast } from "./toast.mjs";
 import { checkUiMotion } from "./ui-motion.mjs";
@@ -752,6 +753,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await rename(maya, "Maya");
     await checkPictures(alex, maya);
     await checkProfileButton(alex, maya);
+    await checkSingers(host, maya);
     await add(alex, "First");
     await alex.wait("!document.querySelector('#pause').disabled");
     await search(alex, "");

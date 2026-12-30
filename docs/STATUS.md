@@ -1,5 +1,11 @@
 # Status
 
+## Host controls for the singers in the room (2026-12-30)
+
+- Asked for by the human on 2026-12-30: "In host, try to expose more controls, reasonably." Of the seven controls proposed he chose all. This first batch is the singers list and picking the singer (HOSTUI08, HOSTUI09). New host-only intents `add_to_queue_for`, `set_entry_singer`, `rename_singer` and `remove_singer`, new events `entry_singer_changed` and `singer_removed`, and rejections `unknown_singer` and `singer_on_mic`. The core keeps these in `queue/transition/singers.rs`; the actor retires a removed singer's tokens, receipts and connections and tells their phones the session is invalid. The phone draws the list from `singers.mjs`.
+- VERIFIED. New core tests cover host-only admission, adding for and handing a song to another singer, renaming, removal with their waiting songs, and refusing to remove the host or the singer on the mic. New actor tests cover the wire path, the guest rejection and the removed singer's token and connection. New node tests cover the two events and the choice helpers. A new Chromium check renames a guest from the host's list (CI only; no Chromium here). Two protocol and one actor function were split to stay under the line limit, without changing behaviour. The known separator cache test failed in a parallel workspace run here, as before, and passes alone.
+- UNVERIFIED. The list and the two choices on a physical phone.
+
 ## Views and times sung on host Library rows (2026-12-30)
 
 - Asked by the human on 2026-12-30 ("Yes" to showing them on each host Library row). LIB18: each host row reads like "1.2M views · Sung 3 times", leaving out what is unknown and hiding when nothing is.

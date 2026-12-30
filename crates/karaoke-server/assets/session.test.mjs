@@ -7,6 +7,7 @@ import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
 import { createYoutube } from "./youtube.mjs";
+import { queueTarget, singerChoices, waitingCount } from "./singers.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
 const second = { entry_id: 2, song_id: "Café.mp4", title: "Café", singer_id: 9 };
@@ -554,4 +555,34 @@ test("lyric candidates put the recordings closest to the video's length first an
     assert.deepEqual(rankLyricCandidates(candidates, null).map(({ id, matches }) => [id, matches]),
         [[1, false], [2, false], [3, false], [4, false]]);
     assert.equal(candidates[0].matches, undefined, "the input stays as it was");
+});
+
+test("a host hands a waiting song to another singer and removes a singer with their songs", () => {
+    const initial = installSnapshot(snapshot(2, [first, second, third]));
+    initial.state.singers = [{ client_id: 9, name: "Ean" }, { client_id: 4, name: "Singer 4" }];
+    const handed = applyRevision(initial, batch(3, { type: "entry_singer_changed", entry_id: 2, singer_id: 4 }));
+    assert.equal(handed.status, "applied");
+    assert.deepEqual(handed.model.state.pending.map(entry => entry.singer_id), [9, 4, 4]);
+    const removed = applyRevision(handed.model, batch(4,
+        { type: "entry_removed", entry_id: 2 },
+        { type: "entry_removed", entry_id: 3 },
+        { type: "singer_removed", singer_id: 4 },
+    ));
+    assert.equal(removed.status, "applied");
+    assert.deepEqual(removed.model.state.pending, [first]);
+    assert.deepEqual(removed.model.state.singers, [{ client_id: 9, name: "Ean" }]);
+    assert.equal(applyRevision(initial, batch(3, { type: "entry_singer_changed", entry_id: 8, singer_id: 4 })).status, "resync");
+});
+
+test("host singer choices put the host first and fall back to the host when a singer leaves", () => {
+    const singers = [{ client_id: 7, name: "Mei" }, { client_id: 2, name: "Ean" }, { client_id: 5, name: "Singer 5" }];
+    assert.deepEqual(singerChoices(singers, 2), [
+        { id: 2, label: "Me (Ean)" },
+        { id: 5, label: "Singer 5" },
+        { id: 7, label: "Mei" },
+    ]);
+    assert.equal(queueTarget(7, singers, 2), 7);
+    assert.equal(queueTarget(3, singers, 2), 2, "a singer who left falls back to the host");
+    assert.equal(queueTarget(null, singers, 2), 2);
+    assert.equal(waitingCount([first, second, third], 9), 2);
 });

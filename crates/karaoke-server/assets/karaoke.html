@@ -209,6 +209,7 @@
                         <input id="search" type="search" enterkeyhint="search" aria-label="Find songs" placeholder="Song, artist or YouTube link" maxlength="256" disabled>
                         <button id="search-clear" type="button" class="search-clear" aria-label="Clear search" hidden>✕</button>
                     </form>
+                    <label id="queue-for" class="queue-for" data-host hidden>Adding songs for <select id="queue-for-singer"></select></label>
                     <section id="youtube" class="block" aria-labelledby="youtube-heading" hidden>
                         <h2 id="youtube-heading">Looking for another version?</h2>
                         <p id="youtube-term"></p>
@@ -309,6 +310,11 @@
                 <button type="button" class="picture-choice" data-picture="4" aria-label="Owl" aria-pressed="false" disabled><span class="avatar"><svg aria-hidden="true"><use href="#picture-4"/></svg></span></button>
             </div>
         </fieldset>
+        <section id="singers" class="singers" data-host hidden aria-labelledby="singers-heading">
+            <h3 id="singers-heading">Singers in the room</h3>
+            <p id="singers-alone" class="hint" hidden>Only you so far. Guests show up here once they scan the QR on the TV.</p>
+            <ul id="singer-list" class="rows" aria-labelledby="singers-heading"></ul>
+        </section>
         <div id="host-access" hidden><a class="wide soft mode-link" href="/host">Show Host controls</a></div>
         <a id="return-guest" class="wide soft mode-link" href="/" hidden>Return to Guest mode</a>
         <!--local-tv-link-->
@@ -318,6 +324,7 @@
     <dialog id="entry-dialog" class="sheet" aria-labelledby="entry-heading">
         <div class="between"><h2 id="entry-heading">Queue request</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
         <p id="entry-title"></p>
+        <label id="entry-singer-control" class="entry-singer" data-host hidden>Sung by <select id="entry-singer"></select></label>
         <button id="entry-up" type="button" class="wide soft" disabled>Move up</button>
         <button id="entry-down" type="button" class="wide soft" disabled>Move down</button>
         <button id="entry-cancel-download" type="button" class="wide soft" data-host hidden>Cancel download</button>

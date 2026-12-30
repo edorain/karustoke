@@ -46,6 +46,14 @@ function applyEvent(state, event) {
         }
         case "pending_cleared":
             return { ...state, pending: [] };
+        case "entry_singer_changed":
+            if (!state.pending.some(entry => entry.entry_id === event.entry_id)) return null;
+            return {
+                ...state,
+                pending: state.pending.map(entry => entry.entry_id === event.entry_id ? { ...entry, singer_id: event.singer_id } : entry),
+            };
+        case "singer_removed":
+            return { ...state, singers: state.singers.filter(singer => singer.client_id !== event.singer_id) };
         case "playback_loading":
             if (playback.entry?.entry_id !== event.entry.entry_id
                 && !state.pending.some(entry => entry.entry_id === event.entry.entry_id)) return null;
@@ -110,6 +118,8 @@ const rejectionText = {
     invalid_command: "The request was invalid.",
     unknown_song: "That song is no longer in the library.",
     entry_not_pending: "That request is no longer in the queue.",
+    unknown_singer: "That singer has left the session.",
+    singer_on_mic: "That singer is on the mic. Try again once their song ends.",
     self_anchor: "That request cannot move to its own position.",
     audio_unavailable: "The requested audio is unavailable for this song.",
     invalid_playback_state: "That control is unavailable right now.",
