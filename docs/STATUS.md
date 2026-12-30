@@ -1,5 +1,10 @@
 # Status
 
+## TV idle glow: even corners (2026-12-30)
+
+- Reported by the human on 2026-12-30 with a TV photo after the toned-down glow: "the edges are good now. But the corner seems too protruding." The mask was a superellipse scaled to the screen's width and height separately, so the dark middle had large rounded corners and the glow made bright wedges there (and the top and bottom band was thinner than the sides). The mask now uses the distance in mask pixels from a rectangle inset the same amount on every side, with a small corner radius (about 40 screen pixels), so the band has one width all round and the corners stay tight. The fade is wider (5 mask pixels) and the edge drift smaller, so the softer edge still never sits in one line.
+- VERIFIED. The graph runs in FFmpeg 6.1 here at about 21% of one core (4.3 CPU-seconds for 20 seconds of frames; `hypot` costs a little more), and libass renders over it were checked by eye. UNVERIFIED. The corners on the attached TV.
+
 ## Tap the cover to add (2026-12-30)
 
 - The human found the + Add pill under every feed card took too much room and that tapping a cover did nothing, and on 2026-12-30 chose option A of the song card mock-up: the cover is the Add button with a + badge that reads ✓ while the song waits in the queue, library rows use the same round + / ✓ button, and the Added toast offers Undo instead of Queue (LAY04, LIB15, UI08 revised). Undo removes this phone's newest request for that song. Cards keep the artist line even when empty, so a row lines up.
