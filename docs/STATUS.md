@@ -1,5 +1,10 @@
 # Status
 
+## Tap the cover to add (2026-12-30)
+
+- The human found the + Add pill under every feed card took too much room and that tapping a cover did nothing, and on 2026-12-30 chose option A of the song card mock-up: the cover is the Add button with a + badge that reads ✓ while the song waits in the queue, library rows use the same round + / ✓ button, and the Added toast offers Undo instead of Queue (LAY04, LIB15, UI08 revised). Undo removes this phone's newest request for that song. Cards keep the artist line even when empty, so a row lines up.
+- VERIFIED. Node session tests pass; a jsdom run drew covers with + and ✓ badges, no pills, and a cover tap added the song. Browser checks that read the old pill and toast changed in `test-change:` commits. UNVERIFIED. The Chromium suite (CI only) and on the phone.
+
 ## Find lyrics results show each length (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a screenshot: the found recordings sat in a dropdown that cut each line, so their lengths could not be compared with the video's, and the "Choose the matching recording · video 5:15" line ran into the Search button. The results are now a list of tappable rows, each with its length first, then title and artist · album. Recordings within 3 s of the video are marked Matches and listed first, the closest one is picked by default, and the status line has room above and below.
