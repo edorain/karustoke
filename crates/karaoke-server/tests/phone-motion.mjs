@@ -40,12 +40,14 @@ async function checkAddAndLeave(adder, watcher) {
     const before = await queueTitles(watcher);
     await add(adder, "First");
     await adder.wait(`document.querySelector('#songs button[aria-label="Add First"]')?.classList.contains('added') &&
-        getComputedStyle(document.querySelector('#songs button[aria-label="Add First"]'), '::after').content.includes('Added')`,
-    "the accepted Add button reads ✓ Added");
-    assert.equal(await adder.js(`document.querySelector('#songs button[aria-label="Add First"]').textContent`), "+ Add",
-        "the button keeps its own label underneath");
+        getComputedStyle(document.querySelector('#songs button[aria-label="Add First"]'), '::after').content.includes('✓')`,
+    "the accepted round Add button shows ✓");
     await adder.wait(`!document.querySelector('#songs button[aria-label="Add First"]')?.classList.contains('added')`,
-        "the tick goes after a moment");
+        "the flash goes after a moment");
+    await adder.wait(`(() => {
+        const button = document.querySelector('#songs button[aria-label="Add First"]');
+        return button.textContent === (button.hasAttribute('data-queued') ? '✓' : '+');
+    })()`, "the button then reads ✓ while the song waits in the queue, + otherwise");
     await search(adder, "");
     await watcher.wait(`(() => {
         const shown = Array.from(document.querySelectorAll('#queue-entries .row-text strong'), title => title.textContent);
