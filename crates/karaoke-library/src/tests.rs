@@ -15,7 +15,7 @@ use karaoke_core::{
     Role, SongId, State, apply, apply_player_event, replace_catalog,
 };
 
-use crate::{Catalog, FileMediaStore, MediaStore, ScanWarningReason};
+use crate::{Catalog, FileMediaStore, GivenName, MediaStore, ScanWarningReason};
 
 #[test]
 fn rename_moves_unicode_media_and_matching_subtitles_in_the_same_folder() {
@@ -665,4 +665,27 @@ fn titles_sort_by_the_song_name_the_songs_page_shows() {
         ],
         "Delicate, fen, ge, Hello, Over You"
     );
+}
+
+#[test]
+fn a_name_given_by_the_host_moves_a_song_in_the_order() {
+    let (root, store) = fixture();
+    for path in ["Alpha.mp4", "Beta.mp4", "Gamma.mp4"] {
+        fs::write(root.path().join(path), b"fixture").expect("write media fixture");
+    }
+    let mut catalog = Catalog::new(store.scan().expect("scan library").songs);
+    catalog.reorder(|song| {
+        (song.title == "Alpha").then(|| GivenName {
+            title: "Zulu".to_owned(),
+            artist: Some("Someone".to_owned()),
+        })
+    });
+    let order: Vec<_> = catalog.search("").map(|song| song.title.as_str()).collect();
+    assert_eq!(order, ["Beta", "Gamma", "Alpha"], "Alpha now files under Z");
+    assert_eq!(
+        catalog.search("alpha").count(),
+        1,
+        "search still finds the file's title"
+    );
+    assert_eq!(catalog.search("someone").count(), 1, "and the given artist");
 }

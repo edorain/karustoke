@@ -1,5 +1,12 @@
 # Status
 
+## Host song details and the Dec 31 Songs fixes (2026-12-30)
+
+- Asked by the human on 2026-12-30: host controls to change how a song shows and to fetch its `YouTube` details again (LIB17); Title A–Z that matched what the page shows; a mark on the playing song; and Artists and other See all pages without the app header.
+- Title A–Z now orders by the parsed song name (Chinese by pinyin) with the whole title breaking ties; it had ordered by the whole video title, so "Damien Rice - Delicate" filed under D for Damien. The song on now shows ▶ on its cover badge and round row button. See all pages open at their top without the app header, keep their back row in view and return the feed where it was.
+- Host Edit sets the song name and artist, saved in `.karaoke-song-names-v1`; Refresh cover and views from YouTube queues a details fetch ahead of older songs, under the same back-off.
+- Counts the human asked about: `YouTube` views are kept with each download (LIB12) and shown only as "N views" on Popular on YouTube cards; all-time play counts are kept (LIB16) and shown only as "Sung N times" on Room favourites cards. Neither shows in the host Library yet.
+- VERIFIED. New tests: order by song name and by a host's name, search by a host's artist, name file round trip and validation, host-only editing, unknown songs and long names refused, and a refresh going first and once. Formatting, clippy and the server, library and node tests pass locally. UNVERIFIED. The Chromium suite (CI only); a real refresh on Omanja.
 ## Find lyrics: Use lyrics pinned to the bottom (2026-12-30)
 
 - Asked by the human on 2026-12-30 with a screenshot: after a search, Use lyrics sat far below the results list. It is now pinned to the bottom of the sheet while the list scrolls under it, gold, and names the picked recording's length ("Use lyrics · 3:44"). Once results show, the pills and search field fold into one "Searched for …" line with Change search, which opens them again.

@@ -14,6 +14,15 @@ pub struct Catalog {
     folders: Vec<String>,
 }
 
+/// A song's name and artist as a host set them for the Songs page.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct GivenName {
+    /// The song's name.
+    pub title: String,
+    /// Who sings it, if the host named someone.
+    pub artist: Option<String>,
+}
+
 #[derive(Debug)]
 struct IndexedSong {
     search_key: String,
@@ -32,18 +41,43 @@ impl Catalog {
             .into_iter()
             .map(str::to_owned)
             .collect();
-        let mut entries: Vec<_> = songs
+        let entries: Vec<_> = songs
             .into_iter()
             .map(|song| IndexedSong {
                 search_key: search_key(&song.title),
-                sort_key: title_order(&song.title),
+                sort_key: title_order(&song.title, None),
                 song,
             })
             .collect();
-        entries.sort_unstable_by(|left, right| {
+        let mut catalog = Self { entries, folders };
+        catalog.sort();
+        catalog
+    }
+
+    /// Orders again by the song names a host gave, and lets search find those
+    /// names and artists too. Other songs keep the name taken from their title.
+    pub fn reorder<F: Fn(&Song) -> Option<GivenName>>(&mut self, given: F) {
+        for entry in &mut self.entries {
+            let name = given(&entry.song);
+            entry.sort_key = title_order(
+                &entry.song.title,
+                name.as_ref().map(|name| name.title.as_str()),
+            );
+            entry.search_key = name.map_or_else(
+                || search_key(&entry.song.title),
+                |name| {
+                    let artist = name.artist.unwrap_or_default();
+                    search_key(&format!("{}\n{}\n{artist}", entry.song.title, name.title))
+                },
+            );
+        }
+        self.sort();
+    }
+
+    fn sort(&mut self) {
+        self.entries.sort_unstable_by(|left, right| {
             (&left.sort_key, &left.song.id).cmp(&(&right.sort_key, &right.song.id))
         });
-        Self { entries, folders }
     }
 
     /// Finds normalized title substrings in catalog order. An empty query browses the catalog.
@@ -86,8 +120,8 @@ fn search_key(text: &str) -> String {
 
 /// Orders by the song's own name, as the Songs page shows it, so "Damien Rice
 /// - Delicate" files under D for Delicate. The whole title breaks ties.
-fn title_order(title: &str) -> String {
-    let name = crate::title::title_parts(title).title;
+fn title_order(title: &str, given: Option<&str>) -> String {
+    let name = given.map_or_else(|| crate::title::title_parts(title).title, str::to_owned);
     format!("{}\u{0}{}", sort_key(&name), sort_key(title))
 }
 

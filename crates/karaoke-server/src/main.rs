@@ -12,6 +12,7 @@ pub mod normalization_settings;
 pub mod play_counts;
 pub mod player_worker;
 pub mod separator_worker;
+pub mod song_names;
 pub mod tv_notices;
 pub mod web;
 
@@ -243,24 +244,27 @@ fn start_download_worker(
     let download_tx = tx.clone();
     let stop = shutdown.clone();
     let runtime = tokio::runtime::Handle::current();
+    let details_wake = Arc::new(tokio::sync::Notify::new());
     let details = (
         Arc::clone(&downloader),
         tx.clone(),
         shutdown.clone(),
         runtime.clone(),
+        Arc::clone(&details_wake),
     );
     workers.spawn_blocking(move || {
         download_worker::run(downloader.as_ref(), work, &download_tx, &stop, &runtime);
         Ok(())
     });
     workers.spawn_blocking(move || {
-        let (downloader, actor, shutdown, runtime) = details;
-        details_worker::run(&downloader, &actor, &shutdown, &runtime);
+        let (downloader, actor, shutdown, runtime, wake) = details;
+        details_worker::run(&downloader, &actor, &shutdown, (&runtime, &wake));
         Ok(())
     });
     actor::DownloadChannels {
         work: jobs,
         scan_generation,
+        details_wake,
     }
 }
 
@@ -289,6 +293,21 @@ async fn start_actor(
     }
 }
 
+/// What the room keeps about songs: how often each was sung and the names a
+/// host gave them.
+async fn start_song_records(
+    workers: &mut JoinSet<io::Result<()>>,
+    store: &FileMediaStore,
+) -> (
+    Option<play_counts::Persistence>,
+    Option<song_names::Persistence>,
+) {
+    (
+        play_counts::start(workers, store).await,
+        song_names::start(workers, store).await,
+    )
+}
+
 async fn start_library_actor(
     workers: &mut JoinSet<io::Result<()>>,
     shutdown: &CancellationToken,
@@ -304,7 +323,7 @@ async fn start_library_actor(
     let subtitle_settings = start_subtitle_settings(workers, &store).await;
     let normalization_settings = normalization_settings::start(workers, &store).await;
     let lyric_style = lyric_style::start(workers, &store).await;
-    let play_counts = play_counts::start(workers, &store).await;
+    let (play_counts, song_names) = start_song_records(workers, &store).await;
     // Workers independently open paths relative to this configured root.
     let (generation, seen) = watch::channel(0);
     let library = start_library_worker(workers, shutdown, &tx, &store, seen);
@@ -345,6 +364,7 @@ async fn start_library_actor(
                 video_timing,
                 subtitle_settings,
                 play_counts,
+                song_names,
                 screen,
                 lyrics: Some(lyrics),
             },

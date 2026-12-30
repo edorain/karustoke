@@ -36,12 +36,20 @@ pub(super) struct Library {
     added: BTreeMap<SongId, i64>,
     /// Videos the details worker was given in this run, so each is tried once.
     details_tried: BTreeSet<String>,
+    /// Downloads a host asked to refresh, first asked first.
+    pub(super) details_refresh: std::collections::VecDeque<karaoke_jobs::VideoId>,
+    pub(super) details_wake: Option<std::sync::Arc<tokio::sync::Notify>>,
 }
 
 impl Library {
     pub(super) fn configure(&mut self, requests: mpsc::Sender<()>) {
         self.requests = Some(requests);
         self.status = LibraryStatus::Starting;
+    }
+
+    /// Orders the catalog by the names a host gave, where given.
+    pub(super) fn reorder(&mut self, names: &super::song_details::Names) {
+        self.catalog.reorder(|song| names.given(&song.id).cloned());
     }
 
     pub(super) fn song_ids(&self) -> impl Iterator<Item = &SongId> {
@@ -95,6 +103,7 @@ impl Session {
         match replace_catalog(&self.state, titles) {
             Ok(applied) => {
                 self.library.install(scan);
+                self.library.reorder(&self.names);
                 self.publish(applied);
                 // An initially empty scan may not emit a catalog change.
                 self.prune_tuning();
@@ -192,6 +201,22 @@ impl Session {
             }
             return;
         }
+        // A host's refresh comes first and waits only for downloads, which
+        // share the address with `YouTube`; an older song waits for both.
+        if !self.library.details_refresh.is_empty() {
+            let turn = if self.downloads.idle() {
+                self.library
+                    .details_refresh
+                    .pop_front()
+                    .map_or(super::DetailsTurn::Wait, super::DetailsTurn::Fetch)
+            } else {
+                super::DetailsTurn::Soon
+            };
+            if reply.send(turn).is_err() {
+                tracing::debug!("details worker stopped");
+            }
+            return;
+        }
         let video = if self.downloads.idle() && self.instrumentals.idle() {
             let library = &self.library;
             crate::details_worker::candidate(
@@ -242,6 +267,7 @@ impl Session {
             youtube: &self.library.youtube,
             added: &self.library.added,
             plays: &self.plays,
+            names: &self.names,
         };
         let mut songs = match query.sort {
             LibrarySort::TitleAsc => page_songs(catalog.search(text), folder, offset, &known),
@@ -280,6 +306,7 @@ struct Known<'a> {
     youtube: &'a YoutubeRecord,
     added: &'a BTreeMap<SongId, i64>,
     plays: &'a super::plays::Plays,
+    names: &'a super::song_details::Names,
 }
 
 fn page_songs<'a>(
@@ -297,7 +324,7 @@ fn page_songs<'a>(
             LibrarySong {
                 song_id: song.id.as_str().to_owned(),
                 title: song.title.clone(),
-                parsed: parsed_title(&song.title, youtube),
+                parsed: parsed_title(&song.title, youtube, known.names.given(&song.id)),
                 youtube: youtube.map(wire_youtube),
                 added: known.added.get(&song.id).copied(),
                 plays: known.plays.count(&song.id),
@@ -307,14 +334,25 @@ fn page_songs<'a>(
         .collect()
 }
 
-/// `YouTube`'s own artist and track when it lists both, otherwise the rules'
-/// guess. Cheap enough to run for each page, so it needs no cache and always
-/// follows a rename.
-fn parsed_title(title: &str, youtube: Option<&YoutubeDetails>) -> WireTitleParts {
-    let parts = youtube.and_then(YoutubeDetails::song).map_or_else(
+/// A host's name first, then `YouTube`'s own artist and track when it lists
+/// both, otherwise the rules' guess. Cheap enough to run for each page, so it
+/// needs no cache and always follows a rename.
+fn parsed_title(
+    title: &str,
+    youtube: Option<&YoutubeDetails>,
+    given: Option<&karaoke_library::GivenName>,
+) -> WireTitleParts {
+    let found = given
+        .map(|name| (name.artist.as_deref(), name.title.as_str()))
+        .or_else(|| {
+            youtube
+                .and_then(YoutubeDetails::song)
+                .map(|(artist, track)| (Some(artist), track))
+        });
+    let parts = found.map_or_else(
         || title_parts(title),
         |(artist, track)| TitleParts {
-            artist: Some(artist.to_owned()),
+            artist: artist.map(str::to_owned),
             script: title_parts(track).script,
             title: track.to_owned(),
             sure: true,

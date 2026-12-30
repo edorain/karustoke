@@ -68,6 +68,26 @@ impl FileMediaStore {
         )
     }
 
+    /// Reads the names and artists a host gave songs.
+    ///
+    /// # Errors
+    /// Returns an error for an inaccessible, oversized or nonregular file.
+    pub fn read_song_names(&self) -> io::Result<Vec<u8>> {
+        self.read_private_settings(".karaoke-song-names-v1")
+    }
+
+    /// Atomically replaces the names and artists a host gave songs.
+    ///
+    /// # Errors
+    /// Returns an error if the names cannot be committed.
+    pub fn write_song_names(&self, bytes: &[u8]) -> io::Result<()> {
+        self.write_private_settings(
+            ".karaoke-song-names-v1",
+            ".karaoke-song-names-v1.new",
+            bytes,
+        )
+    }
+
     /// Reads how often each song was sung.
     ///
     /// # Errors

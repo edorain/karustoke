@@ -123,6 +123,10 @@ const songs = pick("songs");
 const deleteSongDialog = pick("delete-song-dialog");
 const deleteSongTarget = pick("delete-song-target");
 const renameSongDialog = pick("rename-song-dialog");
+const songDetailsDialog = pick("song-details-dialog");
+const songDetailsTitle = pick("song-details-title");
+const songDetailsArtist = pick("song-details-artist");
+const refreshSongDetails = pick("refresh-song-details");
 const renameSongTitle = pick("rename-song-title");
 const libraryStatus = pick("library-status");
 const instrumentalAvailability = pick("instrumental-availability");
@@ -344,6 +348,11 @@ function showAccepted(intent) {
         flashAdded(intent.song_id, t("✓ Added"));
     } else if (intent.type === "request_download_and_queue") {
         showNotice(t("Downloading · In queue"), "queue");
+    } else if (intent.type === "edit_song_details") {
+        showNotice(t("Song details saved"), "queue");
+        void browse();
+    } else if (intent.type === "refresh_song_details") {
+        showNotice(t("Asked YouTube again. The cover and views follow when YouTube allows."), "queue");
     } else if (intent.type === "skip") {
         showNotice(skippedTitle ? t("Skipped · {title}", { title: skippedTitle }) : t("Skipped"), "undoSkip");
     }
@@ -488,7 +497,7 @@ function syncControls() {
     if (!live) {
         queueDrag.cancel();
         for (const handle of queueRows.querySelectorAll(".queue-drag-handle")) handle.draggable = false;
-        for (const dialog of [renameSongDialog, deleteSongDialog, entryDialog, lyricsDialog]) {
+        for (const dialog of [renameSongDialog, songDetailsDialog, deleteSongDialog, entryDialog, lyricsDialog]) {
             if (dialog.open) dialog.close();
         }
         for (const action of document.querySelectorAll(".row-actions button")) action.disabled = true;
@@ -1267,7 +1276,7 @@ function renderLibrary(page, offset) {
             // Rename and Delete sit under the details so the title keeps the row's width on phones.
             const tools = document.createElement("span");
             tools.className = "row-actions row-tools";
-            tools.append(renameButton(song), deleteButton(song));
+            tools.append(detailsButton(song), renameButton(song), deleteButton(song));
             text.append(quality, details, tools);
         }
         return item;
@@ -1287,6 +1296,26 @@ function renderLibrary(page, offset) {
     else write(libraryStatus, songs.children.length ? "" : search.value.trim() ? t("No library match") : t("No songs found."));
 }
 
+
+// The host sets how a song shows on the Songs page, apart from its file name.
+function detailsButton(song) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.disabled = !live;
+    control.textContent = t("Edit");
+    control.setAttribute("aria-label", t("Edit details of {title}", { title: song.title }));
+    control.setAttribute("aria-haspopup", "dialog");
+    control.addEventListener("click", () => {
+        songDetailsTitle.value = songTitle(song);
+        songDetailsArtist.value = songArtist(song) ?? "";
+        songDetailsDialog.dataset.songId = song.song_id;
+        // Only downloads have a YouTube video to ask about.
+        refreshSongDetails.hidden = !downloadVideoId(`https://youtu.be/${song.song_id.match(/ \[([A-Za-z0-9_-]{11})(?: [^\]]*)?\]\.mp4$/i)?.[1] ?? ""}`);
+        songDetailsDialog.showModal();
+        songDetailsTitle.select();
+    });
+    return control;
+}
 
 function renameButton(song) {
     const control = document.createElement("button");
@@ -1927,6 +1956,22 @@ pick("rename-song-form").addEventListener("submit", event => {
     dispatch({ type: "rename_song", song_id: renameSongDialog.dataset.songId, title });
 });
 renameSongTitle.addEventListener("input", () => renameSongTitle.setCustomValidity(""));
+pick("cancel-song-details").addEventListener("click", () => songDetailsDialog.close());
+function sendSongDetails(title, artist) {
+    if (!live || !songDetailsDialog.open || !isHost()) return;
+    songDetailsDialog.close();
+    dispatch({ type: "edit_song_details", song_id: songDetailsDialog.dataset.songId, title, artist });
+}
+pick("song-details-form").addEventListener("submit", event => {
+    event.preventDefault();
+    sendSongDetails(songDetailsTitle.value, songDetailsArtist.value);
+});
+pick("reset-song-details").addEventListener("click", () => sendSongDetails("", ""));
+refreshSongDetails.addEventListener("click", () => {
+    if (!live || !songDetailsDialog.open || !isHost()) return;
+    songDetailsDialog.close();
+    dispatch({ type: "refresh_song_details", song_id: songDetailsDialog.dataset.songId });
+});
 normalizationToggle.addEventListener("change", () => dispatch({ type: "set_normalization", enabled: normalizationToggle.checked }));
 joinQr.addEventListener("click", () => dispatch({ type: "set_join_qr", visible: view?.join_qr !== true }));
 rescan.addEventListener("click", () => dispatch({ type: "rescan_library" }));
