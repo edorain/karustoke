@@ -1,5 +1,12 @@
 # Status
 
+## Now Playing: scrolling pages and a tappable Instrumental (2026-12-30)
+
+- Reported by the human on 2026-12-30 with a screenshot of the Lyrics tab on an Android phone: the control pages scroll on smaller screens but looked fixed, so Advanced · Video timing sat cut off at the card with no hint. They picked option A of the scroll cue mockups and added their own idea for the audio switch (LAY06, VOC04).
+- The Playback, Sound and Lyrics pages now sit in a lighter rounded panel (`#player-panel`). While the page on screen has more below, a fade and a More below button show at the panel's bottom; both go at the end, and a shadow shows under the top once scrolled (`layers.mjs`, `updateScrollCue`). Inner boxes on Sound use the darker surface so they still stand out.
+- The Switch to Instrumental when it’s ready checkbox is gone, which gives the pages about 46 px back. Instrumental can be tapped while it is waiting or being prepared; the server already kept that as the shared preference. The armed Instrumental shows a moving coral outline (dashed and still with reduced motion) and “Switches when ready”; Original cancels. When the session switches by itself, every phone shows “Switched to Instrumental” with Undo. The rules live in `audioSwitch` and `autoSwitched` in format.mjs. No server change.
+- VERIFIED. New node tests for the switch states and the self-switch notice; `node crates/karaoke-server/assets/session.test.mjs` passes here. A new Chromium check (`tests/scroll-cue.mjs`) covers the panel colour, More below on a long Lyrics page, its target size, the shadow, the cue going at the end and returning; Chromium runs in CI (no Chromium here). UNVERIFIED. The armed outline and the notice have no browser check, since the Chromium suite has no vocal separator; and nothing has been seen on a physical phone.
+
 ## Easier to bring the tucked card back (2026-12-30)
 
 - Reported by the human on 2026-12-30: swiping the tucked Songs and Queue card back up was hard on an Android phone. The tucked strip above the bar is now 48 px tall instead of 30, and all of it is the grip, so a tap or swipe anywhere on it works. An upward swipe that starts on the navigation bar also returns the card; the bar waits for about 10 px of mostly upward movement, so taps still switch pages, and downward or sideways swipes on the bar do nothing. Tap to open already worked and is unchanged. The Now Playing pages are 18 px shorter in portrait.
