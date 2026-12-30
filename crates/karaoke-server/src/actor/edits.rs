@@ -153,6 +153,8 @@ impl Session {
             | Intent::RenameSelf { .. }
             | Intent::EditSongDetails { .. }
             | Intent::RefreshSongDetails { .. }
+            | Intent::RetryInstrumental { .. }
+            | Intent::RetryLoudness { .. }
             | Intent::SelectPicture { .. }
             | Intent::Skip
             | Intent::UndoSkip

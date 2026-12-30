@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use karaoke_core::SongId;
-use karaoke_protocol::{ServerMessage, VERSION, WireInstrumentalStatus};
+use karaoke_protocol::{ServerMessage, VERSION, WireInstrumentalStatus, WireRejection};
 use tokio::sync::{mpsc, watch};
 use tracing::{debug, warn};
 
@@ -85,6 +85,29 @@ impl Session {
         if let Some(background) = &mut self.instrumentals.background {
             background.retry = background.retry.saturating_add(1);
         }
+    }
+
+    /// The host's Try again on a song whose instrumental failed: forget the failure and
+    /// put the song at the front of background preparation.
+    pub(super) fn retry_instrumental(&mut self, song_id: &str) -> Result<(), WireRejection> {
+        let song = SongId::new(song_id.to_owned()).ok_or(WireRejection::InvalidCommand)?;
+        if !self.instrumentals.configured() {
+            return Err(WireRejection::AudioUnavailable);
+        }
+        if !self.state.has_song(&song) {
+            return Err(WireRejection::UnknownSong);
+        }
+        if self.instrumentals.status(&song) != Some(WireInstrumentalStatus::Failed) {
+            return Err(WireRejection::InvalidCommand);
+        }
+        self.instrumentals.statuses.remove(&song);
+        if let Some(background) = &mut self.instrumentals.background {
+            background.remaining.retain(|waiting| *waiting != song);
+            background.remaining.push_front(song);
+        }
+        self.broadcast_instrumental_snapshot();
+        self.schedule_instrumental();
+        Ok(())
     }
 
     pub(super) fn instrumentals_reconciled(&mut self, result: Reconciled) {

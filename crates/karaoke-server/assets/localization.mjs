@@ -1,4 +1,9 @@
 const chinese = {
+    "Check loudness again": "重新检测响度",
+    "Check the loudness of {title} again": "重新检测 {title} 的响度",
+    "Try instrumental again": "重新制作伴奏",
+    "Try the instrumental for {title} again": "重新制作 {title} 的伴奏",
+    "Original key and tempo": "恢复原调和原速",
     "Singers in the room": "在场的演唱者",
     "Only you so far. Guests show up here once they scan the QR on the TV.": "目前只有你。来宾扫描电视上的二维码后会显示在这里。",
     "Adding songs for": "点歌给",

@@ -197,6 +197,8 @@ impl Worker<'_> {
         match result {
             Ok(size) => {
                 self.available = self.available.saturating_sub(size);
+                // A retried song that now succeeds must not report its old failure.
+                self.failed.remove(&path);
                 Preparation::Ready
             }
             Err(error) if error.kind() == io::ErrorKind::StorageFull => {

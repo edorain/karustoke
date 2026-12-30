@@ -4,7 +4,7 @@ import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
-import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
@@ -46,6 +46,7 @@ const pitchValue = pick("pitch");
 const tempoValue = pick("tempo");
 const pitchDown = pick("pitch-down");
 const pitchUp = pick("pitch-up");
+const tuningReset = pick("tuning-reset");
 const tempoDown = pick("tempo-down");
 const tempoUp = pick("tempo-up");
 const normalizationControl = pick("normalization-control");
@@ -230,6 +231,8 @@ const feed = createFeed({
 let audioSelection = null;
 let seekRange = null;
 let confirmedTuning = null;
+// The load whose key and tempo are being put back, step by step.
+let resettingTuning = null;
 let confirmedLoop = null;
 let confirmedSubtitles = null;
 let confirmedLyrics = null;
@@ -798,6 +801,8 @@ function renderTuning() {
     pitchUp.disabled = disabled || semitones >= 6;
     tempoDown.disabled = disabled || tempo <= 75;
     tempoUp.disabled = disabled || tempo >= 125;
+    tuningReset.hidden = !active || (semitones === 0 && tempo === 100);
+    tuningReset.disabled = disabled || resettingTuning !== null;
     const offset = confirmedTuning?.video_offset_ms ?? 0;
     videoEarlier.disabled = disabled || offset <= -2000;
     videoLater.disabled = disabled || offset >= 2000;
@@ -1061,6 +1066,37 @@ function refreshInstrumentals(song) {
     for (const element of document.querySelectorAll("[data-instrumental-song]")) {
         if (song === undefined || song === element.dataset.instrumentalSong) renderInstrumental(element);
     }
+    for (const control of document.querySelectorAll("[data-retry-instrumental]")) {
+        if (song === undefined || song === control.dataset.retryInstrumental) renderRetryInstrumental(control);
+    }
+}
+
+// Try again appears only on a song whose instrumental failed.
+function renderRetryInstrumental(control) {
+    control.hidden = instrumentals?.get(control.dataset.retryInstrumental) !== "failed";
+}
+
+// Check again appears only on a song whose loudness analysis failed.
+function renderRetryLoudness(control) {
+    const song = control.dataset.retryLoudness;
+    control.hidden = ![loudness?.original.get(song), loudness?.instrumental.get(song)]
+        .some(analysis => analysis?.status === "failed");
+}
+
+function retryLoudnessButton(song) {
+    const control = button(t("Check loudness again"), { type: "retry_loudness", song_id: song.song_id },
+        t("Check the loudness of {title} again", { title: song.title }));
+    control.dataset.retryLoudness = song.song_id;
+    renderRetryLoudness(control);
+    return control;
+}
+
+function retryInstrumentalButton(song) {
+    const control = button(t("Try instrumental again"), { type: "retry_instrumental", song_id: song.song_id },
+        t("Try the instrumental for {title} again", { title: song.title }));
+    control.dataset.retryInstrumental = song.song_id;
+    renderRetryInstrumental(control);
+    return control;
 }
 
 
@@ -1306,6 +1342,9 @@ function refreshLoudness(song) {
     for (const element of songs.querySelectorAll("[data-loudness-song]")) {
         if (song === undefined || song === element.dataset.loudnessSong) renderLoudnessRow(element);
     }
+    for (const control of songs.querySelectorAll("[data-retry-loudness]")) {
+        if (song === undefined || song === control.dataset.retryLoudness) renderRetryLoudness(control);
+    }
     renderNormalization();
 }
 
@@ -1378,7 +1417,7 @@ function renderLibrary(page, offset) {
             // Rename and Delete sit under the details so the title keeps the row's width on phones.
             const tools = document.createElement("span");
             tools.className = "row-actions row-tools";
-            tools.append(detailsButton(song), renameButton(song), deleteButton(song));
+            tools.append(detailsButton(song), renameButton(song), deleteButton(song), retryInstrumentalButton(song), retryLoudnessButton(song));
             text.append(countsLine(song), quality, details, tools);
         }
         return item;
@@ -1733,6 +1772,7 @@ const session = createSessionClient({
     onTuning(frame) {
         if (frame.type === "pitch_tempo") {
             confirmedTuning = frame;
+            continueTuningReset();
             renderTuning();
             renderSeek();
         } else if (frame.type === "practice_loop") {
@@ -1904,6 +1944,18 @@ tempoUp.addEventListener("click", () => tune({ type: "set_tempo", percent: Math.
 videoEarlier.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: confirmedTuning.video_offset_ms - 50 }));
 videoLater.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: confirmedTuning.video_offset_ms + 50 }));
 videoReset.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: 0 }));
+function continueTuningReset() {
+    if (resettingTuning === null) return;
+    const step = confirmedTuning?.play_token === resettingTuning ? tuningResetStep(confirmedTuning) : null;
+    if (step) tune(step);
+    else if (!confirmedTuning?.changing) resettingTuning = null;
+    renderTuning();
+}
+tuningReset.addEventListener("click", () => {
+    if (!confirmedTuning || !playable()) return;
+    resettingTuning = confirmedTuning.play_token;
+    continueTuningReset();
+});
 
 for (const opener of [openFindLyrics, findLyricsEmpty]) {
     opener.addEventListener("click", () => {

@@ -1,5 +1,11 @@
 # Status
 
+## Host controls: try again, check again, original key and tempo (2026-12-30)
+
+- Second batch of the seven host controls the human chose on 2026-12-30 (HOSTUI10 to HOSTUI12). New host-only intents `retry_instrumental` and `retry_loudness`, handled in `actor/maintenance.rs`; the Library row shows "Try instrumental again" or "Check loudness again" only for a song whose preparation or analysis failed. The separator worker now forgets a song's failure when a retry succeeds; before, the next scan would have reported it failed again. "Reset a song's saved settings" became "Original key and tempo" on the Sound tab: the only remembered settings without a reset were key and tempo, and video and lyric timing already have one.
+- The loudness failures the human saw on four songs: the server logs "invalid loudness report" for them on every scan. FFmpeg's report for those files could not be checked here, so the cause is still open. The error now names the part of the report that could not be read (no summary, a short-term level, or a summary field, with the text found), so the next run on the server shows it, and Check loudness again runs it on demand.
+- VERIFIED. New tests cover the retry admissions and re-preparation, measuring a failed song again, the named report errors, and the key-then-tempo reset steps. The known separator cache test failed in a parallel workspace run here, as before. UNVERIFIED. The buttons on a physical phone, and the cause of the four failing analyses.
+
 ## Host controls for the singers in the room (2026-12-30)
 
 - Asked for by the human on 2026-12-30: "In host, try to expose more controls, reasonably." Of the seven controls proposed he chose all. This first batch is the singers list and picking the singer (HOSTUI08, HOSTUI09). New host-only intents `add_to_queue_for`, `set_entry_singer`, `rename_singer` and `remove_singer`, new events `entry_singer_changed` and `singer_removed`, and rejections `unknown_singer` and `singer_on_mic`. The core keeps these in `queue/transition/singers.rs`; the actor retires a removed singer's tokens, receipts and connections and tells their phones the session is invalid. The phone draws the list from `singers.mjs`.

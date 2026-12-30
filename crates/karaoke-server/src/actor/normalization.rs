@@ -330,6 +330,26 @@ impl Session {
         self.schedule_loudness();
     }
 
+    /// The host's Check again on a song whose loudness analysis failed: forget the
+    /// failed results so the next free slot measures them again.
+    pub(super) fn retry_loudness(&mut self, song_id: &str) -> Result<(), WireRejection> {
+        let song = SongId::new(song_id.to_owned()).ok_or(WireRejection::InvalidCommand)?;
+        if self.normalization.worker.is_none() {
+            return Err(WireRejection::AudioUnavailable);
+        }
+        if !self.state.has_song(&song) {
+            return Err(WireRejection::UnknownSong);
+        }
+        let results = &mut self.normalization.results;
+        let before = results.len();
+        results.retain(|(measured, _), record| *measured != song || record.analysis.is_some());
+        if results.len() == before {
+            return Err(WireRejection::InvalidCommand);
+        }
+        self.schedule_loudness();
+        Ok(())
+    }
+
     pub(super) fn schedule_loudness(&mut self) {
         let Some(worker) = &self.normalization.worker else {
             return;
@@ -490,5 +510,7 @@ fn status(result: Option<&Analysis>) -> WireLoudness {
     })
 }
 
+#[cfg(test)]
+mod retry_tests;
 #[cfg(test)]
 mod tests;
