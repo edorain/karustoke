@@ -378,6 +378,9 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .feed-grid .feed-card,.feed-grid .feed-artist{width:auto}
 .feed-grid.artists{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 .feed-page-open>:not(#feed-page){display:none}
+/* A See all page is a page of its own: the app header steps aside and its back row stays in reach. */
+#foreground-content:has(.feed-page-open)>:is(header,#connection){display:none}
+.feed-page-head{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:6px}
 #songs li[data-feed-hidden]{display:none}
 /* UI08: the motion pass (docs/design/phone-motion.html). Only position, scale and opacity move; with
    reduced motion nothing slides or loops, and the states still show. */

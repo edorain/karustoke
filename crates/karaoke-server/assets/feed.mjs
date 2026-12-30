@@ -114,6 +114,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
     let lastAdded = null;
     let live = false;
     let pageRow = null;
+    let feedScroll = 0;
     const covers = new Map();
     const chips = root.querySelector("#feed-chips");
     const rows = root.querySelector("#feed-rows");
@@ -315,7 +316,13 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         root.closest("section").classList.add("feed-page-open");
         // A See all page comes in from the right, and Back returns the feed from the left.
         if (opening && push) slideIn(page, 24);
-        if (push) page.querySelector("button").focus();
+        if (push) {
+            // It opens at its own top, with the back row first; Back returns the feed where it was.
+            const list = root.closest("#foreground-content");
+            if (opening) feedScroll = list?.scrollTop ?? 0;
+            list?.scrollTo({ top: 0 });
+            page.querySelector("button").focus({ preventScroll: true });
+        }
     }
 
     function closePage() {
@@ -323,6 +330,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         pageRow = null;
         page.hidden = true;
         root.closest("section").classList.remove("feed-page-open");
+        root.closest("#foreground-content")?.scrollTo({ top: feedScroll });
         slideIn(root.closest("section"), -24);
     }
 
