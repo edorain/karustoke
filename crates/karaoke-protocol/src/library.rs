@@ -167,8 +167,8 @@ pub fn encode_library(page: &LibraryPage) -> serde_json::Result<String> {
 mod tests {
     use crate::{
         ClientMessage, DecodeError, Intent, LibrarySong, ServerMessage, VERSION, WireAudioQuality,
-        WireMediaQuality, WireVideoQuality, decode_client, decode_server, encode_client,
-        encode_server,
+        WireMediaQuality, WireScript, WireTitleParts, WireVideoQuality, decode_client,
+        decode_server, encode_client, encode_server,
     };
 
     fn quality() -> WireMediaQuality {
@@ -190,14 +190,20 @@ mod tests {
         let unknown = LibrarySong {
             song_id: "a.mp4".into(),
             title: "a".into(),
+            parsed: WireTitleParts {
+                artist: None,
+                title: "a".into(),
+                script: WireScript::Latin,
+                sure: false,
+            },
             quality: None,
         };
-        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a"}"#);
+        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false}}"#);
         let known = LibrarySong {
             quality: Some(quality()),
             ..unknown
         };
-        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
+        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
     }
 
     #[test]
