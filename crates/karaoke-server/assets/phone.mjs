@@ -199,7 +199,7 @@ const feed = createFeed({
     page: pick("feed-page"),
     coverHeaders: () => session.authorizationHeaders(),
     add: song => dispatch({ type: "add_to_queue", song_id: song.song_id }),
-    queued: songId => (view?.pending ?? []).some(entry => entry.song_id === songId),
+    songState,
     ready: song => instrumentals?.get(song) === "ready",
     onFilter(matches) {
         feedFilter = matches;
@@ -312,13 +312,19 @@ function undoAdd() {
 }
 
 // Songs waiting in the queue show ✓ on their round Add buttons and cover badges.
+// The song on now shows ▶, which wins over ✓; a tap on either still adds the song again.
+function songState(songId) {
+    if (view?.playback.entry?.song_id === songId) return "playing";
+    return (view?.pending ?? []).some(entry => entry.song_id === songId) ? "queued" : null;
+}
+
 function markQueued() {
-    const waiting = new Set((view?.pending ?? []).map(entry => entry.song_id).filter(Boolean));
     for (const control of document.querySelectorAll("[data-add-song]")) {
-        const queued = waiting.has(control.dataset.addSong);
-        control.toggleAttribute("data-queued", queued);
+        const state = songState(control.dataset.addSong);
+        control.toggleAttribute("data-queued", state === "queued");
+        control.toggleAttribute("data-playing", state === "playing");
         const mark = control.matches(".feed-cover") ? control.querySelector(".feed-badge") : control;
-        const text = queued ? "✓" : "+";
+        const text = { playing: "▶", queued: "✓" }[state] ?? "+";
         if (mark && mark.textContent !== text) mark.textContent = text;
     }
 }

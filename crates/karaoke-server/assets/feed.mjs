@@ -106,7 +106,7 @@ const SCRIPT_CHIPS = [
     { kind: "ready", label: "Ready to sing" },
 ];
 
-export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, queued = () => false }) {
+export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, songState = () => null }) {
     let songs = [];
     let tonight = [];
     let downloading = [];
@@ -167,16 +167,19 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         return url;
     }
 
-    // The cover is the Add button; its corner badge reads + or, while the song waits in the queue, ✓.
+    // The cover is the Add button; its corner badge reads +, ✓ while the song waits in the queue,
+    // or ▶ while it plays.
     function coverButton(song, big) {
         const control = element("button", "feed-cover");
         control.type = "button";
         control.disabled = !live;
         control.dataset.addSong = song.song_id;
         control.setAttribute("aria-label", t("Add {title}", { title: songTitle(song) }));
-        const badge = element("span", "feed-badge", queued(song.song_id) ? "✓" : "+");
+        const state = songState(song.song_id);
+        const badge = element("span", "feed-badge", { playing: "▶", queued: "✓" }[state] ?? "+");
         badge.setAttribute("aria-hidden", "true");
-        control.toggleAttribute("data-queued", queued(song.song_id));
+        control.toggleAttribute("data-queued", state === "queued");
+        control.toggleAttribute("data-playing", state === "playing");
         control.append(art(song, big), badge);
         control.addEventListener("click", () => add(song));
         return control;
