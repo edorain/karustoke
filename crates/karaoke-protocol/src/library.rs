@@ -15,6 +15,14 @@ pub struct LibraryQuery {
     pub sort: LibrarySort,
 }
 
+/// An HTTP request for a download's cover picture.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CoverQuery {
+    /// The `YouTube` video ID whose cover to read.
+    pub video: String,
+}
+
 /// Supported ordering of library search results.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -44,6 +52,9 @@ pub struct LibraryPage {
     /// Parent folders of catalogued songs. An empty string represents the root.
     #[serde(default)]
     pub folders: Vec<String>,
+    /// Songs sung since the server started, latest first.
+    #[serde(default)]
+    pub sung_tonight: Vec<String>,
 }
 
 /// State of the library worker's most recent scan.
@@ -70,6 +81,16 @@ pub struct LibrarySong {
     pub title: String,
     /// Artist and song title guessed from the original title.
     pub parsed: WireTitleParts,
+    /// What `YouTube` reported when the song was downloaded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub youtube: Option<WireYoutubeDetails>,
+    /// When the song file arrived or last changed, in seconds since the Unix
+    /// epoch, once the server has read it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub added: Option<i64>,
+    /// How often the room has sung the song, once it has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plays: Option<u32>,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,
@@ -87,6 +108,20 @@ pub struct WireTitleParts {
     pub script: WireScript,
     /// Whether the title followed a pattern clear enough to trust.
     pub sure: bool,
+}
+
+/// What `YouTube` reported about a downloaded video on the day of the download.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct WireYoutubeDetails {
+    /// View count on the day of the download.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub views: Option<u64>,
+    /// Upload date as `YYYYMMDD`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uploaded: Option<String>,
+    /// The channel that uploaded the video.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channel: Option<String>,
 }
 
 /// The writing system of a song title.
@@ -196,6 +231,9 @@ mod tests {
                 script: WireScript::Latin,
                 sure: false,
             },
+            youtube: None,
+            added: None,
+            plays: None,
             quality: None,
         };
         insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false}}"#);

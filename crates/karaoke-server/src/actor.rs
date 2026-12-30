@@ -47,6 +47,9 @@ mod notice_tests;
 mod notices;
 #[cfg(test)]
 mod player_tests;
+mod plays;
+#[cfg(test)]
+mod plays_tests;
 mod quality;
 #[cfg(test)]
 mod quality_tests;
@@ -131,6 +134,15 @@ pub(crate) enum Message {
         query: LibraryQuery,
         reply: oneshot::Sender<LibraryPage>,
     },
+    Details(DetailsMessage),
+}
+
+/// Messages between the actor and the idle-only details worker.
+pub(crate) enum DetailsMessage {
+    /// The worker asks for a video to fill in, while the room is idle.
+    Next(oneshot::Sender<Option<karaoke_jobs::VideoId>>),
+    /// The worker finished one fetch, successfully or not.
+    Fetched(bool),
 }
 
 pub(crate) struct SubtitleSource {
@@ -218,6 +230,7 @@ pub(crate) struct Session {
     lyrics: lyrics::Lyrics,
     normalization: normalization::Normalization,
     qualities: quality::Qualities,
+    plays: plays::Plays,
     player: Option<watch::Sender<Desired>>,
     join_qr: Option<watch::Sender<bool>>,
     lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
@@ -255,6 +268,7 @@ impl Session {
             lyrics: lyrics::Lyrics::default(),
             normalization: normalization::Normalization::default(),
             qualities: quality::Qualities::default(),
+            plays: plays::Plays::default(),
             player: None,
             join_qr: None,
             lyric_style: None,
@@ -787,6 +801,9 @@ impl Session {
     }
 
     fn player_observed(&mut self, observation: PlaybackObservation) {
+        if let PlaybackObservation::Position { token, elapsed } = observation {
+            self.note_progress(token, elapsed);
+        }
         match apply_player_event(&self.state, observation) {
             Ok(applied) => {
                 self.publish(applied);
@@ -840,6 +857,7 @@ pub(crate) async fn run_with_library(
             normalization_settings: None,
             video_timing: None,
             subtitle_settings: None,
+            play_counts: None,
             screen: TvChannels::default(),
             lyrics: None,
         },
@@ -882,6 +900,7 @@ pub(crate) struct LibraryWorkers {
     pub(crate) normalization_settings: Option<crate::normalization_settings::Persistence>,
     pub(crate) video_timing: Option<crate::player_worker::remembered::persistence::Persistence>,
     pub(crate) subtitle_settings: Option<crate::player_worker::remembered::subtitles::Persistence>,
+    pub(crate) play_counts: Option<crate::play_counts::Persistence>,
     pub(crate) screen: TvChannels,
     pub(crate) lyrics: Option<LyricsWorkers>,
 }
@@ -925,6 +944,9 @@ pub(crate) async fn run_with_workers(
     if let Some((settings, sender)) = workers.normalization_settings {
         session.normalization.settings = settings;
         session.normalization.persistence = Some(sender);
+    }
+    if let Some((counts, sender)) = workers.play_counts {
+        session.plays.configure(counts, sender);
     }
     if let Some((worker, player)) = workers.normalization {
         session.normalization.worker = Some(worker);

@@ -100,6 +100,13 @@ impl YtDlp {
         payload
             .persist_noclobber(self.root.join(filename))
             .map_err(|error| transfer.failed(&error.error))?;
+        let video = transfer.work.video.as_str();
+        if let Err(error) = keep_details(&self.root, &details_path(&title), video) {
+            tracing::warn!(job_id = transfer.work.id.get(), %error, "download details not kept");
+        }
+        if let Err(error) = keep_thumbnail(&self.root, &title.with_file_name("thumb.jpg"), video) {
+            tracing::warn!(job_id = transfer.work.id.get(), %error, "download picture not kept");
+        }
         Ok(id)
     }
 
@@ -158,12 +165,71 @@ impl YtDlp {
                 "vtt/srt/best",
             ]);
         }
+        // The cover picture goes beside the title file. Its --output comes
+        // before the payload's, which test fixtures read as the last one.
         command
+            .args([
+                "--write-thumbnail",
+                "--convert-thumbnails",
+                "jpg",
+                "--output",
+            ])
+            .arg(thumbnail_template(title))
             .arg("--output")
             .arg(payload)
+            .args(["--print-to-file", DETAILS_TEMPLATE])
+            .arg(details_path(title))
             .args(["--print-to-file", "after_move:title"])
             .arg(title)
             .args(["--no-simulate", "--", url]);
+        command
+    }
+}
+
+impl YtDlp {
+    /// Reads `YouTube`'s details and cover for a video already in the
+    /// library, without downloading it, and keeps them like a download's.
+    ///
+    /// # Errors
+    /// Returns the provider block, failure, cancellation or timeout status.
+    pub fn fetch_details(&self, transfer: &Transfer<'_>) -> Result<(), JobStatus> {
+        let dir = Builder::new()
+            .prefix(".karaoke-details-")
+            .tempdir_in(&self.root)
+            .map_err(|error| transfer.failed(&error))?;
+        let title = dir.path().join("title");
+        let url = transfer.work.video.watch_url();
+        let mut command = self.details_command(&title, &url);
+        transfer.process(&mut command)?;
+        let video = transfer.work.video.as_str();
+        keep_details(&self.root, &details_path(&title), video)
+            .map_err(|error| transfer.failed(&error))?;
+        if let Err(error) = keep_thumbnail(&self.root, &title.with_file_name("thumb.jpg"), video) {
+            tracing::debug!(%error, "details fetched without a cover");
+        }
+        Ok(())
+    }
+
+    fn details_command(&self, title: &Path, url: &str) -> Command {
+        let mut command = Command::new(&self.binary);
+        command
+            .args([
+                "--ignore-config",
+                "--no-playlist",
+                "--js-runtimes",
+                "node",
+                "--sleep-requests",
+                "1",
+                "--skip-download",
+                "--write-thumbnail",
+                "--convert-thumbnails",
+                "jpg",
+                "--output",
+            ])
+            .arg(thumbnail_template(title))
+            .args(["--print-to-file", DETAILS_FETCH_TEMPLATE])
+            .arg(details_path(title))
+            .args(["--", url]);
         command
     }
 }
@@ -172,6 +238,55 @@ impl Downloader for YtDlp {
     fn download(&self, run: &Transfer<'_>) -> Result<SongId, JobStatus> {
         self.acquire(run)
     }
+}
+
+/// `YouTube`'s own details of the video, one tab-separated line: views, upload
+/// date, channel, and the music artist and track when `YouTube` lists them.
+const DETAILS_TEMPLATE: &str =
+    "after_move:%(view_count|)s\t%(upload_date|)s\t%(channel|)s\t%(artist|)s\t%(track|)s";
+/// The same line for a fetch that skips the download, which has no move.
+const DETAILS_FETCH_TEMPLATE: &str =
+    "video:%(view_count|)s\t%(upload_date|)s\t%(channel|)s\t%(artist|)s\t%(track|)s";
+const DETAILS_LIMIT: u64 = 4096;
+
+fn details_path(title: &Path) -> PathBuf {
+    title.with_file_name("details")
+}
+
+const THUMBNAIL_LIMIT: u64 = 2 << 20_u32;
+
+fn thumbnail_template(title: &Path) -> std::ffi::OsString {
+    let mut template = std::ffi::OsString::from("thumbnail:");
+    template.push(title.with_file_name("thumb.%(ext)s"));
+    template
+}
+
+/// Moves the video's details into the library's private details folder, one
+/// file per video ID, so every copy of the video and a host rename share them.
+fn keep_details(root: &Path, details: &Path, video_id: &str) -> io::Result<()> {
+    keep(root, details, DETAILS_LIMIT, &format!("{video_id}.tsv"))
+}
+
+/// Moves the video's cover picture beside its details.
+fn keep_thumbnail(root: &Path, thumbnail: &Path, video_id: &str) -> io::Result<()> {
+    keep(root, thumbnail, THUMBNAIL_LIMIT, &format!("{video_id}.jpg"))
+}
+
+fn keep(root: &Path, source: &Path, limit: u64, name: &str) -> io::Result<()> {
+    let metadata = fs::symlink_metadata(source)?;
+    if !metadata.is_file() || metadata.len() > limit {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let folder = root.join(crate::DETAILS_FOLDER);
+    match fs::create_dir(&folder) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(error),
+    }
+    if !fs::symlink_metadata(&folder)?.is_dir() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    fs::rename(source, folder.join(name))
 }
 
 fn file_name(title_file: &Path, video_id: &str, options: DownloadOptions) -> String {

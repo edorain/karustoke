@@ -99,9 +99,16 @@ export function browser(chrome) {
                 `${expression}\n${JSON.stringify(response.exceptionDetails)}`);
             return response.result.value;
         }
+        // A reload, such as choosing a language, can drop an evaluation in
+        // flight; that moment counts as not yet, and the wait asks again.
         const wait = (expression, label = expression, timeout) => until(async () => {
             assert.deepEqual(errors, []);
-            return js(expression);
+            try {
+                return await js(expression);
+            } catch (error) {
+                if (/Inspected target navigated or closed|Cannot find context with specified id/.test(error.message)) return false;
+                throw error;
+            }
         }, `${url}: ${label}`, timeout);
 
         // The point a finger would land on, or null while the element is covered, inert or moving.

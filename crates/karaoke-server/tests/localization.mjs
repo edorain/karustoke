@@ -17,7 +17,7 @@ export async function checkLocalization(openPage, guestOrigin, hostOrigin, invit
     await guest.viewport(320, 568);
     await guest.wait("document.querySelector('#join-prompt')?.open");
     await choose(guest, "#join-prompt", "zh-CN");
-    await guest.wait("document.documentElement.lang === 'zh-CN' && document.querySelector('#join-prompt')?.open");
+    await guest.wait("document.documentElement?.lang === 'zh-CN' && document.querySelector('#join-prompt')?.open");
     assert.equal(await guest.js(text("#join-title")), "加入卡拉OK");
 
     await guest.call("Page.navigate", { url: invitation });
@@ -42,11 +42,11 @@ export async function checkLocalization(openPage, guestOrigin, hostOrigin, invit
     const token = await guest.js("localStorage.getItem('karaoke.session-token.v1')");
 
     await choose(guest, "#session-sheet", "en");
-    await guest.wait("document.documentElement.lang === 'en' && document.querySelector('#connection')?.textContent === 'Live'");
+    await guest.wait("document.documentElement?.lang === 'en' && document.querySelector('#connection')?.textContent === 'Live'");
     assert.equal(await guest.js(text("#profile-name")), "Queue");
     await session(guest);
     await choose(guest, "#session-sheet", "zh-CN");
-    await guest.wait(`document.documentElement.lang === 'zh-CN' && ${connected}`);
+    await guest.wait(`document.documentElement?.lang === 'zh-CN' && ${connected}`);
     await session(guest);
     await guest.tap("#host-access a");
     await guest.wait(`location.pathname === '/host' && ${connected}`);

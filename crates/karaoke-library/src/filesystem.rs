@@ -18,7 +18,9 @@ use crate::{MediaStore, ScanReport, ScanWarning, ScanWarningReason, Song};
 mod delete;
 mod rename;
 mod video_timing;
+mod youtube;
 pub use rename::{SongRename, SubtitleCandidate};
+pub use youtube::YoutubeRecord;
 
 const DIRECTORY_FLAGS: OFlags = OFlags::DIRECTORY
     .union(OFlags::RDONLY)

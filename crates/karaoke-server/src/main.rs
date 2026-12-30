@@ -2,12 +2,14 @@
 
 pub mod actor;
 pub mod config;
+pub mod details_worker;
 pub mod download_worker;
 pub mod library_worker;
 pub mod loudness_worker;
 pub mod lyric_style;
 pub mod lyrics_worker;
 pub mod normalization_settings;
+pub mod play_counts;
 pub mod player_worker;
 pub mod separator_worker;
 pub mod tv_notices;
@@ -115,19 +117,24 @@ async fn run(config: Config) -> Result<(), RunError> {
     ] {
         let bind_address = listener.local_addr()?;
         tracing::info!(%bind_address, origin = %endpoint.origin, ?role, "listener started");
-        let web = web::router_with_youtube(
-            Listener {
-                endpoint,
-                role,
-                invitation,
-                actor: tx.clone(),
-                shutdown: shutdown.clone(),
-                connections: connections.clone(),
-                debug_state: config.debug_state,
-            },
-            downloader.as_ref(),
-            &search_permits,
-        );
+        let web_listener = Listener {
+            endpoint,
+            role,
+            invitation,
+            actor: tx.clone(),
+            shutdown: shutdown.clone(),
+            connections: connections.clone(),
+            debug_state: config.debug_state,
+        };
+        let web =
+            web::router_with_youtube(web_listener.clone(), downloader.as_ref(), &search_permits);
+        let web = match config.library_root.as_deref() {
+            Some(root) => web.merge(web::art_router(
+                web_listener,
+                FileMediaStore::new(root.into()),
+            )),
+            None => web,
+        };
         let web = match role {
             WireRole::Host => web.merge(tv_routes.clone()),
             WireRole::Guest => web,
@@ -236,8 +243,19 @@ fn start_download_worker(
     let download_tx = tx.clone();
     let stop = shutdown.clone();
     let runtime = tokio::runtime::Handle::current();
+    let details = (
+        Arc::clone(&downloader),
+        tx.clone(),
+        shutdown.clone(),
+        runtime.clone(),
+    );
     workers.spawn_blocking(move || {
         download_worker::run(downloader.as_ref(), work, &download_tx, &stop, &runtime);
+        Ok(())
+    });
+    workers.spawn_blocking(move || {
+        let (downloader, actor, shutdown, runtime) = details;
+        details_worker::run(&downloader, &actor, &shutdown, &runtime);
         Ok(())
     });
     actor::DownloadChannels {
@@ -286,6 +304,7 @@ async fn start_library_actor(
     let subtitle_settings = start_subtitle_settings(workers, &store).await;
     let normalization_settings = normalization_settings::start(workers, &store).await;
     let lyric_style = lyric_style::start(workers, &store).await;
+    let play_counts = play_counts::start(workers, &store).await;
     // Workers independently open paths relative to this configured root.
     let (generation, seen) = watch::channel(0);
     let library = start_library_worker(workers, shutdown, &tx, &store, seen);
@@ -325,6 +344,7 @@ async fn start_library_actor(
                 normalization_settings,
                 video_timing,
                 subtitle_settings,
+                play_counts,
                 screen,
                 lyrics: Some(lyrics),
             },
