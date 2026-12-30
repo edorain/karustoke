@@ -68,6 +68,7 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
    quieter buttons, so long titles keep most of a phone's width. */
 #songs .row{align-items:flex-start}
 #songs .row>.row-actions{margin-top:-4px}
+.song-counts{display:block;color:var(--muted)}
 .row-tools{justify-content:flex-start;margin:8px 0 0;letter-spacing:normal}
 .row-tools button{background:transparent;border:1px solid var(--rule);color:var(--muted);font-size:14px;font-weight:650;min-height:44px;padding:6px 14px;border-radius:22px}
 /* Resolution and codecs of the song file; below 480p is marked as low quality. */

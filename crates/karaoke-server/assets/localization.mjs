@@ -336,6 +336,7 @@ const chinese = {
     "Sung tonight": "今晚唱过",
     "Room favourites": "大家最爱",
     "Sung {count} times": "唱过 {count} 次",
+    "Sung once": "唱过 1 次",
     "Filter songs": "筛选歌曲",
     "Karaoke night": "卡拉OK之夜",
     "Key": "音调",
