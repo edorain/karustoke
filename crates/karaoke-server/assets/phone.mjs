@@ -14,7 +14,14 @@ const connection = pick("connection");
 const playerLabel = pick("now-playing-label");
 const currentTitle = pick("current-title");
 const currentSinger = pick("current-singer");
-const playerIdle = pick("player-idle");
+const idleNotes = document.querySelectorAll("[data-idle]");
+const playbackGroup = pick("playback-group");
+const loopGroup = pick("loop-group");
+const tuningGroup = pick("tuning-group");
+const lyricTrackGroup = pick("lyric-track-group");
+const lyricTrackHead = pick("lyric-track-head");
+const lyricTimingGroup = pick("lyric-timing-group");
+const videoTimingGroup = pick("video-timing-group");
 const lineTicket = pick("line-ticket");
 const time = pick("time");
 const seek = pick("seek");
@@ -43,6 +50,7 @@ const normalizationStatus = pick("normalization-status");
 const subtitleSelect = pick("subtitles");
 const subtitleEmpty = pick("subtitle-empty");
 const openFindLyrics = pick("open-find-lyrics");
+const findLyricsEmpty = pick("find-lyrics-empty");
 const lyricsDialog = pick("lyrics-dialog");
 const lyricQuery = pick("lyric-query");
 const findLyrics = pick("find-lyrics");
@@ -590,7 +598,12 @@ function render(model, identity) {
     if (current) showPicture(currentAvatar, singerPicture(current.singer_id));
     currentInstrumental.dataset.instrumentalSong = current?.song_id ?? "";
     renderInstrumental(currentInstrumental);
-    playerIdle.hidden = Boolean(current);
+    // With nothing playing, each Now Playing page shows one line and a way to Songs.
+    for (const note of idleNotes) note.hidden = Boolean(current);
+    playbackGroup.hidden = !current;
+    loopGroup.hidden = !current;
+    tuningGroup.hidden = !current;
+    videoTimingGroup.hidden = !current;
     if (!current || (loading && previous?.playback !== view.playback)) {
         seekRange = null;
         confirmedTuning = null;
@@ -671,8 +684,14 @@ function renderTuning() {
 
 function renderSubtitles() {
     renderLyricRetrieval();
-    const active = playable() && Boolean(confirmedSubtitles) && confirmedSubtitles.tracks.length > 0;
-    subtitleEmpty.hidden = active || !playable();
+    const known = playable() && Boolean(confirmedSubtitles);
+    const active = known && confirmedSubtitles.tracks.length > 0;
+    // No track: one line and Find lyrics, no empty list or timing. Timing appears with a track.
+    lyricTrackGroup.hidden = !view?.playback.entry;
+    lyricTrackHead.hidden = known && !active;
+    subtitleSelect.hidden = !active;
+    subtitleEmpty.hidden = !known || active;
+    lyricTimingGroup.hidden = !active;
     subtitleSelect.disabled = !active || confirmedSubtitles.changing;
     const lyricsActive = active && confirmedLyrics && confirmedSubtitles.selected !== 0
         && confirmedLyrics.play_token === confirmedSubtitles.play_token
@@ -738,6 +757,7 @@ function renderLyricRetrieval() {
     const token = confirmedSubtitles?.play_token;
     const active = live && token != null && ["playing", "paused"].includes(view?.playback.type);
     openFindLyrics.disabled = !active;
+    findLyricsEmpty.disabled = !active;
     if (!active) {
         if (lyricsDialog.open) lyricsDialog.close();
         return;
@@ -1377,7 +1397,7 @@ function setSearch(value) {
 }
 
 search.addEventListener("input", () => {
-    searchClear.disabled = !search.value;
+    searchClear.hidden = !search.value;
     clearTimeout(searchTimer);
     browseRequest?.abort();
     nextOffset = null;
@@ -1457,10 +1477,12 @@ videoEarlier.addEventListener("click", () => tune({ type: "set_video_offset", of
 videoLater.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: confirmedTuning.video_offset_ms + 50 }));
 videoReset.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: 0 }));
 
-openFindLyrics.addEventListener("click", () => {
-    renderLyricRetrieval();
-    lyricsDialog.showModal();
-});
+for (const opener of [openFindLyrics, findLyricsEmpty]) {
+    opener.addEventListener("click", () => {
+        renderLyricRetrieval();
+        lyricsDialog.showModal();
+    });
+}
 findLyrics.addEventListener("click", () => {
     if (!findLyrics.disabled && confirmedSubtitles && lyricQuery.value.trim()) {
         dispatch({ type: "find_lyrics", play_token: confirmedSubtitles.play_token, query: lyricQuery.value.trim() });

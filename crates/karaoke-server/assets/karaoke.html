@@ -56,11 +56,11 @@
         </div>
         <div id="player-controls" aria-label="Swipe left or right for song controls">
             <section class="control-page" id="control-panel-0" role="tabpanel" aria-labelledby="control-tab-0" inert>
-                <div id="player-idle" class="control-group">
-                    <p class="hint">Room is quiet</p>
+                <div id="player-idle" class="control-group idle-note" data-idle>
+                    <p class="hint">Nothing playing</p>
                     <button type="button" class="primary" data-go="find">Pick a song</button>
                 </div>
-                <div id="playback-group" class="control-group">
+                <div id="playback-group" class="control-group" hidden>
                     <section class="practice">
                         <div class="between"><b id="time">0:00</b><span id="seek-hint">Drag to seek</span><span id="seek-duration"></span></div>
                         <p id="current-instrumental" class="hint" hidden></p>
@@ -78,7 +78,7 @@
                         </div>
                     </section>
                 </div>
-                <div id="loop-group" class="control-group">
+                <div id="loop-group" class="control-group" hidden>
                     <div class="loop-box">
                         <h2>Practice loop</h2>
                         <button id="loop" type="button" disabled>Loop last 10s</button>
@@ -90,7 +90,11 @@
                 </div>
             </section>
             <section class="control-page" id="control-panel-1" role="tabpanel" aria-labelledby="control-tab-1">
-                <div class="control-group">
+                <div class="control-group idle-note" data-idle hidden>
+                    <p class="hint">Nothing playing</p>
+                    <button type="button" class="primary" data-go="find">Pick a song</button>
+                </div>
+                <div id="tuning-group" class="control-group" hidden>
                     <div id="pitch-tempo" class="knobs" role="group" aria-label="Shared playback settings">
                         <div>
                             <div class="between"><strong>Key</strong><b id="pitch">0</b></div>
@@ -117,12 +121,19 @@
                 </div>
             </section>
             <section class="control-page" id="control-panel-2" role="tabpanel" aria-labelledby="control-tab-2" inert>
-                <div class="control-group">
-                    <div class="between"><h2>Lyric track</h2><button id="open-find-lyrics" type="button" class="soft" aria-haspopup="dialog" disabled>Find lyrics</button></div>
-                    <select id="subtitles" aria-label="Lyric track" disabled></select>
-                    <p id="subtitle-empty" class="hint">This song has no lyric tracks yet.</p>
+                <div class="control-group idle-note" data-idle hidden>
+                    <p class="hint">Nothing playing</p>
+                    <button type="button" class="primary" data-go="find">Pick a song</button>
                 </div>
-                <div class="control-group">
+                <div id="lyric-track-group" class="control-group" hidden>
+                    <div id="lyric-track-head" class="between"><h2>Lyric track</h2><button id="open-find-lyrics" type="button" class="soft" aria-haspopup="dialog" disabled>Find lyrics</button></div>
+                    <select id="subtitles" aria-label="Lyric track" disabled hidden></select>
+                    <div id="subtitle-empty" class="idle-note" hidden>
+                        <p class="hint">No lyrics for this song yet</p>
+                        <button id="find-lyrics-empty" type="button" class="primary" aria-haspopup="dialog" disabled>Find lyrics</button>
+                    </div>
+                </div>
+                <div id="lyric-timing-group" class="control-group" hidden>
                     <div id="lyric-timing-control" class="timing" role="group" aria-label="Lyric timing">
                         <div class="between"><strong>Lyric timing</strong><b id="lyric-offset">0 ms</b></div>
                         <div class="between hint"><span>Earlier</span><span>Later</span></div>
@@ -135,7 +146,7 @@
                         <button id="lyric-reset" type="button" class="reset" disabled>Reset timing</button>
                     </div>
                 </div>
-                <div class="control-group">
+                <div id="video-timing-group" class="control-group" hidden>
                     <details id="video-timing-control" class="adv" open>
                         <summary>Advanced · Video timing</summary>
                         <div class="timing" role="group" aria-label="Video timing relative to audio">
@@ -171,7 +182,7 @@
                     <form id="search-form" class="search">
                         <svg aria-hidden="true"><use href="#i-search"/></svg>
                         <input id="search" type="search" aria-label="Find songs" placeholder="Song, artist or YouTube link" maxlength="256" disabled>
-                        <button id="search-clear" type="button" class="search-clear" aria-label="Clear search" disabled>✕</button>
+                        <button id="search-clear" type="button" class="search-clear" aria-label="Clear search" hidden>✕</button>
                     </form>
                     <section id="youtube" class="block" aria-labelledby="youtube-heading" hidden>
                         <h2 id="youtube-heading">Looking for another version?</h2>
