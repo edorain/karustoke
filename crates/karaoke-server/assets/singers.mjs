@@ -80,3 +80,40 @@ export function renderSingerRows(list, { singers, self, onMic, live, t, onRename
     });
     list.replaceChildren(...rows);
 }
+
+function element(tag, attributes = {}, text = "") {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    if (text) node.textContent = text;
+    return node;
+}
+
+function sheetHead(id, title, close) {
+    const head = element("div", { class: "between" });
+    head.append(element("h2", { id }, title), close);
+    return head;
+}
+
+// The Rename and Remove sheets, built here to keep the page under its size budget.
+export function buildSingerDialogs(t) {
+    const rename = element("dialog", { id: "rename-singer-dialog", class: "sheet", "aria-labelledby": "rename-singer-heading" });
+    const form = element("form", { id: "rename-singer-form", method: "dialog" });
+    const label = element("label", { for: "rename-singer-name" }, t("Name shown in the queue and on the TV"));
+    const field = element("input", { id: "rename-singer-name", name: "name", type: "text", maxlength: "160", required: "" });
+    const close = element("button", { id: "cancel-rename-singer", type: "button", class: "close", "aria-label": t("Close") }, "✕");
+    form.append(sheetHead("rename-singer-heading", t("Rename singer"), close), label, field,
+        element("button", { id: "save-singer-name", class: "primary", type: "submit" }, t("Rename")));
+    rename.append(form);
+    const remove = element("dialog", {
+        id: "remove-singer-dialog", class: "sheet",
+        "aria-labelledby": "remove-singer-heading", "aria-describedby": "remove-singer-description",
+    });
+    remove.append(
+        sheetHead("remove-singer-heading", t("Remove singer?"),
+            element("button", { type: "button", class: "close", "aria-label": t("Close"), "data-close": "" }, "✕")),
+        element("p", { id: "remove-singer-description" }),
+        element("button", { id: "confirm-remove-singer", type: "button", class: "primary" }, t("Remove singer")),
+    );
+    document.body.append(rename, remove);
+    return { rename, remove, field, description: remove.querySelector("p"), heading: remove.querySelector("h2") };
+}

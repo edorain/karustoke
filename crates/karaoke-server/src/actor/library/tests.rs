@@ -135,7 +135,9 @@ fn an_idle_room_gives_each_older_download_to_the_details_worker_once() {
         session.details_message(crate::actor::DetailsMessage::Next(reply));
         match answer.try_recv().unwrap() {
             crate::actor::DetailsTurn::Fetch(video) => Some(video.as_str().to_owned()),
-            crate::actor::DetailsTurn::Wait | crate::actor::DetailsTurn::BackOff => None,
+            crate::actor::DetailsTurn::Wait
+            | crate::actor::DetailsTurn::Soon
+            | crate::actor::DetailsTurn::BackOff => None,
         }
     };
     assert_eq!(

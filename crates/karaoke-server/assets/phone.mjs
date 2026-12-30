@@ -8,7 +8,7 @@ import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosit
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
-import { fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
+import { buildSingerDialogs, fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
 const t = initializeLocalization();
@@ -66,6 +66,10 @@ const lyricSearchStatus = pick("lyric-search-status");
 const lyricCandidateControl = pick("lyric-candidate-control");
 const lyricCandidates = pick("lyric-candidates");
 const chooseLyrics = pick("choose-lyrics");
+const lyricSearchForm = pick("lyric-search-form");
+const lyricSearchSummary = pick("lyric-search-summary");
+const lyricSearched = pick("lyric-searched");
+const lyricSearchEdit = pick("lyric-search-edit");
 const lyricOffset = pick("lyric-offset");
 const lyricSteps = [["lyric-earlier-second", -1000], ["lyric-earlier", -50], ["lyric-later", 50], ["lyric-later-second", 1000]]
     .map(([id, step]) => [pick(id), step]);
@@ -127,10 +131,15 @@ const queueFor = pick("queue-for");
 const queueForSinger = pick("queue-for-singer");
 const entrySingerControl = pick("entry-singer-control");
 const entrySinger = pick("entry-singer");
-const renameSingerDialog = pick("rename-singer-dialog");
-const renameSingerName = pick("rename-singer-name");
-const removeSingerDialog = pick("remove-singer-dialog");
-const removeSingerDescription = pick("remove-singer-description");
+const singerDialogs = buildSingerDialogs(t);
+const renameSingerDialog = singerDialogs.rename;
+const renameSingerName = singerDialogs.field;
+const removeSingerDialog = singerDialogs.remove;
+const removeSingerDescription = singerDialogs.description;
+const songDetailsDialog = pick("song-details-dialog");
+const songDetailsTitle = pick("song-details-title");
+const songDetailsArtist = pick("song-details-artist");
+const refreshSongDetails = pick("refresh-song-details");
 const renameSongTitle = pick("rename-song-title");
 const libraryStatus = pick("library-status");
 const instrumentalAvailability = pick("instrumental-availability");
@@ -211,7 +220,7 @@ const feed = createFeed({
     page: pick("feed-page"),
     coverHeaders: () => session.authorizationHeaders(),
     add: song => dispatch({ type: "add_to_queue", song_id: song.song_id }),
-    queued: songId => (view?.pending ?? []).some(entry => entry.song_id === songId),
+    songState,
     ready: song => instrumentals?.get(song) === "ready",
     onFilter(matches) {
         feedFilter = matches;
@@ -228,6 +237,9 @@ let lyricRetrieval = null;
 let lyricQueryToken = null;
 let lyricParts = [];
 let lyricQueryTyped = false;
+// The results the search last folded for, so "Change search" keeps it open until new results come.
+let lyricFoldedFor = null;
+let lyricSearchFolded = false;
 let downloadsAvailable = false;
 let selectedEntry = null;
 // The singer a host is adding songs for; null means the host themself.
@@ -331,13 +343,19 @@ function undoAdd() {
 }
 
 // Songs waiting in the queue show ✓ on their round Add buttons and cover badges.
+// The song on now shows ▶, which wins over ✓; a tap on either still adds the song again.
+function songState(songId) {
+    if (view?.playback.entry?.song_id === songId) return "playing";
+    return (view?.pending ?? []).some(entry => entry.song_id === songId) ? "queued" : null;
+}
+
 function markQueued() {
-    const waiting = new Set((view?.pending ?? []).map(entry => entry.song_id).filter(Boolean));
     for (const control of document.querySelectorAll("[data-add-song]")) {
-        const queued = waiting.has(control.dataset.addSong);
-        control.toggleAttribute("data-queued", queued);
+        const state = songState(control.dataset.addSong);
+        control.toggleAttribute("data-queued", state === "queued");
+        control.toggleAttribute("data-playing", state === "playing");
         const mark = control.matches(".feed-cover") ? control.querySelector(".feed-badge") : control;
-        const text = queued ? "✓" : "+";
+        const text = { playing: "▶", queued: "✓" }[state] ?? "+";
         if (mark && mark.textContent !== text) mark.textContent = text;
     }
 }
@@ -353,6 +371,11 @@ function showAccepted(intent) {
         flashAdded(intent.song_id, t("✓ Added"));
     } else if (intent.type === "request_download_and_queue") {
         showNotice(t("Downloading · In queue"), "queue");
+    } else if (intent.type === "edit_song_details") {
+        showNotice(t("Song details saved"), "queue");
+        void browse();
+    } else if (intent.type === "refresh_song_details") {
+        showNotice(t("Asked YouTube again. The cover and views follow when YouTube allows."), "queue");
     } else if (intent.type === "skip") {
         showNotice(skippedTitle ? t("Skipped · {title}", { title: skippedTitle }) : t("Skipped"), "undoSkip");
     }
@@ -499,7 +522,7 @@ function syncControls() {
     if (!live) {
         queueDrag.cancel();
         for (const handle of queueRows.querySelectorAll(".queue-drag-handle")) handle.draggable = false;
-        for (const dialog of [renameSongDialog, deleteSongDialog, entryDialog, lyricsDialog, renameSingerDialog, removeSingerDialog]) {
+        for (const dialog of [renameSongDialog, songDetailsDialog, deleteSongDialog, entryDialog, lyricsDialog, renameSingerDialog, removeSingerDialog]) {
             if (dialog.open) dialog.close();
         }
         for (const action of document.querySelectorAll(".row-actions button")) action.disabled = true;
@@ -903,6 +926,8 @@ function renderLyricRetrieval() {
         lyricQueryTyped = false;
         lyricQuery.value = lyricQueryText(lyricParts);
         lyricCandidates.replaceChildren();
+        lyricFoldedFor = null;
+        lyricSearchFolded = false;
     }
     const result = lyricRetrieval?.play_token === token ? lyricRetrieval : null;
     const busy = ["searching", "installing"].includes(result?.status);
@@ -942,7 +967,24 @@ function renderLyricRetrieval() {
         }));
     }
     for (const input of lyricCandidates.querySelectorAll("input")) input.disabled = busy;
-    chooseLyrics.disabled = busy || !lyricCandidates.querySelector("input:checked") || confirmedSubtitles.changing;
+    const resultsKey = result?.status === "results" ? candidates.map(candidate => candidate.id).join(",") : null;
+    if (resultsKey && resultsKey !== lyricFoldedFor) {
+        lyricFoldedFor = resultsKey;
+        lyricSearchFolded = true;
+    }
+    if (!candidates.length || result?.status === "selected") lyricSearchFolded = false;
+    lyricSearchForm.hidden = lyricSearchFolded;
+    lyricSearchSummary.hidden = !lyricSearchFolded;
+    lyricSearched.textContent = lyricQuery.value.trim();
+    lyricSearchEdit.disabled = busy;
+    renderChooseLyrics(busy);
+}
+
+function renderChooseLyrics(busy) {
+    const picked = lyricCandidates.querySelector("input:checked");
+    const length = picked?.closest("label").querySelector(".candidate-length")?.firstChild?.textContent;
+    chooseLyrics.textContent = length ? t("Use lyrics · {duration}", { duration: length }) : t("Use lyrics");
+    chooseLyrics.disabled = busy || !picked || confirmedSubtitles?.changing;
 }
 
 
@@ -1089,7 +1131,7 @@ function describeRemoval(id) {
 
 function openRemoveSinger(singer) {
     removeSingerDialog.dataset.singerId = String(singer.client_id);
-    write(pick("remove-singer-heading"), t("Remove {name}?", { name: singer.name }));
+    write(singerDialogs.heading, t("Remove {name}?", { name: singer.name }));
     describeRemoval(singer.client_id);
     removeSingerDialog.showModal();
 }
@@ -1323,7 +1365,7 @@ function renderLibrary(page, offset) {
             // Rename and Delete sit under the details so the title keeps the row's width on phones.
             const tools = document.createElement("span");
             tools.className = "row-actions row-tools";
-            tools.append(renameButton(song), deleteButton(song));
+            tools.append(detailsButton(song), renameButton(song), deleteButton(song));
             text.append(quality, details, tools);
         }
         return item;
@@ -1343,6 +1385,26 @@ function renderLibrary(page, offset) {
     else write(libraryStatus, songs.children.length ? "" : search.value.trim() ? t("No library match") : t("No songs found."));
 }
 
+
+// The host sets how a song shows on the Songs page, apart from its file name.
+function detailsButton(song) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.disabled = !live;
+    control.textContent = t("Edit");
+    control.setAttribute("aria-label", t("Edit details of {title}", { title: song.title }));
+    control.setAttribute("aria-haspopup", "dialog");
+    control.addEventListener("click", () => {
+        songDetailsTitle.value = songTitle(song);
+        songDetailsArtist.value = songArtist(song) ?? "";
+        songDetailsDialog.dataset.songId = song.song_id;
+        // Only downloads have a YouTube video to ask about.
+        refreshSongDetails.hidden = !downloadVideoId(`https://youtu.be/${song.song_id.match(/ \[([A-Za-z0-9_-]{11})(?: [^\]]*)?\]\.mp4$/i)?.[1] ?? ""}`);
+        songDetailsDialog.showModal();
+        songDetailsTitle.select();
+    });
+    return control;
+}
 
 function renameButton(song) {
     const control = document.createElement("button");
@@ -1846,6 +1908,13 @@ lyricQuery.addEventListener("input", () => {
     renderLyricParts(lyricQuery.disabled);
 });
 lyricPartsReset.addEventListener("click", useLyricParts);
+lyricCandidates.addEventListener("change", () => renderChooseLyrics(lyricQuery.disabled));
+lyricSearchEdit.addEventListener("click", () => {
+    lyricSearchFolded = false;
+    lyricSearchForm.hidden = false;
+    lyricSearchSummary.hidden = true;
+    lyricQuery.focus();
+});
 lyricQuery.addEventListener("keydown", event => {
     if (event.key === "Enter") { event.preventDefault(); findLyrics.click(); }
 });
@@ -2001,6 +2070,22 @@ queueForSinger.addEventListener("change", () => {
 entrySinger.addEventListener("change", () => {
     if (!live || !isHost() || selectedEntry === null) return;
     dispatch({ type: "set_entry_singer", entry: selectedEntry, singer: Number(entrySinger.value) });
+});
+pick("cancel-song-details").addEventListener("click", () => songDetailsDialog.close());
+function sendSongDetails(title, artist) {
+    if (!live || !songDetailsDialog.open || !isHost()) return;
+    songDetailsDialog.close();
+    dispatch({ type: "edit_song_details", song_id: songDetailsDialog.dataset.songId, title, artist });
+}
+pick("song-details-form").addEventListener("submit", event => {
+    event.preventDefault();
+    sendSongDetails(songDetailsTitle.value, songDetailsArtist.value);
+});
+pick("reset-song-details").addEventListener("click", () => sendSongDetails("", ""));
+refreshSongDetails.addEventListener("click", () => {
+    if (!live || !songDetailsDialog.open || !isHost()) return;
+    songDetailsDialog.close();
+    dispatch({ type: "refresh_song_details", song_id: songDetailsDialog.dataset.songId });
 });
 normalizationToggle.addEventListener("change", () => dispatch({ type: "set_normalization", enabled: normalizationToggle.checked }));
 joinQr.addEventListener("click", () => dispatch({ type: "set_join_qr", visible: view?.join_qr !== true }));

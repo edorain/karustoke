@@ -551,8 +551,8 @@ async function checkHostLibraryLayout(host) {
                 page: document.documentElement.scrollWidth <= innerWidth,
             };
         })()`);
-        assert.deepEqual(layout.labels.filter(label => label !== "+" && label !== "✓"), ["Delete", "Rename"]);
-        assert.equal(layout.labels.length, 3, "a round Add button reading + or ✓ sits beside Delete and Rename");
+        assert.deepEqual(layout.labels.filter(label => !["+", "✓", "▶"].includes(label)), ["Delete", "Edit", "Rename"]);
+        assert.equal(layout.labels.length, 4, "a round Add button reading +, ✓ or ▶ sits beside Edit, Rename and Delete");
         // HOSTUI03's side-by-side or stacked rule went with the desktop layout (D22). The title is
         // narrow beside three actions on small phones, so only its presence is checked.
         assert(layout.titleWidth > 0, `host Library title shows at ${width}px`);

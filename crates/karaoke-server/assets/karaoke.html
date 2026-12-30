@@ -333,6 +333,11 @@
 
     <dialog id="lyrics-dialog" class="sheet" aria-labelledby="lyrics-heading">
         <div class="between"><h2 id="lyrics-heading">Find lyrics</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
+        <div id="lyric-search-summary" class="lyric-search-summary between" hidden>
+            <span><small>Searched for</small><strong id="lyric-searched"></strong></span>
+            <button id="lyric-search-edit" type="button" class="soft">Change search</button>
+        </div>
+        <div id="lyric-search-form">
         <div id="lyric-parts-control">
             <p id="lyric-parts-hint" class="hint">Tap to include or leave out</p>
             <div id="lyric-parts" class="lyric-parts" role="group" aria-labelledby="lyric-parts-hint"></div>
@@ -344,10 +349,11 @@
             <button id="lyric-parts-reset" type="button" class="soft">Use pills again</button>
         </div>
         <button id="find-lyrics" type="button" class="primary">Search</button>
+        </div>
         <output id="lyric-search-status" aria-live="polite"></output>
         <div id="lyric-candidate-control" hidden>
             <div id="lyric-candidates" class="lyric-candidates" role="radiogroup" aria-label="Recording"></div>
-            <button id="choose-lyrics" type="button" class="wide soft">Use lyrics</button>
+            <div class="lyric-choose-bar"><button id="choose-lyrics" type="button" class="wide primary">Use lyrics</button></div>
         </div>
     </dialog>
 
@@ -366,19 +372,18 @@
         </form>
     </dialog>
 
-    <dialog id="rename-singer-dialog" class="sheet" aria-labelledby="rename-singer-heading">
-        <form id="rename-singer-form" method="dialog">
-            <div class="between"><h2 id="rename-singer-heading">Rename singer</h2><button id="cancel-rename-singer" type="button" class="close" aria-label="Close">✕</button></div>
-            <label for="rename-singer-name">Name shown in the queue and on the TV</label>
-            <input id="rename-singer-name" name="name" type="text" maxlength="160" required autofocus>
-            <button id="save-singer-name" class="primary" type="submit">Rename</button>
+    <dialog id="song-details-dialog" class="sheet" aria-labelledby="song-details-heading">
+        <form id="song-details-form" method="dialog">
+            <div class="between"><h2 id="song-details-heading">Edit details</h2><button id="cancel-song-details" type="button" class="close" aria-label="Close">✕</button></div>
+            <p class="hint">How the song shows on the Songs page. The file keeps its name.</p>
+            <label for="song-details-title">Song name</label>
+            <input id="song-details-title" name="title" type="text" maxlength="200" autocomplete="off">
+            <label for="song-details-artist">Artist</label>
+            <input id="song-details-artist" name="artist" type="text" maxlength="200" autocomplete="off">
+            <button id="save-song-details" class="primary" type="submit">Save</button>
+            <button id="reset-song-details" type="button" class="soft">Use the automatic name</button>
+            <button id="refresh-song-details" type="button" class="soft" hidden>Refresh cover and views from YouTube</button>
         </form>
-    </dialog>
-
-    <dialog id="remove-singer-dialog" class="sheet" aria-labelledby="remove-singer-heading" aria-describedby="remove-singer-description">
-        <div class="between"><h2 id="remove-singer-heading">Remove singer?</h2><button type="button" class="close" aria-label="Close" data-close>✕</button></div>
-        <p id="remove-singer-description"></p>
-        <button id="confirm-remove-singer" type="button" class="primary">Remove singer</button>
     </dialog>
 
     <dialog id="delete-song-dialog" class="sheet" aria-labelledby="delete-song-heading" aria-describedby="delete-song-description">

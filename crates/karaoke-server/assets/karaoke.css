@@ -188,7 +188,17 @@ dialog input[type=search],dialog input[type=text],dialog select{width:100%}
 /* Found recordings as a list: each one's length first, so it can be compared with the video's,
    with recordings within 3 s of the video marked and listed first. */
 #lyric-search-status{display:block;margin:14px 0 10px;color:var(--muted)}
-.lyric-candidates{display:grid;gap:8px;max-height:42dvh;overflow:auto;margin-bottom:12px}
+.lyric-candidates{display:grid;gap:8px}
+/* Use lyrics stays pinned to the bottom of the sheet while the list scrolls under it, and the
+   search folds into one line once results show, so the choice sits near the top. */
+#lyrics-dialog{overflow:auto}
+.lyric-choose-bar{position:sticky;bottom:calc(-26px - env(safe-area-inset-bottom));margin:0 -20px calc(-26px - env(safe-area-inset-bottom));padding:12px 20px calc(18px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--rule)}
+.lyric-choose-bar button{margin:0}
+.lyric-search-summary{gap:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:14px}
+.lyric-search-summary > span{display:grid;min-width:0}
+.lyric-search-summary small{margin:0}
+.lyric-search-summary strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyric-search-summary button{flex:none;min-height:38px;padding:6px 12px}
 .lyric-candidate{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:14px;cursor:pointer}
 .lyric-candidate:has(input:checked){border-color:var(--gold);background:#ffdf8314}
 .lyric-candidate:has(input:focus-visible){outline:3px solid #c9abff;outline-offset:2px}
@@ -366,6 +376,7 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .feed-card small{min-height:1.3em}
 .round-add{min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;font-weight:700;line-height:1}
 .add.round-add[data-queued]{background:var(--gold);color:#222039}
+.add.round-add[data-playing],.feed-cover[data-playing] .feed-badge{background:var(--coral);color:#222039;font-size:15px}
 .add.round-add.added::after{content:"✓"}
 .feed-art{position:relative;display:flex;align-items:flex-end;aspect-ratio:16/10;border-radius:14px;overflow:hidden;padding:8px;font-weight:850;font-size:22px;letter-spacing:-.04em;color:#fff9}
 .feed-art.big{aspect-ratio:1}
@@ -384,6 +395,9 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .feed-grid .feed-card,.feed-grid .feed-artist{width:auto}
 .feed-grid.artists{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 .feed-page-open>:not(#feed-page){display:none}
+/* A See all page is a page of its own: the app header steps aside and its back row stays in reach. */
+#foreground-content:has(.feed-page-open)>:is(header,#connection){display:none}
+.feed-page-head{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:6px}
 #songs li[data-feed-hidden]{display:none}
 /* UI08: the motion pass (docs/design/phone-motion.html). Only position, scale and opacity move; with
    reduced motion nothing slides or loops, and the states still show. */

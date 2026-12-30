@@ -151,6 +151,8 @@ impl Session {
             | Intent::RequestDownloadAndQueue { .. }
             | Intent::CancelDownload { .. }
             | Intent::RenameSelf { .. }
+            | Intent::EditSongDetails { .. }
+            | Intent::RefreshSongDetails { .. }
             | Intent::SelectPicture { .. }
             | Intent::Skip
             | Intent::UndoSkip

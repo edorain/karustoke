@@ -258,65 +258,33 @@ impl Session {
         role: Role,
         intent: &Intent,
     ) -> Option<Result<JobId, WireRejection>> {
-        Some(match intent {
-            Intent::RequestDownload { url } => {
-                self.downloads
-                    .request(singer, url, DownloadOptions::default())
-            }
-            Intent::RequestDownloadWithOptions {
-                url,
-                quality,
-                captions,
-            } => self
-                .downloads
-                .request(singer, url, download_options(*quality, *captions)),
-            Intent::RequestDownloadAndQueue {
-                url,
-                quality,
-                captions,
-            } => self.request_download_and_queue(
+        Some(if let Intent::RequestDownload { url } = intent {
+            self.downloads
+                .request(singer, url, DownloadOptions::default())
+        } else if let Intent::RequestDownloadWithOptions {
+            url,
+            quality,
+            captions,
+        } = intent
+        {
+            self.downloads
+                .request(singer, url, download_options(*quality, *captions))
+        } else if let Intent::RequestDownloadAndQueue {
+            url,
+            quality,
+            captions,
+        } = intent
+        {
+            self.request_download_and_queue(
                 singer,
                 role,
                 url,
                 download_options(*quality, *captions),
-            ),
-            Intent::CancelDownload { job_id } => self.cancel_download(role, JobId::new(*job_id)),
-            Intent::AddToQueue { .. }
-            | Intent::AddToQueueFor { .. }
-            | Intent::SetEntrySinger { .. }
-            | Intent::RenameSinger { .. }
-            | Intent::RemoveSinger { .. }
-            | Intent::RemoveOwnEntry { .. }
-            | Intent::RemoveAnyEntry { .. }
-            | Intent::Reorder { .. }
-            | Intent::ClearQueue
-            | Intent::RescanLibrary
-            | Intent::RenameSong { .. }
-            | Intent::DeleteSong { .. }
-            | Intent::RenameSelf { .. }
-            | Intent::SelectPicture { .. }
-            | Intent::Skip
-            | Intent::UndoSkip
-            | Intent::Restart
-            | Intent::Pause
-            | Intent::Resume
-            | Intent::Seek { .. }
-            | Intent::SelectAudio { .. }
-            | Intent::SetPitch { .. }
-            | Intent::SetTempo { .. }
-            | Intent::SetVideoOffset { .. }
-            | Intent::SetLyricOffset { .. }
-            | Intent::SetPracticeLoop { .. }
-            | Intent::ClearPracticeLoop { .. }
-            | Intent::SelectSubtitle { .. }
-            | Intent::FindLyrics { .. }
-            | Intent::ChooseLyrics { .. }
-            | Intent::SetNormalizationParameter { .. }
-            | Intent::ResetNormalization
-            | Intent::SetLyricStyle { .. }
-            | Intent::SetNormalization { .. }
-            | Intent::SetJoinQr { .. }
-            | Intent::SetVolume { .. } => return None,
+            )
+        } else if let Intent::CancelDownload { job_id } = *intent {
+            self.cancel_download(role, JobId::new(job_id))
+        } else {
+            return None;
         })
     }
 

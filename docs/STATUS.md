@@ -6,6 +6,18 @@
 - VERIFIED. New core tests cover host-only admission, adding for and handing a song to another singer, renaming, removal with their waiting songs, and refusing to remove the host or the singer on the mic. New actor tests cover the wire path, the guest rejection and the removed singer's token and connection. New node tests cover the two events and the choice helpers. A new Chromium check renames a guest from the host's list (CI only; no Chromium here). Two protocol and one actor function were split to stay under the line limit, without changing behaviour. The known separator cache test failed in a parallel workspace run here, as before, and passes alone.
 - UNVERIFIED. The list and the two choices on a physical phone.
 
+## Host song details and the Dec 31 Songs fixes (2026-12-30)
+
+- Asked by the human on 2026-12-30: host controls to change how a song shows and to fetch its `YouTube` details again (LIB17); Title A–Z that matched what the page shows; a mark on the playing song; and Artists and other See all pages without the app header.
+- Title A–Z now orders by the parsed song name (Chinese by pinyin) with the whole title breaking ties; it had ordered by the whole video title, so "Damien Rice - Delicate" filed under D for Damien. The song on now shows ▶ on its cover badge and round row button. See all pages open at their top without the app header, keep their back row in view and return the feed where it was.
+- Host Edit sets the song name and artist, saved in `.karaoke-song-names-v1`; Refresh cover and views from YouTube queues a details fetch ahead of older songs, under the same back-off.
+- Counts the human asked about: `YouTube` views are kept with each download (LIB12) and shown only as "N views" on Popular on YouTube cards; all-time play counts are kept (LIB16) and shown only as "Sung N times" on Room favourites cards. Neither shows in the host Library yet.
+- VERIFIED. New tests: order by song name and by a host's name, search by a host's artist, name file round trip and validation, host-only editing, unknown songs and long names refused, and a refresh going first and once. Formatting, clippy and the server, library and node tests pass locally. UNVERIFIED. The Chromium suite (CI only); a real refresh on Omanja.
+## Find lyrics: Use lyrics pinned to the bottom (2026-12-30)
+
+- Asked by the human on 2026-12-30 with a screenshot: after a search, Use lyrics sat far below the results list. It is now pinned to the bottom of the sheet while the list scrolls under it, gold, and names the picked recording's length ("Use lyrics · 3:44"). Once results show, the pills and search field fold into one "Searched for …" line with Change search, which opens them again.
+- VERIFIED. Node tests pass here. UNVERIFIED. On a physical phone; no Chromium check covers the results, because the browser tests have no lyrics provider fixture.
+
 ## TV idle glow baked into a video loop (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a TV photo after the corner fix: "Now every side is too thick." He asked to bake the animation into a video and stretch it to the screen ("Yes, bake it"). The glow is now three seamless 24-second 640x360 H.264 loops in `crates/karaoke-player/assets` (thin, medium and wide bands of about 48, 80 and 120 pixels at 1280 wide; 100 to 180 KB each), made by `make-idle-glow.py` there, which reproduces the committed files exactly. The band is thinner than before, the same width in the corners, and fades in toward the edge on a power curve so most of the light sits at the very edge. The wheel turns once per loop and every drift completes whole cycles, so the loop has no seam (frames 0 and 720 match at 66 dB PSNR).

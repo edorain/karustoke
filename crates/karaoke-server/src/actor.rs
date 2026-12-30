@@ -57,6 +57,9 @@ mod recent;
 mod seek;
 #[cfg(test)]
 mod singers_tests;
+mod song_details;
+#[cfg(test)]
+mod song_details_tests;
 #[cfg(test)]
 mod subtitle_tests;
 mod subtitles;
@@ -146,6 +149,8 @@ pub(crate) enum DetailsTurn {
     Fetch(karaoke_jobs::VideoId),
     /// Nothing to do now; ask again after the usual pause.
     Wait,
+    /// A host's refresh waits for downloads to finish; ask again soon.
+    Soon,
     /// A download was blocked by `YouTube` since the last ask; pause longer.
     BackOff,
 }
@@ -244,6 +249,7 @@ pub(crate) struct Session {
     normalization: normalization::Normalization,
     qualities: quality::Qualities,
     plays: plays::Plays,
+    names: song_details::Names,
     player: Option<watch::Sender<Desired>>,
     join_qr: Option<watch::Sender<bool>>,
     lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
@@ -282,6 +288,7 @@ impl Session {
             normalization: normalization::Normalization::default(),
             qualities: quality::Qualities::default(),
             plays: plays::Plays::default(),
+            names: song_details::Names::default(),
             player: None,
             join_qr: None,
             lyric_style: None,
@@ -594,6 +601,9 @@ impl Session {
             expected < self.edited_revision || expected > self.state.revision().get()
         }) {
             return Some(Outcome::Rejected(WireRejection::Stale));
+        }
+        if let Some(outcome) = self.song_details_intent(&request.command) {
+            return Some(outcome);
         }
         if matches!(
             request.command,
@@ -908,6 +918,7 @@ pub(crate) async fn run_with_library(
             video_timing: None,
             subtitle_settings: None,
             play_counts: None,
+            song_names: None,
             screen: TvChannels::default(),
             lyrics: None,
         },
@@ -920,6 +931,8 @@ pub(crate) async fn run_with_library(
 pub(crate) struct DownloadChannels {
     pub(crate) work: mpsc::Sender<DownloadTask>,
     pub(crate) scan_generation: watch::Sender<u64>,
+    /// Wakes the details worker when a host asks for a refresh.
+    pub(crate) details_wake: std::sync::Arc<tokio::sync::Notify>,
 }
 
 pub(crate) struct SeparatorChannels {
@@ -951,6 +964,7 @@ pub(crate) struct LibraryWorkers {
     pub(crate) video_timing: Option<crate::player_worker::remembered::persistence::Persistence>,
     pub(crate) subtitle_settings: Option<crate::player_worker::remembered::subtitles::Persistence>,
     pub(crate) play_counts: Option<crate::play_counts::Persistence>,
+    pub(crate) song_names: Option<crate::song_names::Persistence>,
     pub(crate) screen: TvChannels,
     pub(crate) lyrics: Option<LyricsWorkers>,
 }
@@ -995,6 +1009,9 @@ pub(crate) async fn run_with_workers(
         session.normalization.settings = settings;
         session.normalization.persistence = Some(sender);
     }
+    if let Some((names, sender)) = workers.song_names {
+        session.names.configure(names, sender);
+    }
     if let Some((counts, sender)) = workers.play_counts {
         session.plays.configure(counts, sender);
     }
@@ -1010,6 +1027,7 @@ pub(crate) async fn run_with_workers(
     if let Some(download) = workers.download {
         session.downloads.configure(download.work);
         session.downloads.enable_scans(download.scan_generation);
+        session.library.details_wake = Some(download.details_wake);
     }
     if let Some(rename) = workers.rename {
         session.renames.configure(rename);

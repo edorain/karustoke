@@ -124,6 +124,22 @@ pub enum Intent {
         /// The exact current song ID.
         song_id: String,
     },
+    /// Sets the name and artist the Songs page shows for a song, with host
+    /// authority. An empty title goes back to the name taken from the file.
+    EditSongDetails {
+        /// The exact current song ID.
+        song_id: String,
+        /// The song's name, or empty to go back to the automatic name.
+        title: String,
+        /// Who sings it, or empty for no artist.
+        artist: String,
+    },
+    /// Asks `YouTube` again for a download's details and cover, with host
+    /// authority.
+    RefreshSongDetails {
+        /// The exact current song ID.
+        song_id: String,
+    },
     /// Request a background download of a single video.
     RequestDownload {
         /// The pasted `YouTube` URL.
@@ -295,6 +311,8 @@ impl Intent {
             Self::RescanLibrary
             | Self::RenameSong { .. }
             | Self::DeleteSong { .. }
+            | Self::EditSongDetails { .. }
+            | Self::RefreshSongDetails { .. }
             | Self::CancelDownload { .. }
             | Self::SetNormalizationParameter { .. }
             | Self::ResetNormalization
@@ -359,6 +377,8 @@ impl Intent {
             | Self::Reorder { .. }
             | Self::RenameSong { .. }
             | Self::DeleteSong { .. }
+            | Self::EditSongDetails { .. }
+            | Self::RefreshSongDetails { .. }
             | Self::RenameSelf { .. }
             | Self::SelectPicture { .. }
             | Self::SelectAudio { .. }
@@ -407,6 +427,8 @@ impl TryFrom<Intent> for Command {
             | Intent::RequestDownloadAndQueue { .. }
             | Intent::RenameSong { .. }
             | Intent::DeleteSong { .. }
+            | Intent::EditSongDetails { .. }
+            | Intent::RefreshSongDetails { .. }
             | Intent::CancelDownload { .. } => return Err(invalid),
             Intent::SetNormalizationParameter { parameter, value } => {
                 karaoke_core::NormalizationSettings::default()
