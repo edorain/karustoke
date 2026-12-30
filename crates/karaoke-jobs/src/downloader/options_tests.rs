@@ -95,3 +95,39 @@ fn downloads_pace_their_requests_to_youtube() {
         assert!(args.windows(2).any(|found| found == pair), "{pair:?}");
     }
 }
+
+#[test]
+fn downloads_ask_for_youtube_details_before_the_title() {
+    let adapter = YtDlp {
+        root: "unused".into(),
+        binary: "yt-dlp".to_owned(),
+    };
+    let command = adapter.command(
+        Path::new("work/payload.mp4"),
+        Path::new("work/title"),
+        "https://www.youtube.com/watch?v=abcdefghij0",
+        DownloadOptions::default(),
+    );
+    let args: Vec<_> = command.as_std().get_args().collect();
+    let prints: Vec<_> = args
+        .windows(3)
+        .filter(|window| window[0] == "--print-to-file")
+        .map(|window| (window[1], window[2]))
+        .collect();
+    assert_eq!(prints.len(), 2, "details and title are both printed");
+    assert!(
+        prints[0].0.to_str().is_some_and(
+            |template| template.contains("%(view_count|)s") && template.contains("%(track|)s")
+        ),
+        "the first print is the details line: {prints:?}"
+    );
+    assert_eq!(
+        prints[0].1, "work/details",
+        "details sit beside the title file"
+    );
+    assert_eq!(
+        prints[1],
+        ("after_move:title".as_ref(), "work/title".as_ref()),
+        "the title stays last"
+    );
+}

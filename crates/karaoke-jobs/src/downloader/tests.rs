@@ -139,3 +139,25 @@ async fn diagnostics_keep_the_start_and_the_end_of_long_output() {
         kept.len()
     );
 }
+
+#[test]
+fn details_move_into_the_private_folder_by_video_id() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    let details = fixture.path().join("details");
+    fs::write(&details, "1200\t20260101\tChannel\tArtist\tTrack\n").expect("write details");
+    let root = fixture.path().join("library");
+    fs::create_dir(&root).expect("create library");
+    super::keep_details(&root, &details, "abcdefghij0").expect("details kept");
+    let kept = root.join(crate::DETAILS_FOLDER).join("abcdefghij0.tsv");
+    assert_eq!(
+        fs::read_to_string(kept).expect("read kept details"),
+        "1200\t20260101\tChannel\tArtist\tTrack\n",
+        "the line moves unchanged"
+    );
+    assert!(!details.exists(), "the staging file is gone");
+    fs::write(&details, vec![b'x'; 5000]).expect("write oversized details");
+    assert!(
+        super::keep_details(&root, &details, "abcdefghij1").is_err(),
+        "oversized details are refused"
+    );
+}

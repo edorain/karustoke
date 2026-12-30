@@ -3,7 +3,9 @@
 use std::io;
 
 use karaoke_core::SongId;
-use karaoke_library::{Catalog, FileMediaStore, ScanReport, ScanWarning, SongRename};
+use karaoke_library::{
+    Catalog, FileMediaStore, ScanReport, ScanWarning, SongRename, YoutubeRecord,
+};
 use tokio::{
     runtime::Handle,
     sync::{mpsc, watch},
@@ -19,6 +21,8 @@ mod tests;
 pub(crate) struct Scanned {
     pub(crate) catalog: Catalog,
     pub(crate) warnings: Vec<ScanWarning>,
+    /// What downloads kept from `YouTube`, by video ID.
+    pub(crate) youtube: YoutubeRecord,
 }
 
 impl From<ScanReport> for Scanned {
@@ -26,6 +30,7 @@ impl From<ScanReport> for Scanned {
         Self {
             catalog: Catalog::new(report.songs),
             warnings: report.warnings,
+            youtube: YoutubeRecord::new(),
         }
     }
 }
@@ -142,7 +147,10 @@ fn send_scan(
         return false;
     }
     trace_scan(&report);
-    let scan = report.map(Scanned::from);
+    let scan = report.map(|report| Scanned {
+        youtube: youtube_details(store),
+        ..Scanned::from(report)
+    });
     #[cfg(test)]
     let message = if generation.is_none() {
         Message::LibraryScanned(scan)
@@ -152,6 +160,22 @@ fn send_scan(
     #[cfg(not(test))]
     let message = Message::LibraryScannedAt(current, scan);
     actor.blocking_send(message).is_ok()
+}
+
+/// Details only enrich the catalog, so a failed read leaves them out.
+fn youtube_details(store: &FileMediaStore) -> YoutubeRecord {
+    match store.read_youtube_details() {
+        Ok((details, skipped)) => {
+            if skipped > 0 {
+                warn!(skipped, "unreadable download details skipped");
+            }
+            details
+        }
+        Err(error) => {
+            warn!(%error, "download details unavailable");
+            YoutubeRecord::new()
+        }
+    }
 }
 
 fn trace_scan(report: &io::Result<ScanReport>) {

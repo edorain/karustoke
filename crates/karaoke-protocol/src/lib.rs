@@ -38,7 +38,7 @@ pub use diagnostics::{DiagnosticOutcome, DiagnosticRecord, Diagnostics, encode_d
 pub use library::{
     LibraryPage, LibraryQuery, LibrarySong, LibrarySort, LibraryStatus, LibraryWarning,
     LibraryWarningReason, WireAudioQuality, WireMediaQuality, WireScript, WireTitleParts,
-    WireVideoQuality, encode_library,
+    WireVideoQuality, WireYoutubeDetails, encode_library,
 };
 pub use server::{
     ErrorCode, ServerMessage, WireAudioMode, WireDownloadCopy, WireDownloadJob, WireDownloadStatus,

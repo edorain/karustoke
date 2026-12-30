@@ -64,3 +64,12 @@ async fn worker_scans_at_startup_and_on_request_then_shuts_down() {
         "the blocking worker joins on shutdown"
     );
 }
+
+#[test]
+fn downloads_and_the_library_share_the_details_folder() {
+    assert_eq!(
+        karaoke_jobs::DETAILS_FOLDER,
+        karaoke_library::DETAILS_FOLDER,
+        "the downloader writes where the scan reads"
+    );
+}

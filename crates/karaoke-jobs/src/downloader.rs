@@ -100,6 +100,13 @@ impl YtDlp {
         payload
             .persist_noclobber(self.root.join(filename))
             .map_err(|error| transfer.failed(&error.error))?;
+        if let Err(error) = keep_details(
+            &self.root,
+            &details_path(&title),
+            transfer.work.video.as_str(),
+        ) {
+            tracing::warn!(job_id = transfer.work.id.get(), %error, "download details not kept");
+        }
         Ok(id)
     }
 
@@ -161,6 +168,8 @@ impl YtDlp {
         command
             .arg("--output")
             .arg(payload)
+            .args(["--print-to-file", DETAILS_TEMPLATE])
+            .arg(details_path(title))
             .args(["--print-to-file", "after_move:title"])
             .arg(title)
             .args(["--no-simulate", "--", url]);
@@ -172,6 +181,35 @@ impl Downloader for YtDlp {
     fn download(&self, run: &Transfer<'_>) -> Result<SongId, JobStatus> {
         self.acquire(run)
     }
+}
+
+/// `YouTube`'s own details of the video, one tab-separated line: views, upload
+/// date, channel, and the music artist and track when `YouTube` lists them.
+const DETAILS_TEMPLATE: &str =
+    "after_move:%(view_count|)s\t%(upload_date|)s\t%(channel|)s\t%(artist|)s\t%(track|)s";
+const DETAILS_LIMIT: u64 = 4096;
+
+fn details_path(title: &Path) -> PathBuf {
+    title.with_file_name("details")
+}
+
+/// Moves the video's details into the library's private details folder, one
+/// file per video ID, so every copy of the video and a host rename share them.
+fn keep_details(root: &Path, details: &Path, video_id: &str) -> io::Result<()> {
+    let metadata = fs::symlink_metadata(details)?;
+    if !metadata.is_file() || metadata.len() > DETAILS_LIMIT {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let folder = root.join(crate::DETAILS_FOLDER);
+    match fs::create_dir(&folder) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(error),
+    }
+    if !fs::symlink_metadata(&folder)?.is_dir() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    fs::rename(details, folder.join(format!("{video_id}.tsv")))
 }
 
 fn file_name(title_file: &Path, video_id: &str, options: DownloadOptions) -> String {

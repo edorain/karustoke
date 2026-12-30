@@ -1,10 +1,10 @@
 use std::{collections::BTreeSet, io};
 
 use karaoke_core::SongId;
-use karaoke_library::{ScanReport, Song};
+use karaoke_library::{ScanReport, Song, YoutubeDetails};
 use karaoke_protocol::{
     Intent, LibraryQuery, LibraryStatus, ServerMessage, WireRejection, WireRole, WireScript,
-    WireTitleParts,
+    WireTitleParts, WireYoutubeDetails,
 };
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -57,6 +57,58 @@ fn library_pages_carry_the_parsed_artist_and_song_title() {
             sure: true,
         },
         "the page carries the rules' guess"
+    );
+}
+
+#[test]
+fn kept_youtube_details_fill_the_page_and_name_the_song() {
+    let (mut session, _) = room();
+    let listed = SongId::new("Adele Live [abcdefghij0 720p].mp4".into()).unwrap();
+    let local = SongId::new("Local.mp4".into()).unwrap();
+    let songs = [&listed, &local]
+        .into_iter()
+        .map(|id| Song::from_id(id.clone()).unwrap())
+        .collect();
+    let mut scan = Scanned::from(ScanReport {
+        songs,
+        warnings: Vec::new(),
+    });
+    scan.youtube.insert(
+        "abcdefghij0".into(),
+        YoutubeDetails::parse("2100000000\t20111129\tAdeleVEVO\tAdele\tSomeone Like You"),
+    );
+    session.library_scanned(Ok(scan));
+    let page = session.library_page(&LibraryQuery::default());
+    let song = |id: &SongId| {
+        page.songs
+            .iter()
+            .find(|song| song.song_id == id.as_str())
+            .unwrap()
+    };
+    assert_eq!(
+        song(&listed).youtube,
+        Some(WireYoutubeDetails {
+            views: Some(2_100_000_000),
+            uploaded: Some("20111129".into()),
+            channel: Some("AdeleVEVO".into()),
+        }),
+        "the download's details by video ID"
+    );
+    assert_eq!(
+        song(&listed).parsed.artist.as_deref(),
+        Some("Adele"),
+        "YouTube's artist wins"
+    );
+    assert_eq!(
+        song(&listed).parsed.title,
+        "Someone Like You",
+        "YouTube's track wins"
+    );
+    assert!(song(&listed).parsed.sure, "YouTube's own listing is sure");
+    assert_eq!(
+        song(&local).youtube,
+        None,
+        "local files have no YouTube details"
     );
 }
 

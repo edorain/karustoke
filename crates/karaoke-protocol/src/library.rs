@@ -70,6 +70,9 @@ pub struct LibrarySong {
     pub title: String,
     /// Artist and song title guessed from the original title.
     pub parsed: WireTitleParts,
+    /// What `YouTube` reported when the song was downloaded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub youtube: Option<WireYoutubeDetails>,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,
@@ -87,6 +90,20 @@ pub struct WireTitleParts {
     pub script: WireScript,
     /// Whether the title followed a pattern clear enough to trust.
     pub sure: bool,
+}
+
+/// What `YouTube` reported about a downloaded video on the day of the download.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct WireYoutubeDetails {
+    /// View count on the day of the download.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub views: Option<u64>,
+    /// Upload date as `YYYYMMDD`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uploaded: Option<String>,
+    /// The channel that uploaded the video.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channel: Option<String>,
 }
 
 /// The writing system of a song title.
