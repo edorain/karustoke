@@ -17,3 +17,5 @@ The server checks the version at startup before accepting jobs. A missing tool o
 VERIFIED on 2026-12-14. A guest WebSocket downloaded a Creative Commons test video into the native library with the upstream 2026.12.06 executable. [Release record](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06)
 
 The upstream Unix artifact named `yt-dlp` for 2026.12.06 matched SHA-256 `72dc239eb5d7706361f166198753981d5353ef2d44672d0a5034a57ce595b26d`. Use that artifact for release packaging. The Docker build checks this digest before copying the executable into the runtime image. See the [Compose download check](../manual-checks.md#phase-2-compose-download-check) for runtime verification.
+
+Updated on 2026-12-30 at the human's request, through a reviewed change: the pin is now 2026.12.12, whose upstream Unix artifact `yt-dlp` matched SHA-256 `64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf`, the same digest its release `SHA2-256SUMS` lists. It still needs Node.js 22 or newer. The update does not address YouTube rate-limiting this server's address.

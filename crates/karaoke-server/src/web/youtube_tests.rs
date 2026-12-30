@@ -36,7 +36,7 @@ async fn provider() -> (tempfile::TempDir, YtDlp) {
         &binary,
         r#"#!/bin/sh
 if [ "$2" = --version ]; then
-    echo 2026.12.06
+    echo 2026.12.12
     exit 0
 fi
 [ "$2" = --flat-playlist ] && [ "$3" = --simulate ] || exit 1

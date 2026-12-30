@@ -137,7 +137,7 @@ case "$*" in
         exit 0 ;;
 esac
 case "$2" in
-    --version) echo 2026.12.06; exit 0 ;;
+    --version) echo 2026.12.12; exit 0 ;;
     --flat-playlist) printf 'abcdefghij0\\tSearch result\\n'; exit 0 ;;
 esac
 case "$*" in

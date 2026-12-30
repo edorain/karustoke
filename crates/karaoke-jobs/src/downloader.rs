@@ -21,7 +21,7 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 
-const VERSION: &str = "2026.12.06";
+const VERSION: &str = "2026.12.12";
 const LIMIT: Duration = Duration::from_secs(600);
 const DIAGNOSTIC_LIMIT: usize = 1024;
 

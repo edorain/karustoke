@@ -68,7 +68,7 @@ jobs:
             test -x /usr/local/bin/karaoke-server
             test -x /usr/local/bin/karaoke-relay
             test -x /usr/local/bin/karaoke-tv-player
-            test "$(yt-dlp --version)" = 2026.12.06
+            test "$(yt-dlp --version)" = 2026.12.12
             mpv --version
           '
           if [[ "$VARIANT" == roformer ]]; then
