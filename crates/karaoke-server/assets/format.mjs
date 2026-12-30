@@ -56,13 +56,17 @@ export function jobForEntry(jobs, entryId) {
 const brackets = { "(": ")", "[": "]", "（": "）", "【": "】", "〔": "〕", "《": "》", "「": "」", "『": "』" };
 // These quote a song's name in Chinese and Japanese titles rather than tagging the video.
 const songBrackets = new Set(["《", "「", "『"]);
+// These hold either the song's name or a tag such as 动态歌词, so their words start on unless they look like a tag.
+const nameOrTagBrackets = new Set(["【", "〔"]);
 const tagWords = new Set(["official", "music", "video", "videos", "lyric", "lyrics", "audio", "hd", "hq", "uhd", "mv", "m", "v",
     "visualizer", "visualiser", "karaoke", "with", "full", "remaster", "remastered", "explicit", "clean", "new", "pinyin", "sub",
     "subs", "subtitles", "subtitled", "eng", "english"]);
 const tagCharacters = /动态|動態|歌词|歌詞|官方|完整|高清|高音质|高音質|字幕|中文|拼音|无损|無損|伴奏|纯享|純享|版/g;
 const featuring = /^(?:ft|feat|featuring|prod)\.?(?:\s|$)/i;
 const cjk = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}]";
-const cjkSpace = new RegExp(`(?<=${cjk})\\s+|\\s+(?=${cjk})`, "u");
+// Chinese, Japanese or Korean words and Latin words become separate parts, with or without a space
+// between them, so "傷痕 Scar" offers 傷痕 and Scar on their own.
+const scriptBreak = new RegExp(`(?<=${cjk})\\s*(?=\\p{Script=Latin})|(?<=\\p{Script=Latin})\\s*(?=${cjk})|(?<=${cjk})\\s+|\\s+(?=${cjk})`, "u");
 
 function isTag(text) {
     if (featuring.test(text)) return true;
@@ -75,7 +79,7 @@ function plainParts(text) {
     for (const segment of text.split(/\s+[-–—~]\s+|\s*[|｜]\s*/)) {
         const feat = segment.search(/\s(?:ft|feat|featuring|prod)\.?\s/i);
         const head = feat < 0 ? segment : segment.slice(0, feat);
-        for (const word of head.split(cjkSpace)) parts.push({ text: word, on: !isTag(word) });
+        for (const word of head.split(scriptBreak)) parts.push({ text: word, on: !isTag(word) });
         if (feat >= 0) parts.push({ text: segment.slice(feat), on: false });
     }
     return parts;
@@ -94,7 +98,9 @@ export function lyricQueryParts(title) {
         }
         raw.push(...plainParts(plain));
         plain = "";
-        raw.push({ text: characters.slice(index + 1, close).join(""), on: songBrackets.has(opener) });
+        for (const word of characters.slice(index + 1, close).join("").split(scriptBreak)) {
+            raw.push({ text: word, on: songBrackets.has(opener) || (nameOrTagBrackets.has(opener) && !isTag(word)) });
+        }
         index = close;
     }
     raw.push(...plainParts(plain));

@@ -1,5 +1,10 @@
 # Status
 
+## Find lyrics pills: Chinese and English apart (2026-12-30)
+
+- Reported by the human on 2026-12-30 with a screenshot of "林憶蓮 Sandy Lam【傷痕 Scar】Official Music Video": 傷痕 and Scar shared one pill. Chinese, Japanese or Korean words and Latin words are now separate pills, with or without a space between them, inside brackets too. Words in 【】 and 〔〕 start on unless they look like a tag (动态歌词 stays off), since these often hold the song's name.
+- VERIFIED. New node tests cover the reported title, titles with no space between scripts and bracketed mixes; `node crates/karaoke-server/assets/session.test.mjs` passes here. UNVERIFIED. On a physical phone.
+
 ## TV lyric size and position (2026-12-30)
 
 - Reported by the human on 2026-12-30 with a photo of the TV: lyrics were too small. Asked for a bigger default and a host setting in the Lyrics tab kept for future sessions (D25, SUB06).
