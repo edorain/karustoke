@@ -6,8 +6,6 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
-import socket
-import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -26,7 +24,7 @@ def services(*overrides):
 
 
 class InstrumentalConfiguration(unittest.TestCase):
-    def test_each_preset_builds_the_image_used_by_all_services(self):
+    def test_each_preset_builds_the_one_image_it_runs(self):
         instrumental = "compose.instrumentals.yaml"
         presets = (
             ((), "karaoke:local", None),
@@ -36,11 +34,10 @@ class InstrumentalConfiguration(unittest.TestCase):
         for overrides, image, target in presets:
             with self.subTest(overrides=overrides):
                 configured = services(*overrides)
+                self.assertEqual(list(configured), ["karaoke"])
                 self.assertEqual(configured["karaoke"]["build"].get("target"), target)
-                for name in ("karaoke", "guest-socket", "guest-publish"):
-                    self.assertEqual(configured[name]["image"], image, name)
-                    self.assertEqual(configured[name]["pull_policy"], "never", name)
-                    self.assertEqual("build" in configured[name], name == "karaoke", name)
+                self.assertEqual(configured["karaoke"]["image"], image)
+                self.assertEqual(configured["karaoke"]["pull_policy"], "never")
 
     def test_default_instrumental_service_requests_cuda(self):
         configured = services("compose.instrumentals.yaml")
@@ -48,8 +45,6 @@ class InstrumentalConfiguration(unittest.TestCase):
         self.assertEqual(karaoke["build"]["args"]["KARAOKE_TORCH_VARIANT"], "cu126")
         self.assertIn("_cu126_", karaoke["environment"]["KARAOKE_SEPARATOR_CACHE_KEY"])
         self.assertTrue(karaoke["gpus"])
-        for name in ("guest-socket", "guest-publish"):
-            self.assertFalse(configured[name].get("gpus"))
 
     def test_explicit_cpu_service_drops_the_gpu_request(self):
         karaoke = services("compose.instrumentals.yaml", "compose.instrumentals.cpu.yaml")["karaoke"]
@@ -69,34 +64,36 @@ class InstrumentalConfiguration(unittest.TestCase):
             self.assertEqual(device(visible_gpu), "cpu")
 
 
-class RelayLifetime(unittest.TestCase):
-    def test_relays_depend_on_healthy_upstreams(self):
+class OneContainerNetwork(unittest.TestCase):
+    def test_karaoke_runs_on_its_own_network_and_publishes_both_ports(self):
         configured = services()
-        self.assertEqual(configured["guest-socket"]["depends_on"]["karaoke"]["condition"], "service_healthy")
-        self.assertEqual(configured["guest-publish"]["depends_on"]["guest-socket"]["condition"], "service_healthy")
-        for name in ("guest-socket", "guest-publish"):
-            self.assertEqual(configured[name]["entrypoint"], ["/usr/local/bin/karaoke-relay"])
+        karaoke = configured["karaoke"]
+        self.assertNotIn("network_mode", karaoke)
+        self.assertEqual(list(karaoke["networks"]), ["karaoke"])
+        ports = {port["target"]: port for port in karaoke["ports"]}
+        self.assertEqual(sorted(ports), [8787, 8788])
+        self.assertEqual(ports[8787]["host_ip"], "192.168.1.20", "phones join on the LAN address")
+        self.assertEqual(ports[8788]["host_ip"], "127.0.0.1", "host controls stay on this machine")
+        environment = karaoke["environment"]
+        self.assertEqual(environment["KARAOKE_GUEST_BIND"], "0.0.0.0:8787")
+        self.assertEqual(environment["KARAOKE_HOST_BIND"], "0.0.0.0:8788")
+        self.assertEqual(environment["KARAOKE_HOST_ORIGIN"], "http://127.0.0.1:8788")
+        self.assertEqual(environment["KARAOKE_HOST_GATEWAY"], "10.187.87.1")
 
-    def test_relay_stops_when_upstream_closes(self):
-        with socket.socket() as upstream:
-            upstream.bind(("127.0.0.1", 0))
-            upstream.listen()
-            upstream.settimeout(5)
-            port = upstream.getsockname()[1]
-            command = [
-                sys.executable, str(ROOT / "deploy/docker/karaoke-relay.py"),
-                f"127.0.0.1:{port}", sys.executable, "-c", "import threading; threading.Event().wait()",
-            ]
-            with subprocess.Popen(command) as relay:
-                try:
-                    connection, _ = upstream.accept()
-                    connection.close()
-                    self.assertIsNone(relay.poll())
-                    upstream.close()
-                    self.assertEqual(relay.wait(timeout=8), 0)
-                finally:
-                    if relay.poll() is None:
-                        relay.kill()
+    def test_the_trusted_gateway_is_the_network_gateway(self):
+        command = ["docker", "compose", "--env-file", "deploy/docker/example.env",
+                   "config", "--format", "json"]
+        environment = dict(os.environ, KARAOKE_DOCKER_SUBNET="10.9.8.0/24",
+                           KARAOKE_DOCKER_GATEWAY="10.9.8.1", KARAOKE_HOST_PORT="9788")
+        configured = json.loads(subprocess.check_output(command, cwd=ROOT, env=environment))
+        network = configured["networks"]["karaoke"]
+        self.assertEqual(network["ipam"]["config"], [{"subnet": "10.9.8.0/24", "gateway": "10.9.8.1"}])
+        karaoke = configured["services"]["karaoke"]
+        self.assertEqual(karaoke["environment"]["KARAOKE_HOST_GATEWAY"], "10.9.8.1")
+        self.assertEqual(karaoke["environment"]["KARAOKE_HOST_ORIGIN"], "http://127.0.0.1:9788")
+        self.assertIn("host.docker.internal=10.9.8.1", karaoke["extra_hosts"])
+        host = next(port for port in karaoke["ports"] if port["target"] == 8788)
+        self.assertEqual(host["published"], "9788")
 
 
 if __name__ == "__main__":

@@ -43,10 +43,7 @@ class RoformerConfiguration(unittest.TestCase):
         mount = next(v for v in karaoke["volumes"] if v["target"] == "/models")
         self.assertTrue(mount["read_only"])
         self.assertFalse(mount["bind"]["create_host_path"])
-        for name in ("guest-socket", "guest-publish"):
-            self.assertEqual(services[name]["image"], karaoke["image"])
-            self.assertFalse(services[name].get("gpus"))
-            self.assertFalse(any(v["target"] == "/models" for v in services[name]["volumes"]))
+        self.assertEqual(list(services), ["karaoke"])
 
     def test_model_files_must_match_both_pinned_hashes(self):
         helper = load_helper()

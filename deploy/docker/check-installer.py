@@ -193,7 +193,7 @@ class Installer(unittest.TestCase):
         resolved_env = subprocess.check_output([DOCKER, "compose", "config", "--environment"],
                                               cwd=self.project, env=self.env, text=True)
         self.assertIn(f"KARAOKE_LIBRARY_ROOT={library}\n", resolved_env)
-        self.assertEqual(services["guest-publish"]["ports"][0]["host_ip"], "10.0.0.20")
+        self.assertEqual(services["karaoke"]["ports"][0]["host_ip"], "10.0.0.20")
         self.assertTrue(library.is_dir())
         self.assertIn("Guest join URL", result.stdout)
 
@@ -229,7 +229,7 @@ class Installer(unittest.TestCase):
         self.assertIn("Keeping vocal separation: HTDemucs (CPU)", result.stdout)
         self.assertIn("Keeping instrumental cache directory:", result.stdout)
         self.assertIn("--reconfigure", result.stdout)
-        self.assertIn(["docker", "compose", "up", "-d", "--no-build"], self.commands())
+        self.assertIn(["docker", "compose", "up", "-d", "--no-build", "--remove-orphans"], self.commands())
 
     def test_repeat_keeps_roformer_and_still_checks_gpu_and_models(self):
         models = self.home / "models"
@@ -278,7 +278,7 @@ class Installer(unittest.TestCase):
         self.assertIn("LAN address [", result.stderr)
         self.assertIn("Instrumental cache directory [", result.stderr)
         services = self.resolved()
-        self.assertEqual(services["guest-publish"]["ports"][0]["host_ip"], "10.0.0.20")
+        self.assertEqual(services["karaoke"]["ports"][0]["host_ip"], "10.0.0.20")
         self.assertIn(str(cache), [volume["source"] for volume in services["karaoke"]["volumes"]])
 
     def test_reconfigure_asks_every_question_again(self):
@@ -294,7 +294,7 @@ class Installer(unittest.TestCase):
         services = self.resolved()
         self.assertEqual(services["karaoke"]["image"], "karaoke:instrumentals")
         self.assertEqual(services["karaoke"]["volumes"][0]["source"], str(library))
-        self.assertEqual(services["guest-publish"]["ports"][0]["host_ip"], "10.0.0.20")
+        self.assertEqual(services["karaoke"]["ports"][0]["host_ip"], "10.0.0.20")
 
     def test_unknown_or_repeated_flags_show_usage(self):
         for arguments in (("--reconfigure", "--reconfigure"), ("--quiet",)):
