@@ -166,22 +166,22 @@ impl SubtitleChoice {
     }
 }
 
-/// Signed lyric timing in 50 ms increments, independent of video timing, at most 30 s
-/// either way.
+/// Signed lyric timing in 50 ms increments, independent of video timing, at most an
+/// hour either way.
 ///
-/// The host's configured range, ±15 s unless changed, is checked by the server.
+/// The server holds it to the length of the playing song.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct LyricOffset(i16);
+pub struct LyricOffset(i32);
 
 impl LyricOffset {
     /// Original subtitle timing.
     pub const NEUTRAL: Self = Self(0);
-    /// The widest offset any configuration may allow, in milliseconds.
-    pub const LIMIT_MS: i16 = 30_000;
+    /// The widest offset accepted, in milliseconds, longer than any song.
+    pub const LIMIT_MS: i32 = 3_600_000;
 
     /// Validates the step size and the widest range.
     #[must_use]
-    pub const fn new(milliseconds: i16) -> Option<Self> {
+    pub const fn new(milliseconds: i32) -> Option<Self> {
         if milliseconds >= -Self::LIMIT_MS
             && milliseconds <= Self::LIMIT_MS
             && milliseconds % 50 == 0
@@ -194,7 +194,7 @@ impl LyricOffset {
 
     /// Signed offset in milliseconds; positive values display lyrics later.
     #[must_use]
-    pub const fn get(self) -> i16 {
+    pub const fn get(self) -> i32 {
         self.0
     }
 }

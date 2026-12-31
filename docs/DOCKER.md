@@ -196,14 +196,14 @@ It asks about one title at a time, only for titles the rules left unsure and tha
 
 ## Change limits and timings
 
-The server has a few limits and timings a host may want to change, such as how far guests can move the lyrics, the tempo range, the pause between YouTube requests or how long the TV shows a notice. `deploy/docker/example.env` lists every one with its default, commented out. To change one, copy its line into `.env`, remove the `#` and set the value, then run `docker compose up -d` again:
+The server has a few limits and timings a host may want to change, such as how far guests can move the video, the tempo range, the pause between YouTube requests or how long the TV shows a notice. `deploy/docker/example.env` lists every one with its default, commented out. To change one, copy its line into `.env`, remove the `#` and set the value, then run `docker compose up -d` again:
 
 ```bash
-# Let guests move lyrics up to 30 seconds either way.
-KARAOKE_LYRICS_OFFSET_LIMIT_MS=30000
+# Let guests speed songs up to one and a half times.
+KARAOKE_TEMPO_MAX=150
 ```
 
-Every value is a whole number. A setting left out of `.env`, or left empty, keeps its default. An out-of-range value stops the server at startup with a message naming the setting and its range; the widest limits are ±30 s for lyric and video timing, ±12 semitones and 50 to 200 percent tempo. The phone pages read the host's limits from the server, so their buttons stop where the server does.
+Every value is a whole number. A setting left out of `.env`, or left empty, keeps its default. An out-of-range value stops the server at startup with a message naming the setting and its range; the widest limits are ±30 s for video timing, ±12 semitones and 50 to 200 percent tempo. Lyric timing has no setting: it goes as far either way as the playing song is long, so the lyrics never all fall before or after it. The phone pages read the limits from the server, so their buttons stop where the server does.
 
 ## Logs
 

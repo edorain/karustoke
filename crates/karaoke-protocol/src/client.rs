@@ -257,7 +257,7 @@ pub enum Intent {
         /// Currently selected track.
         track_id: u32,
         /// Signed lyric delay in milliseconds.
-        offset_ms: i16,
+        offset_ms: i32,
     },
     /// Sets the lyric timing from a tap saying that a line of the selected track starts now.
     SyncLyricLine {

@@ -53,7 +53,7 @@ fn lyric_timing_intents_are_bounded_and_generation_bound() {
     let valid = Intent::SetLyricOffset {
         play_token: 7,
         track_id: 2,
-        offset_ms: -150,
+        offset_ms: -150_i32,
     };
     assert_eq!(
         Command::try_from(valid).unwrap(),
@@ -62,7 +62,13 @@ fn lyric_timing_intents_are_bounded_and_generation_bound() {
             PitchTempoChange::LyricOffset(SubtitleChoice::new(2), LyricOffset::new(-150).unwrap())
         )
     );
-    for offset_ms in [-30000, -15050, -2050, 2050, 15050, 30000] {
+    for offset_ms in [
+        -3_600_000_i32,
+        -30_050_i32,
+        -15_050_i32,
+        2_050_i32,
+        3_600_000_i32,
+    ] {
         assert!(
             Command::try_from(Intent::SetLyricOffset {
                 play_token: 7,
@@ -70,10 +76,10 @@ fn lyric_timing_intents_are_bounded_and_generation_bound() {
                 offset_ms
             })
             .is_ok(),
-            "the wire allows lyric timing within ±30 s; the server holds it to the host's limit"
+            "the wire allows lyric timing within an hour; the server holds it to the song's length"
         );
     }
-    for offset_ms in [-30050, 1, 30050] {
+    for offset_ms in [-3_600_050_i32, 1_i32, 3_600_050_i32] {
         assert!(
             Command::try_from(Intent::SetLyricOffset {
                 play_token: 7,
@@ -87,7 +93,7 @@ fn lyric_timing_intents_are_bounded_and_generation_bound() {
         protocol_version: VERSION,
         play_token: 7,
         track_id: 2,
-        offset_ms: -150,
+        offset_ms: -150_i32,
     };
     insta::assert_snapshot!(serde_json::to_string(&frame).unwrap(), @r#"{"type":"lyric_timing","protocol_version":1,"play_token":7,"track_id":2,"offset_ms":-150}"#);
 }

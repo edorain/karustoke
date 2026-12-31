@@ -408,7 +408,7 @@ pub enum ServerMessage {
         /// Confirmed selected subtitle track.
         track_id: u32,
         /// Signed lyric delay in milliseconds.
-        offset_ms: i16,
+        offset_ms: i32,
     },
     /// Timed lines of the selected lyric track, for following along and tap-to-sync.
     ///

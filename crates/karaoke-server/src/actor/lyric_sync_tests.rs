@@ -151,7 +151,7 @@ impl Scenario {
     }
 }
 
-fn timing(milliseconds: i16) -> PitchTempoChange {
+fn timing(milliseconds: i32) -> PitchTempoChange {
     PitchTempoChange::LyricOffset(
         SubtitleChoice::new(3),
         LyricOffset::new(milliseconds).unwrap(),
@@ -230,7 +230,7 @@ fn a_tap_sets_the_timing_and_a_second_agreeing_tap_refines_it() {
             scenario.session.lyric_snapshot(),
             Some(ServerMessage::LyricTiming {
                 track_id: 3,
-                offset_ms: 2400,
+                offset_ms: 2_400_i32,
                 ..
             })
         ),
