@@ -74,6 +74,7 @@ fn server_message_snapshots() {
         client_id: 3,
         role: WireRole::Guest,
         token: Some(SessionToken::new([0xAB; 16])),
+        build: "0.1.0+87 · 15f4519".to_owned(),
     };
     let snapshot = ServerMessage::Snapshot {
         protocol_version: VERSION,
@@ -108,7 +109,7 @@ fn server_message_snapshots() {
         code: ErrorCode::InvalidSession,
     };
     let encode = |frame: &ServerMessage| encode_server(frame).expect("serialize server message");
-    assert_snapshot!(encode(&welcome), @r#"{"type":"welcome","protocol_version":1,"client_id":3,"role":"guest","token":"abababababababababababababababab"}"#);
+    assert_snapshot!(encode(&welcome), @r#"{"type":"welcome","protocol_version":1,"client_id":3,"role":"guest","token":"abababababababababababababababab","build":"0.1.0+87 · 15f4519"}"#);
     assert_snapshot!(encode(&snapshot), @r#"{"type":"snapshot","protocol_version":1,"revision":4,"state":{"playback":{"type":"idle"},"volume":null,"pending":[],"singers":[]}}"#);
     assert_snapshot!(encode(&event), @r#"{"type":"event","protocol_version":1,"revision":5,"events":[{"type":"pending_cleared"}]}"#);
     assert_snapshot!(encode(&accepted), @r#"{"type":"accepted","protocol_version":1,"command_id":2,"revision":4}"#);

@@ -248,7 +248,7 @@ fn clicks_open_the_prompt_from_the_idle_hint_and_press_its_keys() {
 
 #[test]
 fn exit_card_shows_both_keys_and_the_goodbye_thanks_the_room() {
-    let card = super::window::prompt();
+    let card = super::window::prompt(None);
     assert!(card.contains("End tonight's session?"));
     assert!(card.contains("End session"));
     assert!(card.contains("Keep going"));
