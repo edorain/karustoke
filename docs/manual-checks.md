@@ -115,7 +115,7 @@ Create the writable `fuzz/corpus/protocol` and `fuzz/corpus/filename` directorie
 
 Leave the internet and LAN Wi-Fi on. Offline startup, preparation and cache reuse already have a separate headless check with container networking disabled. This walkthrough checks the physical playback and controls.
 
-Run `python3 deploy/docker/check-instrumentals.py` to verify that each Compose preset builds the image used by all three services and that the instrumental presets select the expected backend. Keep the same Compose files for each step of the walkthrough, including the CPU override if you use it.
+Run `python3 deploy/docker/check-instrumentals.py` to verify that each Compose preset builds the one image it runs and that the instrumental presets select the expected backend. Keep the same Compose files for each step of the walkthrough, including the CPU override if you use it.
 
 For the preferred CUDA Roformer preset, run `python3 deploy/docker/check-roformer.py` and use `compose.instrumentals.roformer.yaml` in place of `compose.instrumentals.yaml` for every step below. Verify the local model hashes and availability with the helper's `--check` as described in [the Roformer setup](DOCKER.md#mel-band-roformer-preferred-on-cuda).
 
@@ -214,7 +214,7 @@ On the attached TV with the join QR shown, join from a new phone and rename it w
 Use an idle Compose installation on the reference display.
 
 1. Start the stack using the selected Compose preset. Check that the fullscreen idle screen has a centered scannable join QR, scan instructions and an Exit button. The full invitation remains available via the startup terminal and the QR link on the local browser TV page.
-2. Click Exit. Check that the desktop returns and `docker compose ps --all` reports all three services exited. Start again with `docker compose up -d`, scan the new invitation and verify that the previous invitation has expired.
+2. Click Exit. Check that the desktop returns and `docker compose ps --all` reports the karaoke service exited. Start again with `docker compose up -d`, scan the new invitation and verify that the previous invitation has expired.
 3. Press Esc on the idle QR screen and verify the same exit behavior.
 4. Start again, join from a phone, queue a song and press Esc while it is playing. Check the confirmation appears, press N, and verify playback continues. Repeat with Esc to cancel. Press Esc again and then Y to end the session. Repeat during paused playback.
 5. On the host, use the local browser TV page at `http://127.0.0.1:8788/tv`. Exercise its Exit button and Esc shortcut while idle and during playback. Verify a request from the LAN listener cannot trigger shutdown.

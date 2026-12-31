@@ -16,7 +16,7 @@ cd karustoke
 ./install.sh
 ```
 
-The installer selects one of `vX.Y.Z-basic`, `vX.Y.Z-demucs-cpu`, `vX.Y.Z-demucs-cuda` or `vX.Y.Z-roformer`. It saves the image reference and release Compose override in `.env`. All three services use the selected image. Once downloaded, ordinary `docker compose up -d` can start the same version offline. Roformer still needs the separately verified upstream model files.
+The installer selects one of `vX.Y.Z-basic`, `vX.Y.Z-demucs-cpu`, `vX.Y.Z-demucs-cuda` or `vX.Y.Z-roformer`. It saves the image reference and release Compose override in `.env`. The karaoke service uses the selected image. Once downloaded, ordinary `docker compose up -d` can start the same version offline. Roformer still needs the separately verified upstream model files.
 
 To change versions, stop karaoke while idle, fetch tags, check out the chosen release and rerun the installer:
 
@@ -85,7 +85,7 @@ Copy some MP4s into the song directory and edit `.env` with these values.
 
 The configured UID and GID need write access to the library and song parent directories for downloads, renames and settings. Playback uses mpv with read-only Wayland and audio socket mounts.
 
-If the native karaoke server is running, stop it before using the default ports. `KARAOKE_GUEST_PORT` and `KARAOKE_HOST_PORT` can select alternate ports. The internal relay uses host loopback port `18787`.
+If the native karaoke server is running, stop it before using the default ports. `KARAOKE_GUEST_PORT` and `KARAOKE_HOST_PORT` can select alternate ports. The container runs on its own Docker network, `10.187.87.0/24` with the bridge `karustoke0`. If `docker compose up` reports that the address pool overlaps another network, set `KARAOKE_DOCKER_SUBNET` and `KARAOKE_DOCKER_GATEWAY` (the range's first address) in `.env`.
 
 ### Build once, run offline
 
@@ -113,7 +113,7 @@ With the default ports and the example LAN address, check the running deployment
 sh deploy/docker/check.sh http://192.168.1.20:8787 http://127.0.0.1:8788
 ```
 
-Use the actual LAN address and ports from `.env`. Complete the [offline TV and two-phone checklist](manual-checks.md#offline-tv-and-two-phones) from the fullscreen idle step. Verify with UFW enabled and without adding a guest-port allow rule. To end a session from the focused fullscreen TV, click **Exit** or press **Esc** on the idle QR screen. During a song, press **Esc**, then **Y** to confirm or **Esc** or **N** to cancel. The local browser TV page supports the same idle and confirmed-playback exit behavior. The server shuts down and both LAN relays stop when their upstream closes. The desktop returns and all three Compose services remain stopped. Use `docker compose up -d` to start a fresh session or `docker compose down` to remove the stopped containers and network.
+Use the actual LAN address and ports from `.env`. Complete the [offline TV and two-phone checklist](manual-checks.md#offline-tv-and-two-phones) from the fullscreen idle step. Verify with UFW enabled and without adding a guest-port allow rule. To end a session from the focused fullscreen TV, click **Exit** or press **Esc** on the idle QR screen. During a song, press **Esc**, then **Y** to confirm or **Esc** or **N** to cancel. The local browser TV page supports the same idle and confirmed-playback exit behavior. The server shuts down and its container stops. The desktop returns and the Compose service remains stopped. Use `docker compose up -d` to start a fresh session or `docker compose down` to remove the stopped containers and network.
 
 ## Enable offline instrumental preparation
 
@@ -192,7 +192,7 @@ KARAOKE_OLLAMA_URL=http://omanja:11434
 KARAOKE_OLLAMA_MODEL=qwen3:8b
 ```
 
-The karaoke service shares the host network, so an Ollama server on the same machine is also reachable at `http://127.0.0.1:11434`. Pull the model on that server first with `ollama pull qwen3:8b`. The parser is off when `KARAOKE_OLLAMA_URL` is unset or empty.
+The karaoke container runs on its own Docker network, so `127.0.0.1` inside it is the container, not this machine. For an Ollama server on the same machine, use `http://host.docker.internal:11434`, which Compose points at the network gateway. That needs Ollama listening beyond loopback (`OLLAMA_HOST=0.0.0.0`) and, with UFW on, an allow rule for the Karustoke network only, such as `sudo ufw allow in on karustoke0 to any port 11434 proto tcp`. A name such as `omanja` works when Docker's DNS resolves it, and is subject to the same firewall rule when it points at this machine. To test an address from the container, run `docker compose exec karaoke curl --max-time 3 http://host.docker.internal:11434/api/version`, with your address in place of `http://host.docker.internal:11434`. Pull the model on that server first with `ollama pull qwen3:8b`. The parser is off when `KARAOKE_OLLAMA_URL` is unset or empty.
 
 It asks about one title at a time, only for titles the rules left unsure and that neither a host's Edit nor `YouTube` named, and only while no download runs or waits and no instrumental is being made. Each request asks Ollama to unload the model when it answers, so the GPU is free for vocal separation. An answer shows only when its artist and song name are both written in the title, so the model cannot invent or translate a name; a host's Edit still wins. Answers are kept in `.karaoke-parsed-titles-v1` in the song library, and an unreachable server pauses the parser for 15 minutes. Look for `local title parser` in the logs. The host Library shows what it has done, marks its guesses "AI guess", and has Pause AI titles; Edit has Ask the AI again for one song.
 
@@ -209,11 +209,11 @@ Every value is a whole number. A setting left out of `.env`, or left empty, keep
 
 ## Logs
 
-`docker compose logs --since 10m --tail 200 karaoke guest-socket guest-publish` shows recent activity from the server and both relay services. The startup banner goes to stdout and the server's `tracing` events go to stderr. Compose includes both streams. In listener events, `origin` is the browser address and `bind_address` is the socket the server opened. The guest bind address of `127.0.0.1:18787` is the internal relay target.
+`docker compose logs --since 10m --tail 200 karaoke` shows recent activity from the server. The startup banner goes to stdout and the server's `tracing` events go to stderr. Compose includes both streams. In listener events, `origin` is the browser address and `bind_address` is the socket the server opened inside the container.
 
 - Use INFO for startup and shutdown, library scan totals, and download start and finish. Use WARN for recoverable problems such as a failed song or scan, and ERROR when the service cannot start or continue.
 - Keep command outcomes and connection details at DEBUG for troubleshooting. Include stable IDs and the revision where applicable so a queue incident can be traced across the actor and player. Leave tokens, raw WebSocket payloads, and download URL query strings out of logs. Review filenames and LAN addresses before sharing logs. Remove the private invitation URL and startup QR from any shared log excerpt.
-- For a long-running deployment, configure Docker log rotation so logs have a bounded disk footprint. Collect the relevant time window from the server and relays when reporting a join or playback failure.
+- For a long-running deployment, configure Docker log rotation so logs have a bounded disk footprint. Collect the relevant time window from the server when reporting a join or playback failure.
 
 ## Which build is running
 
@@ -221,7 +221,13 @@ The image build reads the checkout's Git history, so a build from `main` calls i
 
 ## Network layout
 
-The karaoke process uses the host network namespace. The local Host listener binds directly to host loopback, and the LAN-facing listener binds to internal loopback port 18787. A relay carries connections from Docker's published LAN port to that listener over a private Unix socket shared between the two relay services. Both Guest and authenticated Host mode use the published LAN origin under [D1](adr/0015-session-invitation-authority.md). The LAN WebSocket endpoints are `/ws` for Guest and `/host/ws` for Host. The latter requires an existing participant token to grant Host. The Compose file publishes only the LAN port on the configured LAN address. Keep the local Host listener outside the relay so the TV and diagnostics stay local. Existing Compose environment variable names and port defaults are retained.
+Karustoke runs as one container on its own bridge network ([ADR 0017](adr/0017-one-container-network.md)). Inside the container the guest listener binds `0.0.0.0:8787` and the local Host listener `0.0.0.0:8788`. Compose publishes the guest port on `KARAOKE_LAN_IP` only, and the Host port on this machine's `127.0.0.1` only. Docker's published ports pass UFW without an allow rule, so phones join with the firewall on.
+
+Docker hands a connection to the published loopback port to the container from the network gateway, `KARAOKE_DOCKER_GATEWAY` (`10.187.87.1` by default). Compose passes that address to the server as `KARAOKE_HOST_GATEWAY`, and the Host listener treats loopback and that one address as this machine. A LAN device that routes to the container's address keeps its own address and is refused, and so is any other container. The Host and Origin header checks are unchanged, so the local Host page, TV routes, the TV Exit and diagnostics still answer only `http://127.0.0.1:${KARAOKE_HOST_PORT}` on this machine. Both Guest and authenticated Host mode use the published LAN origin under [ADR 0015](adr/0015-session-invitation-authority.md). The LAN WebSocket endpoints are `/ws` for Guest and `/host/ws` for Host. The latter requires an existing participant token to grant Host.
+
+mpv reaches the desktop through the mounted Wayland and PulseAudio sockets, which are files and work the same on any network. Downloads go out through Docker's network address translation.
+
+An installation from before this layout ran two relay containers, `guest-socket` and `guest-publish`. `./install.sh` and `docker compose up -d --remove-orphans` remove them; a plain `docker compose up` leaves them holding the LAN port.
 
 ## Remembered video timing
 

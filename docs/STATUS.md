@@ -1,5 +1,13 @@
 # Status
 
+## One container without host networking (2026-12-31, branch `one-container`)
+
+- Asked by the human on 2026-12-31 ("Drop host networking, maybe we could start a new branch first"). Recorded as [D28](adr/0017-one-container-network.md). Not merged into main until it works on Omanja.
+- Compose runs only the karaoke service, on its own bridge network (`10.187.87.0/24`, bridge `karustoke0`, moved with `KARAOKE_DOCKER_SUBNET` and `KARAOKE_DOCKER_GATEWAY`). It publishes the guest port on `KARAOKE_LAN_IP` and the Host port on `127.0.0.1`. The new `KARAOKE_HOST_GATEWAY` lets the Host listener bind inside the container and trust loopback plus that one gateway, from which Docker delivers the published loopback port. The `guest-socket` and `guest-publish` relays, their volume, `karaoke-relay` and socat are removed. The installer starts with `--remove-orphans` and no longer reserves port 18787. `host.docker.internal` maps to the gateway for an Ollama server on the same machine.
+- `test-change:` commit: the Compose and installer checks follow the single service; the relay lifetime check goes. Five existing test endpoints gained `gateway: None` in the server commit, with no assertion changed.
+- VERIFIED. New Rust tests for the setting and the Host listener's peers; new Compose checks for the network, ports and gateway override. Formatting, clippy, `cargo test -p karaoke-server` and the three Python checks (the installer check as a non-root user) pass locally.
+- UNVERIFIED. The live stack on Omanja: build, `deploy/docker/check.sh`, mpv video and audio through the mounted sockets, TV Exit, phones joining with UFW on, and whether `http://omanja:11434` resolves and passes UFW from the container. The Chromium suite, `cargo deny` and `cargo machete` run in CI.
+
 ## Version 0.2.0 (2026-12-31)
 
 - Asked by the human on 2026-12-31 ("Finalize the version"), once the streak counter and its host switch were in. The workspace version and the crates' path dependency versions are now 0.2.0, with both lock files updated (the fuzz lock also picked up `pinyin`, which the library already used). The `v0.2.0` tag waits for the human's word, because pushing it runs the release workflow, which publishes the four images. After the tag, builds from that commit call themselves `0.2.0` and later ones `0.2.0+N`.
