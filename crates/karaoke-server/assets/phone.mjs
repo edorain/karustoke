@@ -144,10 +144,20 @@ const songDetailsDialog = pick("song-details-dialog");
 const songDetailsTitle = pick("song-details-title");
 const songDetailsArtist = pick("song-details-artist");
 const refreshSongDetails = pick("refresh-song-details");
-const reparseSongTitle = pick("reparse-song-title");
-const titleParserPanel = pick("title-parser");
-const titleParserStatus = pick("title-parser-status");
-const titleParserPause = pick("title-parser-pause");
+// Built here rather than in the page, which keeps the page small.
+function built(tag, attributes, text = "") {
+    const element = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    element.textContent = text;
+    return element;
+}
+const reparseSongTitle = built("button", { id: "reparse-song-title", type: "button", class: "soft", hidden: "" }, t("Ask the AI again"));
+refreshSongDetails.after(reparseSongTitle);
+const titleParserPanel = built("div", { id: "title-parser", class: "title-parser", "data-host": "", hidden: "" });
+const titleParserStatus = built("p", { id: "title-parser-status", class: "hint", role: "status" });
+const titleParserPause = built("button", { id: "title-parser-pause", type: "button", class: "soft", disabled: "" }, t("Pause AI titles"));
+titleParserPanel.append(titleParserStatus, titleParserPause);
+pick("library-summary").after(titleParserPanel);
 // Where the local title parser stands, once the host turned it on.
 let titleParser = null;
 const renameSongTitle = pick("rename-song-title");

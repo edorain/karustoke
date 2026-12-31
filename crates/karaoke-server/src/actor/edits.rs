@@ -121,15 +121,24 @@ impl Session {
         Ok(())
     }
 
+    fn checked_rename(
+        &self,
+        role: WireRole,
+        song_id: &str,
+        title: &str,
+    ) -> Result<SongRename, WireRejection> {
+        let rename = SongId::new(song_id.to_owned())
+            .and_then(|source| SongRename::new(source, title.to_owned()))
+            .ok_or(WireRejection::InvalidCommand)?;
+        self.state
+            .check_song_rename(role.into(), rename.source(), rename.destination())?;
+        Ok(rename)
+    }
+
     fn checked_edit(&self, role: WireRole, intent: &Intent) -> Result<Edit, WireRejection> {
         Ok(match intent {
             Intent::RenameSong { song_id, title } => {
-                let rename = SongId::new(song_id.clone())
-                    .and_then(|source| SongRename::new(source, title.clone()))
-                    .ok_or(WireRejection::InvalidCommand)?;
-                self.state
-                    .check_song_rename(role.into(), rename.source(), rename.destination())?;
-                Edit::Rename(rename)
+                Edit::Rename(self.checked_rename(role, song_id, title)?)
             }
             Intent::DeleteSong { song_id } => {
                 let song = SongId::new(song_id.clone()).ok_or(WireRejection::InvalidCommand)?;
