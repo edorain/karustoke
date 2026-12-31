@@ -241,21 +241,19 @@ fn streak_frames_are_strict() {
 }
 
 #[test]
-fn cheers_and_the_reactions_switch_are_strict() {
-    let cheer = Intent::Cheer {
-        play_token: 7,
-        taps: 3,
-    };
-    let text = serde_json::to_string(&cheer).unwrap();
-    assert_snapshot!(text, @r#"{"type":"cheer","play_token":7,"taps":3}"#);
-    assert_eq!(serde_json::from_str::<Intent>(&text).unwrap(), cheer);
-    assert!(serde_json::from_str::<Intent>(&text.replace('}', ",\"level\":3}")).is_err());
-    assert!(!cheer.requires_host(), "every guest can cheer");
-    let frame = ServerMessage::Reactions {
+fn the_streak_counter_switch_is_host_only_and_strict() {
+    let command = r#"{"type":"command","protocol_version":1,"command_id":4,"expected_revision":null,"command":{"type":"show_streak_counter","shown":false}}"#;
+    let frame = decode_client(command).unwrap();
+    assert!(
+        matches!(&frame, ClientMessage::Command { command: intent @ Intent::ShowStreakCounter { shown: false }, .. } if intent.requires_host())
+    );
+    assert!(decode_client(&command.replace("false", "0")).is_err());
+    let state = ServerMessage::StreakCounter {
         protocol_version: VERSION,
-        enabled: true,
+        shown: true,
     };
-    let text = encode_server(&frame).unwrap();
-    assert_snapshot!(text, @r#"{"type":"reactions","protocol_version":1,"enabled":true}"#);
-    assert_eq!(decode_server(&text).unwrap(), frame);
+    let text = encode_server(&state).unwrap();
+    assert_snapshot!(text, @r#"{"type":"streak_counter","protocol_version":1,"shown":true}"#);
+    assert_eq!(decode_server(&text).unwrap(), state);
+    assert!(decode_server(&text.replace("true", "true,\"flame\":1")).is_err());
 }

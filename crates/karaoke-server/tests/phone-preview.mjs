@@ -97,15 +97,8 @@ async function checkPictures(alex, maya) {
 // UNDO01: one press skips, and the singer who skipped can take it back from the toast.
 async function checkUndoSkip(alex, maya) {
     const current = title => `document.querySelector('#current-title').textContent === '${title}'`;
-    // REA05: Cheer sits beside Pause, waits while the song is paused and cheers while it plays.
-    assert(await alex.js("!document.querySelector('#cheer').hidden && document.querySelector('#cheer').disabled"),
-        "Cheer waits while the song is paused");
     await alex.tap("#pause");
     await maya.wait(resumed);
-    await maya.wait("!document.querySelector('#cheer').disabled");
-    await maya.tap("#cheer");
-    await maya.tap("#cheer");
-    assert(await maya.js("document.querySelector('#cheer').classList.contains('pop')"), "a tap pops the ring");
     await skip(alex);
     await alex.wait(`document.querySelector('#notice-text').textContent === 'Skipped · First' &&
         document.querySelector('#notice-action').textContent === 'Undo' &&

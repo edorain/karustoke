@@ -5,13 +5,14 @@ use super::Session;
 
 impl Session {
     /// Leveling and TV settings that only host tabs receive when they join.
-    pub(super) fn host_settings_snapshots(&self) -> [Option<ServerMessage>; 5] {
+    pub(super) fn host_settings_snapshots(&self) -> [Option<ServerMessage>; 6] {
         [
             self.normalization_snapshot(),
             self.normalization_settings_snapshot(),
             self.lyric_style_snapshot(),
             self.loudness_snapshot(),
             self.library_space_snapshot(),
+            self.streak_counter_snapshot(),
         ]
     }
 

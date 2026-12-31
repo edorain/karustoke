@@ -494,12 +494,12 @@ pub enum ServerMessage {
         /// The streak, absent when the song earns none or nothing plays.
         streak: Option<crate::WireStreak>,
     },
-    /// Whether guests can cheer: the Cheer button shows only when reactions are on (REA03).
-    Reactions {
+    /// Whether the TV shows the streak counter tonight, for the host's switch.
+    StreakCounter {
         /// Protocol version.
         protocol_version: ProtocolVersion,
-        /// Whether cheers light the TV glow.
-        enabled: bool,
+        /// Whether the TV shows the counter.
+        shown: bool,
     },
     /// Shared join QR availability and current playback preference.
     JoinQr {

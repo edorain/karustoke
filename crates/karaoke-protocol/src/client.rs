@@ -339,12 +339,10 @@ pub enum Intent {
         /// Whole percentage from zero to 100.
         percent: u8,
     },
-    /// Cheer for the current song: taps on the Cheer button since the last cheer (REA01).
-    Cheer {
-        /// Current play generation.
-        play_token: u64,
-        /// Taps bundled into this message, 1 to 10.
-        taps: u8,
+    /// Show or hide the streak counter on the TV for the rest of tonight (STK11).
+    ShowStreakCounter {
+        /// Whether the TV shows the counter.
+        shown: bool,
     },
 }
 
@@ -371,6 +369,7 @@ impl Intent {
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
             | Self::RedownloadSong { .. }
+            | Self::ShowStreakCounter { .. }
             | Self::SetNormalization { .. } => true,
             Self::RequestDownload { .. }
             | Self::RequestDownloadWithOptions { .. }
@@ -400,7 +399,6 @@ impl Intent {
             | Self::FindLyrics { .. }
             | Self::ChooseLyrics { .. }
             | Self::SetJoinQr { .. }
-            | Self::Cheer { .. }
             | Self::SetVolume { .. } => false,
         }
     }
@@ -452,7 +450,7 @@ impl Intent {
             | Self::ChooseLyrics { .. }
             | Self::SetVolume { .. }
             | Self::SetJoinQr { .. }
-            | Self::Cheer { .. }
+            | Self::ShowStreakCounter { .. }
             | Self::SetNormalizationParameter { .. }
             | Self::SetLyricStyle { .. }
             | Self::SetNormalization { .. } => false,
@@ -504,7 +502,7 @@ impl TryFrom<Intent> for Command {
             | Intent::RetryLoudness { .. }
             | Intent::RedownloadSong { .. }
             | Intent::CancelDownload { .. }
-            | Intent::Cheer { .. } => return Err(invalid),
+            | Intent::ShowStreakCounter { .. } => return Err(invalid),
             Intent::SetNormalizationParameter { .. }
             | Intent::ResetNormalization
             | Intent::SetNormalization { .. } => return normalization_command(&intent),

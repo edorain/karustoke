@@ -312,10 +312,10 @@ export function createSessionClient({
                         onState(model, identity);
                     }
                     break;
-                case "reactions":
-                    // REA03: whether guests can cheer to light the TV glow.
+                case "streak_counter":
+                    // STK11: whether the TV shows the streak counter tonight, for the host's switch.
                     if (ready) {
-                        model = { ...model, state: { ...model.state, reactions: frame.enabled } };
+                        model = { ...model, state: { ...model.state, streak_counter: frame.shown } };
                         onState(model, identity);
                     }
                     break;

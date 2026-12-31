@@ -92,8 +92,6 @@ pub(crate) enum TvMessage {
     Picture(ClientId, Option<Picture>),
     /// The streak counter the loading song earned, or none.
     Streak(Option<Box<crate::tv_streak::StreakShow>>),
-    /// Guests' taps on Cheer that count, each a step brighter on the TV glow.
-    Cheer(u8),
 }
 
 /// What led to the change being announced.

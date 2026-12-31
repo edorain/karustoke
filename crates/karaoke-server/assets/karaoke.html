@@ -26,7 +26,6 @@
         <symbol id="i-queue" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
         <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></symbol>
         <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z" fill="currentColor"/></symbol>
-        <symbol id="i-cheer" viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2zM19 16l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor"/></symbol>
         <symbol id="i-skip" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14" fill="currentColor"/></symbol>
         <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></symbol>
         <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h4m-7 4v-3m7 3v-1"/></symbol>
@@ -43,7 +42,6 @@
                     <span class="player-icon"><svg aria-hidden="true"><use href="#i-note"/></svg><img class="flame" src="/assets/brand/flame-pilot-light.webp" alt=""><img class="flame-still" src="/assets/brand/mark.svg" alt=""><span id="current-avatar" class="avatar badge" aria-hidden="true" hidden><svg><use href="#i-person"/></svg></span></span>
                     <span class="grow"><span class="label" id="now-playing-label">Room is quiet</span><strong id="current-title">Ready to sing?</strong><small id="current-singer">Pick a song</small></span>
                 </button>
-                <button id="cheer" class="player-action" type="button" aria-label="Cheer" hidden disabled><svg aria-hidden="true"><use href="#i-cheer"/></svg></button>
                 <button id="pause" class="player-action" type="button" aria-label="Pause" disabled><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
                 <button id="skip" class="player-action" type="button" aria-label="Skip song" disabled><svg aria-hidden="true"><use href="#i-skip"/></svg></button>
             </div>
@@ -330,6 +328,7 @@
             <p id="singers-alone" class="hint" hidden>Only you so far. Guests show up here once they scan the QR on the TV.</p>
             <ul id="singer-list" class="rows" aria-labelledby="singers-heading"></ul>
         </section>
+        <button id="streak-counter" type="button" class="tv-switch" aria-pressed="true" data-host hidden disabled><span class="grow"><strong>Streak counter on TV</strong><small>Tonight only. Streaks keep counting.</small></span><span class="switch" aria-hidden="true"></span></button>
         <div id="host-access" hidden><a class="wide soft mode-link" href="/host">Show Host controls</a></div>
         <a id="return-guest" class="wide soft mode-link" href="/" hidden>Return to Guest mode</a>
         <!--local-tv-link-->

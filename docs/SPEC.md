@@ -64,16 +64,7 @@ Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks propos
 - **STK08** The flame plays the human's clips: Pilot light to Campfire for a run of 2 or a 5th song, Pilot light to Wildfire with a flare on the tick for 3 or more in a row, and Pilot light to Wildfire for a 10th song, then the Campfire or Wildfire loop. Each sprite frame is traced into an outline that libass draws with the counter's text, in overlay slot 45, so the counter looks the same on every mpv output. The words use the human's Inter fonts, passed to mpv with `--osd-fonts-dir`.
 - **STK09** A renamed singer or a new picture shows on the counter at once. Another song's load clears it. When the flame cannot be decoded, the counter shows without it.
 - **STK10** Not drawn: the fade at the song's end (the next load clears the window), and settings for the counter's timing, place and colours, which keep the human's approved defaults.
-
-## Phase 3 room reactions
-
-Asked by the human on 2026-12-31 ("one layer, three levels") and agreed in the [Reactions and streaks proposal](https://claude.ai/artifact/GJmqYmh8vUeNDSGsvNcsag).
-
-- **REA01** Anyone in the room can cheer for the song that is playing, the singer included, with a `cheer` intent that names the song's play token and bundles 1 to 10 taps.
-- **REA02** The phone sends a first tap at once and bundles later taps every 150 ms. The server counts up to 6 taps a second from each phone and drops the rest quietly, as it does a cheer for a song that is loading, paused or over. A cheer with no taps or more than 10 is refused.
-- **REA03** `KARAOKE_REACTIONS_ENABLED=false` turns cheers off for the whole server; they are on when it is unset. While they are on, every phone hears so as it joins; without that word its Cheer button stays hidden. A cheer while they are off is refused.
-- **REA04** Each tap lights the TV edge glow a step brighter, up to three: 40%, 70% and 100% of the idle screen's glow, smooth between steps. A step rises in 150 ms, the glow holds 400 ms after the last tap, then fades 0.8 s a step. The glow is a second bake of the idle screen's Medium loop on pure black with no flame (`make-reaction-glow.py`), added onto the song by an mpv video filter in the song's own colours. The first cheer of a song adds the filter, strength changes are sent to it in place, and it is removed after 10 seconds dark, before a seek and before the next load.
-- **REA05** The phone's Cheer button sits in the mini player left of Pause, in coral. It hides when nothing plays or cheers are off, and is disabled while the song is paused or loading. Each tap pops a gold ring and gives a short buzz where the phone supports it.
+- **STK11** A host can turn the TV streak counter off for the rest of tonight with the Streak counter on TV switch in Your session, and back on. It is on when the server starts. Off takes the counter off the TV at once and shows none for later songs; the counting and the phone's streak line go on, so turning it back on shows the current song's right number. Every host tab hears the change. Guests have no switch, and it is refused when `KARAOKE_STREAK_ENABLED=false`.
 
 ## Queue and playback
 

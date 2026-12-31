@@ -191,7 +191,7 @@ impl Session {
             | Intent::SetNormalization { .. }
             | Intent::SetJoinQr { .. }
             | Intent::SetVolume { .. }
-            | Intent::Cheer { .. } => return Err(WireRejection::InvalidCommand),
+            | Intent::ShowStreakCounter { .. } => return Err(WireRejection::InvalidCommand),
         })
     }
 

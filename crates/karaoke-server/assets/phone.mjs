@@ -85,7 +85,6 @@ const videoEarlier = pick("video-earlier");
 const videoLater = pick("video-later");
 const videoReset = pick("video-reset");
 const pause = pick("pause");
-const cheer = pick("cheer");
 const pauseIcon = pause.querySelector("use");
 const restart = pick("restart");
 const skip = pick("skip");
@@ -132,6 +131,7 @@ const deleteSongDialog = pick("delete-song-dialog");
 const deleteSongTarget = pick("delete-song-target");
 const renameSongDialog = pick("rename-song-dialog");
 const singersSection = pick("singers");
+const streakCounter = pick("streak-counter");
 const singersAlone = pick("singers-alone");
 const singerList = pick("singer-list");
 const queueFor = pick("queue-for");
@@ -571,13 +571,6 @@ function playable() {
     return live && ["playing", "paused"].includes(view?.playback.type);
 }
 
-// REA05: Cheer hides when nothing plays or reactions are off, and waits while paused.
-function renderCheer() {
-    const phase = view?.playback.type;
-    cheer.hidden = view?.reactions !== true || !phase || phase === "idle";
-    cheer.disabled = !live || phase !== "playing" || !seekRange;
-}
-
 function syncControls() {
     const phase = view?.playback.type;
     joinQr.hidden = view?.join_qr === undefined;
@@ -590,7 +583,6 @@ function syncControls() {
     renderNormalization();
     renderSeek();
     pause.disabled = !live || (phase !== "playing" && phase !== "paused");
-    renderCheer();
     restart.disabled = !live || !phase || phase === "idle";
     skip.disabled = restart.disabled;
     volume.disabled = !live;
@@ -598,6 +590,9 @@ function syncControls() {
     saveName.disabled = !live;
     for (const choice of pictureChoices) choice.disabled = !live;
     renderSingers();
+    streakCounter.hidden = !isHost() || typeof view?.streak_counter !== "boolean";
+    streakCounter.disabled = !live || streakCounter.hidden;
+    streakCounter.setAttribute("aria-pressed", String(view?.streak_counter === true));
     rescan.hidden = !isHost();
     rescan.disabled = !live;
     clearQueue.disabled = !live || !view?.pending.length;
@@ -2059,7 +2054,6 @@ const session = createSessionClient({
         if (frame.type === "seek_range") {
             seekRange = frame;
             renderSeek();
-            renderCheer();
         } else if (frame.type === "waveform") {
             if (waveforms?.play_token !== frame.play_token) waveforms = { play_token: frame.play_token, modes: new Map() };
             waveforms.modes.set(frame.mode, frame.peaks);
@@ -2337,30 +2331,6 @@ for (const slider of [loopStart, loopEnd]) {
 }
 
 pause.addEventListener("click", () => dispatch({ type: view.playback.type === "paused" ? "resume" : "pause" }));
-
-// REA02: the first tap goes at once, and taps after it travel together every 150 ms.
-let cheerTaps = 0;
-let cheerTimer = null;
-function sendCheers() {
-    const token = seekRange?.play_token;
-    if (cheerTaps > 0 && token !== undefined && view?.playback.type === "playing") {
-        session.command({ type: "cheer", play_token: token, taps: Math.min(cheerTaps, 10) });
-        cheerTaps = 0;
-        cheerTimer = setTimeout(sendCheers, 150);
-    } else {
-        cheerTaps = 0;
-        cheerTimer = null;
-    }
-}
-cheer.addEventListener("click", () => {
-    if (cheer.disabled) return;
-    cheerTaps += 1;
-    cheer.classList.remove("pop");
-    void cheer.offsetWidth;
-    cheer.classList.add("pop");
-    navigator.vibrate?.(12);
-    if (cheerTimer === null) sendCheers();
-});
 restart.addEventListener("click", () => dispatch({ type: "restart" }));
 skip.addEventListener("click", () => {
     skippedTitle = view?.playback.entry?.title ?? "";
@@ -2473,6 +2443,7 @@ refreshSongDetails.addEventListener("click", () => {
 });
 normalizationToggle.addEventListener("change", () => dispatch({ type: "set_normalization", enabled: normalizationToggle.checked }));
 joinQr.addEventListener("click", () => dispatch({ type: "set_join_qr", visible: view?.join_qr !== true }));
+streakCounter.addEventListener("click", () => dispatch({ type: "show_streak_counter", shown: view?.streak_counter !== true }));
 rescan.addEventListener("click", () => dispatch({ type: "rescan_library" }));
 clearQueue.addEventListener("click", () => clearQueueDialog.showModal());
 pick("confirm-clear-queue").addEventListener("click", () => {

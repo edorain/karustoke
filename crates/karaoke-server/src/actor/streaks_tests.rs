@@ -154,7 +154,6 @@ fn room() -> Room {
     let song = SongId::new("Song [abcdefghij0].mp4".to_owned()).expect("valid library path");
     let mut session = Session::new(BTreeSet::from([song.clone()]));
     session.streaks.enabled = true;
-    session.reactions.enabled = true;
     let (desired, updates) = watch::channel(Desired::default());
     session.player = Some(desired);
     let (seeks, seek_requests) = mpsc::channel(8);
@@ -284,10 +283,7 @@ fn the_tv_hears_each_streak_with_the_singers_name() {
     let shows: Vec<_> = std::iter::from_fn(|| tv.try_recv().ok())
         .filter_map(|message| match message {
             TvMessage::Streak(show) => Some(show),
-            TvMessage::Show(_)
-            | TvMessage::Renamed(..)
-            | TvMessage::Picture(..)
-            | TvMessage::Cheer(_) => None,
+            TvMessage::Show(_) | TvMessage::Renamed(..) | TvMessage::Picture(..) => None,
         })
         .collect();
     let show = shows
@@ -304,126 +300,149 @@ fn the_tv_hears_each_streak_with_the_singers_name() {
     );
 }
 
-fn cheer(
-    session: &mut Session,
-    connection: ConnectionId,
-    command_id: u64,
-    play_token: u64,
-    taps: u8,
-) {
+fn send(session: &mut Session, connection: ConnectionId, command_id: u64, command: Intent) {
     session.command(
         connection,
         ReceiptRequest {
             command_id,
             expected_revision: None,
-            command: Intent::Cheer { play_token, taps },
+            command,
         },
     );
 }
 
-fn cheers(tv: &mut mpsc::Receiver<crate::tv_notices::TvMessage>) -> Vec<u8> {
+fn tv_shows(tv: &mut mpsc::Receiver<crate::tv_notices::TvMessage>) -> Vec<Option<(u32, String)>> {
+    use crate::tv_notices::TvMessage;
     std::iter::from_fn(|| tv.try_recv().ok())
         .filter_map(|message| match message {
-            crate::tv_notices::TvMessage::Cheer(taps) => Some(taps),
-            crate::tv_notices::TvMessage::Show(_)
-            | crate::tv_notices::TvMessage::Renamed(..)
-            | crate::tv_notices::TvMessage::Picture(..)
-            | crate::tv_notices::TvMessage::Streak(_) => None,
+            TvMessage::Streak(show) => Some(show.map(|show| (show.streak.number, show.name))),
+            TvMessage::Show(_) | TvMessage::Renamed(..) | TvMessage::Picture(..) => None,
         })
         .collect()
 }
 
-#[test]
-fn cheers_reach_the_tv_only_for_the_playing_song() {
-    let Room {
-        mut session,
-        updates,
-        song,
-        mei,
-        jun,
-        mut frames,
-        _jun_frames,
-        _seeks,
-    } = room();
-    let (sender, mut tv) = mpsc::channel(64);
-    session.notices.sender = Some(sender);
+fn switches(frames: &mut mpsc::Receiver<ServerMessage>) -> Vec<bool> {
+    std::iter::from_fn(|| frames.try_recv().ok())
+        .filter_map(|frame| {
+            if let ServerMessage::StreakCounter { shown, .. } = frame {
+                Some(shown)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// A host joins a room whose TV listens, and sees the counter switch on.
+fn hosted_room() -> (
+    Room,
+    ConnectionId,
+    mpsc::Receiver<ServerMessage>,
+    mpsc::Receiver<crate::tv_notices::TvMessage>,
+) {
+    let mut room = room();
+    let (outbound, mut host_frames) = mpsc::channel(256);
+    let host = room
+        .session
+        .join(WireRole::Host, None, outbound, CancellationToken::new())
+        .expect("host joins");
+    assert_eq!(
+        switches(&mut host_frames),
+        [true],
+        "the host sees the switch on"
+    );
     assert!(
-        std::iter::from_fn(|| frames.try_recv().ok()).any(|frame| frame
-            == ServerMessage::Reactions {
-                protocol_version: karaoke_protocol::VERSION,
-                enabled: true
-            }),
-        "a phone hears that it can cheer on joining"
+        switches(&mut room.frames).is_empty(),
+        "guests get no switch"
     );
-    add(&mut session, mei, 1, &song);
-    let token = updates.borrow().track.clone().expect("loading").token;
-    cheer(&mut session, jun, 1, token.get(), 1);
-    assert_eq!(
-        cheers(&mut tv),
-        Vec::<u8>::new(),
-        "nothing while the song loads"
-    );
-    session.player_observed(PlaybackObservation::Loaded(token));
-    cheer(&mut session, jun, 2, token.get(), 2);
-    cheer(&mut session, mei, 2, token.get(), 1);
-    cheer(&mut session, jun, 3, token.get() + 1, 1);
-    assert_eq!(
-        cheers(&mut tv),
-        [2, 1],
-        "both phones count; another song's cheer does not"
-    );
+    let (sender, tv) = mpsc::channel(64);
+    room.session.notices.sender = Some(sender);
+    (room, host, host_frames, tv)
 }
 
 #[test]
-fn each_phone_counts_six_taps_a_second() {
-    let mut reactions = super::reactions::Reactions::default();
-    let (phone, other) = (ConnectionId(1), ConnectionId(2));
-    let start = tokio::time::Instant::now();
-    let later = |millis| start.checked_add(Duration::from_millis(millis)).unwrap();
-    assert_eq!(reactions.admit(phone, 4, start), 4, "four taps count");
+fn the_host_hides_the_tv_counter_for_tonight_and_counting_goes_on() {
+    let (mut r, host, mut host_frames, mut tv) = hosted_room();
+    for command_id in 1..=3 {
+        add(&mut r.session, r.mei, command_id, &r.song);
+    }
+    play(&mut r.session, &r.updates, true);
     assert_eq!(
-        reactions.admit(phone, 4, later(300)),
+        tv_shows(&mut tv),
+        [Some((2, "Singer 1".to_owned()))],
+        "the TV shows 2 in a row"
+    );
+
+    send(
+        &mut r.session,
+        r.jun,
+        1,
+        Intent::ShowStreakCounter { shown: false },
+    );
+    assert!(tv_shows(&mut tv).is_empty(), "a guest cannot hide it");
+    send(
+        &mut r.session,
+        host,
+        1,
+        Intent::ShowStreakCounter { shown: false },
+    );
+    assert_eq!(
+        tv_shows(&mut tv),
+        [None],
+        "the counter leaves the TV at once"
+    );
+    assert_eq!(
+        switches(&mut host_frames),
+        [false],
+        "every host tab hears it"
+    );
+    streaks(&mut r.frames);
+    play(&mut r.session, &r.updates, true);
+    assert_eq!(tv_shows(&mut tv), [None], "the next song shows no counter");
+    assert_eq!(
+        numbers(&streaks(&mut r.frames)),
+        [Some((3, true))],
+        "the counting goes on and phones still hear the streak"
+    );
+
+    send(
+        &mut r.session,
+        host,
         2,
-        "up to six in the second"
-    );
-    assert_eq!(reactions.admit(phone, 1, later(900)), 0, "then none");
-    assert_eq!(
-        reactions.admit(other, 6, later(900)),
-        6,
-        "another phone has its own six"
+        Intent::ShowStreakCounter { shown: true },
     );
     assert_eq!(
-        reactions.admit(phone, 6, later(1_000)),
-        4,
-        "the first four age out"
-    );
-    reactions.forget(phone);
-    assert_eq!(
-        reactions.admit(phone, 6, later(1_100)),
-        6,
-        "a phone that left starts afresh"
+        tv_shows(&mut tv),
+        [Some((3, "Singer 1".to_owned()))],
+        "turning it back on shows the right number"
     );
 }
 
 #[test]
-fn cheers_are_refused_when_switched_off_or_malformed() {
-    let Room {
-        mut session,
-        mei,
-        mut frames,
-        ..
-    } = room();
-    session.reactions.enabled = false;
-    let rejected = |frames: &mut mpsc::Receiver<ServerMessage>| {
-        std::iter::from_fn(|| frames.try_recv().ok())
-            .any(|frame| matches!(frame, ServerMessage::Rejected { .. }))
-    };
-    while frames.try_recv().is_ok() {}
-    cheer(&mut session, mei, 1, 1, 1);
-    assert!(rejected(&mut frames), "refused when reactions are off");
-    session.reactions.enabled = true;
-    cheer(&mut session, mei, 2, 1, 0);
-    assert!(rejected(&mut frames), "refused without a tap");
-    cheer(&mut session, mei, 3, 1, 11);
-    assert!(rejected(&mut frames), "refused with too many taps at once");
+fn the_switch_is_refused_when_streaks_are_off() {
+    let mut session = Session::new(BTreeSet::new());
+    let (outbound, mut host_frames) = mpsc::channel(256);
+    let host = session
+        .join(WireRole::Host, None, outbound, CancellationToken::new())
+        .expect("host joins");
+    assert!(
+        switches(&mut host_frames).is_empty(),
+        "no switch without streaks"
+    );
+    send(
+        &mut session,
+        host,
+        1,
+        Intent::ShowStreakCounter { shown: false },
+    );
+    assert!(
+        std::iter::from_fn(|| host_frames.try_recv().ok()).any(|frame| matches!(
+            frame,
+            ServerMessage::Rejected {
+                reason: karaoke_protocol::WireRejection::InvalidCommand,
+                ..
+            }
+        )),
+        "the switch is refused"
+    );
 }
