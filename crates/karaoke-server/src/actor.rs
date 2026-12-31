@@ -39,6 +39,9 @@ mod library;
 mod lyric_style;
 #[cfg(test)]
 mod lyric_style_tests;
+mod lyric_sync;
+#[cfg(test)]
+mod lyric_sync_tests;
 mod lyrics;
 mod mailbox;
 mod maintenance;
@@ -212,6 +215,8 @@ pub(crate) enum SubtitleMessage {
         SubtitleRestore,
         karaoke_core::LyricOffset,
     ),
+    /// The timed lines read from one local lyric track of a load (LYR-TAP01).
+    Lines(PlayToken, u32, Vec<karaoke_core::TimedLine>),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -472,6 +477,9 @@ impl Session {
             outbound.try_send(frame).ok()?;
         }
         if let Some(frame) = self.lyric_snapshot() {
+            outbound.try_send(frame).ok()?;
+        }
+        if let Some(frame) = self.lyric_lines_snapshot() {
             outbound.try_send(frame).ok()?;
         }
         if let Some(frame) = self.lyrics.frame(singer, self.lyric_duration()) {
@@ -749,6 +757,19 @@ impl Session {
             self.lyrics_command(id, intent)
         } else if let Some((token, change)) = tuning {
             self.request_tuning(id, token, change)
+        } else if let Intent::SyncLyricLine {
+            play_token,
+            track_id,
+            line,
+            position_ms,
+        } = *intent
+        {
+            self.sync_lyric_line(
+                id,
+                PlayToken::new(play_token),
+                karaoke_core::SubtitleChoice::new(track_id),
+                (line, position_ms),
+            )
         } else if let Intent::Seek {
             play_token,
             position_ms,

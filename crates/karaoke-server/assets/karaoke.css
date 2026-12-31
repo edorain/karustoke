@@ -470,3 +470,48 @@ nav[data-pill] [aria-current],#player-pages[data-pill] button[aria-selected=true
  dialog:not([open])::backdrop{opacity:0;pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){.busy-line i{width:100%;opacity:.45}}
+/* LYR-TAP: the live lyric preview in Lyric timing and the Sync by tapping sheet. */
+.lyric-preview{position:relative;display:block;width:100%;height:118px;overflow:hidden;padding:0 12px;background:#16141d;border-radius:14px;text-align:left;font-weight:700}
+.lyric-preview::before,.lyric-preview::after{content:"";position:absolute;left:0;right:0;height:34px;z-index:1;pointer-events:none}
+.lyric-preview::before{top:0;background:linear-gradient(#16141d,#16141dcc 35%,transparent)}
+.lyric-preview::after{bottom:0;background:linear-gradient(transparent,#16141dcc 65%,#16141d)}
+.lyric-preview-track{display:block}
+.lyric-preview .lyric-row{display:block;position:relative;height:28px;line-height:28px;font-size:14px;color:#7d778c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyric-preview .lyric-row.now{height:34px;line-height:30px;font-size:16px;color:var(--ink)}
+.lyric-row.intro.now{color:var(--gold)}
+.lyric-fill{position:absolute;left:0;right:0;bottom:2px;height:3px;border-radius:2px;background:var(--coral);transform:scaleX(0);transform-origin:left}
+.lyric-row.intro .lyric-fill{background:var(--gold)}
+.lyric-sync-open{width:100%}
+dialog.lyric-sync{flex-direction:column;height:90dvh;padding-bottom:0}
+dialog.lyric-sync[open]{display:flex}
+.lyric-sync .hint{margin:0 0 6px}
+.lyric-sync-list{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -8px;padding:0 8px;overscroll-behavior:contain;mask-image:linear-gradient(transparent,#000 6%,#000 90%,transparent)}
+.lyric-sync-list::before,.lyric-sync-list::after{content:"";display:block;height:42%}
+.lyric-sync-list .lyric-row{display:block;position:relative;width:100%;min-height:48px;margin:2px 0;padding:10px 12px;border-radius:14px;background:transparent;text-align:left;font-size:19px;line-height:1.3;font-weight:700;color:#8f889e;overflow:hidden;transform-origin:left center}
+.lyric-sync-list .lyric-row.past{color:#6f6980}
+.lyric-sync-list .lyric-row.now{color:var(--ink);background:var(--panel)}
+.lyric-sync-list .lyric-row.gap,.lyric-sync-list .lyric-row.intro,.lyric-sync-list .lyric-row.end{font-size:15px;font-weight:600;color:var(--muted)}
+.lyric-sync-list .lyric-row.intro.now{color:var(--gold)}
+.lyric-sync-list .lyric-fill{height:4px;bottom:0}
+.lyric-sync-list button.lyric-row:disabled{opacity:1}
+.lyric-sync-dock{position:relative;flex:none;margin:0 -20px;background:#1e1b27;border-top:1px solid var(--rule)}
+.lyric-sync-float{position:absolute;left:0;right:0;bottom:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px 8px;pointer-events:none}
+.lyric-sync-float>*{pointer-events:auto}
+.lyric-sync-back{min-height:38px;padding:6px 14px;border-radius:20px;background:var(--gold);color:#222039;font-size:14px}
+.lyric-sync-toast{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 14px;border-radius:16px;background:#f1ebfb;color:#1d1a26;font-size:15px;font-weight:650}
+.lyric-sync-toast button{min-height:38px;padding:6px 12px;border-radius:12px;background:#1d1a26;color:#fff}
+.lyric-sync-nudge{display:grid;gap:4px;padding:10px 12px 4px;border-bottom:1px solid var(--rule)}
+.lyric-sync-nudge .increments{margin-top:0}
+.lyric-sync-foot{display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.lyric-sync-foot button{font-size:14px}
+.lyric-sync-pause{width:46px;padding:0}
+.lyric-sync-readout{flex:1;min-width:0;line-height:1.2}
+.lyric-sync-readout b{display:block;color:#e2c9ff}
+.lyric-sync-readout small{margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .lyric-preview-track{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+ .lyric-row{transition:color .3s,background-color .3s}
+ .lyric-sync-list .lyric-row.now{transform:scale(1.04);transition:color .3s,background-color .3s,transform .3s}
+ .lyric-row.tapped{animation:lyric-tapped .9s}
+ @keyframes lyric-tapped{from{background:#5b3d34}}
+}
