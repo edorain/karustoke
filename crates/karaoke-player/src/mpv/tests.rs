@@ -509,3 +509,95 @@ fn actual_mpv_loops_the_idle_glow_and_switches_its_width() {
         engine.stop().await.unwrap();
     });
 }
+
+#[test]
+fn the_streak_counter_uses_its_own_overlay_slot() {
+    use super::streak::counter_command;
+    use serde_json::json;
+
+    assert_eq!(
+        counter_command(Some("x")),
+        json!([
+            "osd-overlay",
+            45_i32,
+            "ass-events",
+            "x",
+            1280_i32,
+            720_i32,
+            1_i32
+        ]),
+        "the counter sits in slot 45 at the shared 1280x720 scale"
+    );
+    assert_eq!(
+        counter_command(None),
+        json!(["osd-overlay", 45_i32, "none", ""]),
+        "removed"
+    );
+}
+
+#[test]
+#[ignore = "requires mpv, ffmpeg and local IPC support"]
+fn actual_mpv_draws_the_streak_counter_over_a_song() {
+    use super::{MpvOptions, MpvOutput, MpvPlayer};
+    use crate::{FlameClip, FlameSheet, FlameSize};
+
+    let media = test_clip();
+    let mut sheet = FlameSheet::decode(FlameClip::Campfire, FlameSize::Badge).unwrap();
+    let flame = sheet.drawing(5).unwrap().to_owned();
+    let file = std::fs::File::open(&media).unwrap();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let handle = runtime.handle().clone();
+    runtime.block_on(async move {
+        tokio::task::spawn_blocking(move || {
+            let mut player = MpvPlayer::new(
+                handle,
+                MpvOptions {
+                    output: MpvOutput::Headless,
+                    ..MpvOptions::default()
+                },
+            );
+            player.load_file(file, PlayToken::new(3)).unwrap();
+            loop {
+                match player.poll_event(Duration::from_millis(100)).unwrap() {
+                    Some(PlayerEvent::Loaded(_)) => break,
+                    Some(PlayerEvent::Error { kind, .. }) => panic!("{kind:?}"),
+                    _ => {}
+                }
+            }
+            let events = format!(
+                "{{\\an7\\pos(100,100)\\p1\\1c&H6B7AFF&}}{flame}\n{{\\an7\\pos(10,10)\\fnInter Black}}2"
+            );
+            player.set_streak(Some(&events)).unwrap();
+            player.set_streak(None).unwrap();
+            player.close().unwrap();
+        })
+        .await
+        .unwrap();
+    });
+    std::fs::remove_file(media).unwrap();
+}
+
+/// A three-second test pattern with a tone, as an MP4 file in the temporary folder.
+fn test_clip() -> std::path::PathBuf {
+    let media =
+        std::env::temp_dir().join(format!("karustoke-streak-test-{}.mp4", std::process::id()));
+    let made = std::process::Command::new("ffmpeg")
+        .args([
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=320x180:rate=25:duration=3",
+        ])
+        .args(["-f", "lavfi", "-i", "sine=duration=3", "-shortest"])
+        .arg(&media)
+        .status()
+        .unwrap();
+    assert!(made.success(), "test clip");
+    media
+}

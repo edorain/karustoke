@@ -4,13 +4,14 @@ use karaoke_core::PlayToken;
 use karaoke_player::MpvPlayer;
 use tokio::{sync::mpsc, time::Instant};
 
-use super::{Mode, Selection};
+use super::{Mode, Selection, streak::StreakCounter};
 use crate::tv_notices::{Board, Screen, TvMessage, drawing_with};
 
 pub(crate) struct TvNotices {
     messages: mpsc::Receiver<TvMessage>,
     board: Board,
     drawn: Option<(PlayToken, Option<String>)>,
+    streak: StreakCounter,
 }
 
 impl TvNotices {
@@ -19,6 +20,7 @@ impl TvNotices {
             messages,
             board: Board::default(),
             drawn: None,
+            streak: StreakCounter::default(),
         }
     }
 
@@ -27,8 +29,16 @@ impl TvNotices {
         while let Ok(message) = self.messages.try_recv() {
             match message {
                 TvMessage::Show(item) => self.board.push(item, now),
-                TvMessage::Renamed(singer, name) => self.board.rename(singer, &name),
-                TvMessage::Picture(singer, picture) => self.board.set_picture(singer, picture),
+                TvMessage::Renamed(singer, name) => {
+                    self.streak.rename(singer, &name);
+                    self.board.rename(singer, &name);
+                }
+                TvMessage::Picture(singer, picture) => {
+                    self.streak
+                        .set_picture(singer, picture.map(karaoke_core::Picture::get));
+                    self.board.set_picture(singer, picture);
+                }
+                TvMessage::Streak(show) => self.streak.show(show.map(|show| *show)),
             }
         }
         let screen = track
@@ -37,6 +47,8 @@ impl TvNotices {
                     && player.active_token() == Some(track.token)
             })
             .map_or(Screen::Other, |track| Screen::Song(track.token));
+        let playing = track.is_some_and(|track| track.mode == Mode::Playing);
+        self.streak.sync(player, screen, playing, now);
         let wanted = self
             .board
             .current(screen, now)

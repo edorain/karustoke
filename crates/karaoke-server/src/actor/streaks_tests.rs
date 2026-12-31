@@ -259,3 +259,43 @@ fn another_singers_song_ends_a_run_and_song_counts_carry_on() {
         "Jun's song ended Mei's run of 3, and this is her 5th song tonight in a new run of 2"
     );
 }
+
+#[test]
+fn the_tv_hears_each_streak_with_the_singers_name() {
+    use crate::tv_notices::TvMessage;
+
+    let Room {
+        mut session,
+        updates,
+        song,
+        mei,
+        jun: _,
+        frames: _frames,
+        _jun_frames,
+        _seeks,
+    } = room();
+    let (sender, mut tv) = mpsc::channel(64);
+    session.notices.sender = Some(sender);
+    for command_id in 1..=2 {
+        add(&mut session, mei, command_id, &song);
+    }
+    play(&mut session, &updates, true);
+    let shows: Vec<_> = std::iter::from_fn(|| tv.try_recv().ok())
+        .filter_map(|message| match message {
+            TvMessage::Streak(show) => Some(show),
+            TvMessage::Show(_) | TvMessage::Renamed(..) | TvMessage::Picture(..) => None,
+        })
+        .collect();
+    let show = shows
+        .iter()
+        .flatten()
+        .next()
+        .expect("the second song earns a streak");
+    assert_eq!(show.streak.number, 2, "2 in a row");
+    assert_eq!(show.name, "Singer 1", "with the singer's name as it is now");
+    assert_eq!(
+        show.token.get(),
+        show.streak.play_token,
+        "for the song that earned it"
+    );
+}

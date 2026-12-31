@@ -4,7 +4,9 @@ use std::{collections::BTreeSet, io, path::Path, time::Duration};
 
 use karaoke_core::{PlayToken, Volume};
 
+mod flame;
 mod mpv;
+pub use flame::{FlameCell, FlameClip, FlameSheet, FlameSize};
 pub use mpv::{MpvOptions, MpvOutput, MpvPlayer, SubtitleTrack};
 
 /// The optional controls available in an engine.

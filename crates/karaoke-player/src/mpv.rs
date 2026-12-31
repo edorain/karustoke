@@ -27,6 +27,7 @@ mod audio;
 mod events;
 mod glow;
 mod loudness;
+mod streak;
 mod subtitles;
 mod tuning;
 mod window;
@@ -229,6 +230,17 @@ impl MpvPlayer {
         let engine = song(&mut self.engine)?;
         self.runtime
             .block_on(engine.exchange(notice_command(drawing)))?;
+        Ok(())
+    }
+
+    /// Draws the singer streak counter over the current song, or removes it.
+    ///
+    /// # Errors
+    /// Returns an error if no song is loaded or mpv rejects the overlay.
+    pub fn set_streak(&mut self, drawing: Option<&str>) -> io::Result<()> {
+        let engine = song(&mut self.engine)?;
+        self.runtime
+            .block_on(engine.exchange(streak::counter_command(drawing)))?;
         Ok(())
     }
 
@@ -471,6 +483,7 @@ impl Engine {
             qr_command(None),
             json!(["osd-overlay", 43_i32, "none", ""]),
             notice_command(None),
+            streak::counter_command(None),
         ] {
             self.exchange(command).await?;
         }
@@ -657,6 +670,10 @@ fn spawn(
         "--demuxer=lavf",
         "--stop-screensaver=always",
     ]);
+    // Without its fonts the streak counter falls back to another font and its words sit wider.
+    if let Ok(fonts) = streak::fonts_dir() {
+        command.arg(format!("--osd-fonts-dir={}", fonts.display()));
+    }
     match options.output {
         MpvOutput::Fullscreen => {
             // The window stays open and black between songs instead of closing.

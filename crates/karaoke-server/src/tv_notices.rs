@@ -87,6 +87,8 @@ pub(crate) enum TvMessage {
     Renamed(ClientId, String),
     /// A singer chose a picture, or went back to the default.
     Picture(ClientId, Option<Picture>),
+    /// The streak counter the loading song earned, or none.
+    Streak(Option<Box<crate::tv_streak::StreakShow>>),
 }
 
 /// What led to the change being announced.
@@ -630,7 +632,7 @@ pub(crate) fn rounded(width: usize, height: usize, radius: usize) -> String {
 }
 
 /// Keeps user text from opening ASS override blocks or escapes.
-fn clean(text: &str) -> String {
+pub(crate) fn clean(text: &str) -> String {
     text.chars()
         .map(|character| match character {
             '{' => '｛',

@@ -1,5 +1,12 @@
 # Status
 
+## Singer streaks: the TV counter (2026-12-31)
+
+- From the human's asset package `karustoke-streak-counter`, after "Build with 5th songs" on 2026-12-31. STK07 to STK10: the counter on the right of the TV with his flame clips, his reference layout ported to Rust, and his Inter fonts. The package's README, `reference.py`, settings, letter widths and pictures are kept in `docs/streak-counter/` with `make-scenes.py`, which writes the reference drawings the tests compare against.
+- Changed from the package's plan: the flame is not an `overlay-add` bitmap. With mpv 0.37's x11 output (software, like the container's `wlshm`), a bitmap that overlaps libass text came out teal instead of coral wherever they overlapped; with the GPU output it was right. So each sprite frame's alpha is traced into an outline and drawn by libass in coral, which also stays sharp at 1080p.
+- VERIFIED. New tests: the counter matches `reference.py` at 42 moments across six counters (positions within 0.011, text exact), each streak starts with the right clip, the flame hands over to its loop, the badge stays still, a name cannot inject markup, every clip decodes and traces, a ring traces with its hole, and slot 45. With mpv 0.37 and Xvfb, the counter drew in coral on the x11 output and the GPU output at 1920x1080, and an ignored test draws it over a real song in headless mpv. Formatting, clippy and the workspace tests pass locally. UNVERIFIED. The human's TV, mpv 0.40 in the container and 0.42 native, text size from across the room, and CPU use while the badge's flame plays for a whole song.
+- Next: the reaction glow and the Cheer button.
+
 ## Singer streaks: counting and phones (2026-12-31)
 
 - Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks proposal](https://claude.ai/artifact/GJmqYmh8vUeNDSGsvNcsag); "Build with 5th songs" the same day. STK01 to STK06: the server counts each singer's runs and songs tonight with the halfway rule, works out the streak each song earns as it starts (2 or 3 in a row, every 5th and 10th song), and sends it to phones in a new `streak` frame. The Now Playing line shows it beside the singer. `KARAOKE_STREAK_ENABLED` turns it off.

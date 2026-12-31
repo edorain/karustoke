@@ -15,6 +15,7 @@ pub mod separator_worker;
 pub mod song_names;
 pub mod title_worker;
 pub mod tv_notices;
+pub mod tv_streak;
 pub mod web;
 
 #[cfg(test)]
