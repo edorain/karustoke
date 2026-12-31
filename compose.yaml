@@ -52,6 +52,7 @@ services:
       KARAOKE_NEW_DAYS: "${KARAOKE_NEW_DAYS:-}"
       KARAOKE_NOT_SUNG_DAYS: "${KARAOKE_NOT_SUNG_DAYS:-}"
       KARAOKE_FAVOURITE_PLAYS: "${KARAOKE_FAVOURITE_PLAYS:-}"
+      KARAOKE_LIBRARY_LIMIT_GB: "${KARAOKE_LIBRARY_LIMIT_GB:-}"
       KARAOKE_MPV_BIN: /usr/local/bin/karaoke-tv-player
       KARAOKE_MPV_SCREEN:
       WAYLAND_DISPLAY: /run/karaoke-session/wayland

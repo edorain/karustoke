@@ -151,6 +151,11 @@ fn send_scan(
         return false;
     }
     trace_scan(&report);
+    let sizes = report
+        .as_ref()
+        .ok()
+        .filter(|_| generation.is_some())
+        .map(|report| song_sizes(store, report));
     let scan = report.map(|report| Scanned {
         youtube: youtube_details(store),
         added: added_times(store, &report),
@@ -164,7 +169,26 @@ fn send_scan(
     };
     #[cfg(not(test))]
     let message = Message::LibraryScannedAt(current, scan);
-    actor.blocking_send(message).is_ok()
+    if actor.blocking_send(message).is_err() {
+        return false;
+    }
+    // Sizes follow the scan, so the actor checks them against the new catalog.
+    sizes.is_none_or(|sizes| actor.blocking_send(Message::LibrarySizes(sizes)).is_ok())
+}
+
+/// Each song file's size in bytes. A song whose file cannot be read now is left out.
+fn song_sizes(store: &FileMediaStore, report: &ScanReport) -> BTreeMap<SongId, u64> {
+    report
+        .songs
+        .iter()
+        .filter_map(|song| {
+            let metadata = store
+                .open_song(&song.id)
+                .and_then(|file| file.metadata())
+                .ok()?;
+            Some((song.id.clone(), metadata.len()))
+        })
+        .collect()
 }
 
 /// A song whose file cannot be read now only loses its time.

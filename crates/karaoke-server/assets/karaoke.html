@@ -268,6 +268,11 @@
                     <p id="library-status" class="hint" role="status">Waiting for the library</p>
                     <div id="library-skeleton" class="skeleton" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
                     <p id="instrumental-availability" class="hint" hidden>Instrumental preparation is unavailable on this host.</p>
+                    <section id="library-space" class="library-space" aria-labelledby="library-space-heading" hidden>
+                        <h3 id="library-space-heading">Library is over its size limit</h3>
+                        <p id="library-space-summary" class="hint"></p>
+                        <ul id="library-space-songs" class="rows" aria-label="Songs to delete"></ul>
+                    </section>
                     <p id="instrumental-space" class="hint accent" role="status" hidden>The instrumental cache is full. Queued songs still get one by replacing the instrumentals sung longest ago. To keep more, raise KARAOKE_SEPARATOR_CACHE_BYTES in .env and restart.</p>
                     <ul id="songs" class="rows" aria-label="Song library"></ul>
                     <button id="load-more" type="button" class="wide soft" hidden disabled>Load more</button>

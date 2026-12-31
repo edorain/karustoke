@@ -39,6 +39,24 @@ fn instrumental_cache_full_frame_round_trips() {
 }
 
 #[test]
+fn library_space_frame_round_trips() {
+    let frame = ServerMessage::LibrarySpace {
+        protocol_version: VERSION,
+        used_bytes: 12,
+        limit_bytes: 10,
+        songs: vec![crate::WireSpareSong {
+            song_id: "Old.mp4".to_owned(),
+            title: "Old".to_owned(),
+            size_bytes: 4,
+            last_sung: None,
+        }],
+    };
+    let json = encode_server(&frame).expect("encode space frame");
+    insta::assert_snapshot!(json, @r#"{"type":"library_space","protocol_version":1,"used_bytes":12,"limit_bytes":10,"songs":[{"song_id":"Old.mp4","title":"Old","size_bytes":4,"last_sung":null}]}"#);
+    assert_eq!(decode_server(&json).expect("decode space frame"), frame);
+}
+
+#[test]
 fn audio_selection_frames_are_versioned_and_generation_bound() {
     use crate::{ClientMessage, Intent, WireAudioMode, decode_client, encode_client};
 

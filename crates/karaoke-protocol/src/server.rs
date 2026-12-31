@@ -194,6 +194,20 @@ pub enum WireInstrumentalStatus {
     NoRoom,
 }
 
+/// A song the host may delete to bring the library back under its size limit.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WireSpareSong {
+    /// Exact relative song ID.
+    pub song_id: String,
+    /// Title as shown in the library.
+    pub title: String,
+    /// The song file's size in bytes.
+    pub size_bytes: u64,
+    /// When the room last sang it, in seconds since the Unix epoch, if ever.
+    pub last_sung: Option<i64>,
+}
+
 /// Host-visible analysis status for one audio variant.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
@@ -330,6 +344,19 @@ pub enum ServerMessage {
         song_id: String,
         /// Latest preparation status.
         status: WireInstrumentalStatus,
+    },
+    /// Host-only: the library's size against the host's limit. Songs lists the least-sung songs,
+    /// never-sung first, only while the library is over the limit; the host picks which to
+    /// delete, and nothing is deleted without that.
+    LibrarySpace {
+        /// Protocol version.
+        protocol_version: ProtocolVersion,
+        /// Bytes the catalogued song files take.
+        used_bytes: u64,
+        /// The host's limit in bytes.
+        limit_bytes: u64,
+        /// Songs to choose from, least sung first. Phones leave out those playing or queued.
+        songs: Vec<WireSpareSong>,
     },
     /// Whether preparation has stopped because the instrumental cache budget is used up.
     /// Songs without a status are not waiting for the worker while this is true.

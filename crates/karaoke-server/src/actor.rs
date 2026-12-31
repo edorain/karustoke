@@ -73,6 +73,9 @@ mod singers_tests;
 mod song_details;
 #[cfg(test)]
 mod song_details_tests;
+mod space;
+#[cfg(test)]
+mod space_tests;
 mod streaks;
 #[cfg(test)]
 mod streaks_tests;
@@ -155,6 +158,8 @@ pub(crate) enum Message {
     InstrumentalsReconciled(Reconciled),
     /// The worker removed these songs' instrumentals to make room for the song it is preparing.
     InstrumentalsRemoved(Vec<SongId>),
+    /// Each song file's size in bytes, read just after a scan.
+    LibrarySizes(BTreeMap<SongId, u64>),
     BrowseLibrary {
         query: LibraryQuery,
         reply: oneshot::Sender<LibraryPage>,
@@ -291,6 +296,7 @@ pub(crate) struct Session {
     normalization: normalization::Normalization,
     qualities: quality::Qualities,
     plays: plays::Plays,
+    space: space::Space,
     streaks: streaks::Streaks,
     reactions: reactions::Reactions,
     names: song_details::Names,
@@ -333,6 +339,7 @@ impl Session {
             normalization: normalization::Normalization::default(),
             qualities: quality::Qualities::default(),
             plays: plays::Plays::default(),
+            space: space::Space::default(),
             streaks: streaks::Streaks::default(),
             reactions: reactions::Reactions::default(),
             names: song_details::Names::default(),
@@ -878,6 +885,7 @@ impl Session {
             self.prune_tuning();
             self.reconcile_instrumentals();
             self.reconcile_loudness();
+            self.refresh_library_space();
         }
         self.schedule_instrumental();
     }
@@ -1121,6 +1129,7 @@ pub(crate) async fn run_with_workers(
     }
     let mut session = Session::from_state(state);
     session.library.configure(workers.requests);
+    session.space.limit = crate::settings::get().library_limit_bytes();
     session.player = Some(workers.player);
     if let Some(sender) = workers.screen.join_qr {
         session.attach_join_qr(sender);

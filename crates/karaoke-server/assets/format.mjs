@@ -176,3 +176,26 @@ export function tuningResetStep(tuning) {
 export function songVideoId(songId) {
     return /\[([A-Za-z0-9_-]{11})(?: [^\]]*)?\]\.mp4$/i.exec(songId)?.[1] ?? null;
 }
+
+// A file size for people: megabytes below one gigabyte, otherwise gigabytes with one decimal
+// (1 GB = 1,000,000,000 bytes, as KARAOKE_LIBRARY_LIMIT_GB counts them).
+export function formatSize(bytes) {
+    if (bytes < 1e9) return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+    return `${(bytes / 1e9).toFixed(1)} GB`;
+}
+
+// The songs the host is offered while the library is over its size limit: the least sung ones
+// the server listed, leaving out songs that are playing or queued, until deleting them would
+// bring the library back under. Null when the library is within the limit.
+export function spareSongs(space, queued) {
+    if (!space || space.used_bytes <= space.limit_bytes) return null;
+    const songs = [];
+    let used = space.used_bytes;
+    for (const song of space.songs) {
+        if (used <= space.limit_bytes) break;
+        if (queued.has(song.song_id)) continue;
+        songs.push(song);
+        used -= song.size_bytes;
+    }
+    return songs;
+}

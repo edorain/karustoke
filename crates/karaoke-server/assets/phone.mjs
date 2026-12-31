@@ -7,9 +7,9 @@ import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
 import { createLyricSync, lyricLimit } from "./lyric-sync.mjs";
 import { SETTINGS } from "./settings.mjs";
-import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, formatSize, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, spareSongs, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
-import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
+import { compactViews, createFeed, songArtist, songTitle, sungDate } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { buildConfirmSheet } from "./sheets.mjs";
 import { buildSingerDialogs, fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
@@ -167,6 +167,9 @@ const renameSongTitle = pick("rename-song-title");
 const libraryStatus = pick("library-status");
 const instrumentalAvailability = pick("instrumental-availability");
 const instrumentalSpace = pick("instrumental-space");
+const librarySpaceSection = pick("library-space");
+const librarySpaceSummary = pick("library-space-summary");
+const librarySpaceSongs = pick("library-space-songs");
 const queueSeparator = pick("queue-separator");
 const currentInstrumental = pick("current-instrumental");
 const originalAudio = pick("audio-original");
@@ -241,6 +244,8 @@ let libraryRevision = null;
 let instrumentals = null;
 // The server said preparation stopped because the instrumental cache is full.
 let instrumentalCacheFull = false;
+// The host's latest library size against KARAOKE_LIBRARY_LIMIT_GB, with the least-sung songs.
+let librarySpace = null;
 const librarySongs = new Map();
 let feedFilter = () => true;
 const feed = createFeed({
@@ -867,6 +872,32 @@ function isQueued(song) {
     return view?.playback.entry?.song_id === song || (view?.pending ?? []).some(entry => entry.song_id === song);
 }
 
+// Past the host's size limit, the least-sung songs that are not playing or queued, each with
+// Delete, which asks first. Nothing is deleted without the host's tap.
+function renderLibrarySpace() {
+    const queued = new Set([view?.playback.entry?.song_id, ...(view?.pending ?? []).map(entry => entry.song_id)]);
+    const songs = live && isHost() ? spareSongs(librarySpace, queued) : null;
+    librarySpaceSection.hidden = songs === null;
+    if (songs === null) return;
+    const sizes = { used: formatSize(librarySpace.used_bytes), limit: formatSize(librarySpace.limit_bytes) };
+    write(librarySpaceSummary, songs.length
+        ? t("{used} of {limit}. Deleting these least-sung songs brings it back under. A deleted song has to be downloaded again, and YouTube may block that.", sizes)
+        : t("{used} of {limit}. Every song left to choose from is playing or queued.", sizes));
+    librarySpaceSongs.replaceChildren(...songs.map(song => {
+        const row = document.createElement("li");
+        row.className = "row";
+        const text = document.createElement("div");
+        const title = document.createElement("span");
+        title.textContent = song.title;
+        const detail = document.createElement("small");
+        detail.textContent = `${formatSize(song.size_bytes)} · ${song.last_sung
+            ? t("Last sung {date}", { date: sungDate(song.last_sung) }) : t("Never sung")}`;
+        text.append(title, detail);
+        row.append(text, deleteButton(song));
+        return row;
+    }));
+}
+
 function renderInstrumental(element) {
     const song = element.dataset.instrumentalSong;
     const status = instrumentals && song ? instrumentalStatus(instrumentals, song, instrumentalCacheFull, isQueued(song)) : "";
@@ -1367,6 +1398,7 @@ function renderQueue() {
     queueEmpty.hidden = pending.length > 0;
     renderQueueSeparator();
     renderDownloadJobs();
+    renderLibrarySpace();
     // A full cache labels unqueued songs differently, so library rows follow the queue.
     if (instrumentalCacheFull) {
         for (const element of document.querySelectorAll("[data-instrumental-song]")) renderInstrumental(element);
@@ -1850,6 +1882,7 @@ const session = createSessionClient({
         if (!live) {
             instrumentals = null;
             instrumentalCacheFull = false;
+            librarySpace = null;
             audioSelection = null;
             seekRange = null;
             confirmedTuning = null;
@@ -1989,6 +2022,10 @@ const session = createSessionClient({
         } else if (frame.play_token === audioSelection?.play_token) {
             showNotice(t("Couldn’t switch the shared audio."));
         }
+    },
+    onLibrarySpace(frame) {
+        librarySpace = frame;
+        renderLibrarySpace();
     },
     onInstrumental(frame) {
         if (frame.type === "instrumentals") {
