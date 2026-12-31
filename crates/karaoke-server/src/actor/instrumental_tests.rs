@@ -821,3 +821,62 @@ fn a_cache_check_keeps_the_claimed_song_preparing() {
     session.instrumental_finished(a, Preparation::Ready);
     fake.take("B.mp4");
 }
+
+fn cache_full_frames(frames: &mut mpsc::Receiver<ServerMessage>) -> Vec<bool> {
+    let mut seen = Vec::new();
+    while let Ok(frame) = frames.try_recv() {
+        if let ServerMessage::InstrumentalCacheFull { full, .. } = frame {
+            seen.push(full);
+        }
+    }
+    seen
+}
+
+#[test]
+fn a_full_cache_is_told_to_everyone_and_cleared_once_space_opens() {
+    use crate::separator_worker::Reconciled;
+
+    let (work, receiver) = mpsc::channel(1);
+    let mut fake = FakeSeparator(receiver);
+    let (catalog, mut updates) = watch::channel(None);
+    let mut session = Session::new(BTreeSet::new());
+    session.configure_separator(work);
+    session.enable_background_preparation(catalog);
+    let a = SongId::new("A.mp4".to_owned()).expect("fixture");
+    assert!(session.publish_download_song(a.clone()));
+    assert!(session.publish_download_song(SongId::new("B.mp4".to_owned()).expect("fixture")));
+    let (_, _, mut early) = connect(&mut session, WireRole::Guest, None);
+    assert!(cache_full_frames(&mut early).is_empty(), "room is assumed");
+
+    // At startup the cache is already full: the check itself says so.
+    let revision = updates
+        .borrow_and_update()
+        .as_ref()
+        .expect("catalog update")
+        .revision;
+    session.instrumentals_reconciled(Reconciled {
+        revision,
+        ready: BTreeSet::from([a.clone()]),
+        failed: BTreeSet::new(),
+        available: false,
+        full: true,
+    });
+    fake.assert_idle();
+    assert_eq!(cache_full_frames(&mut early), [true]);
+    let (_, _, mut late) = connect(&mut session, WireRole::Host, None);
+    assert_eq!(cache_full_frames(&mut late), [true]);
+
+    // Deleting a song opens space: the next check clears it and preparation resumes.
+    assert!(session.publish_library_change(Some(&a), None));
+    reconcile(&mut session, &mut updates, &[]);
+    assert_eq!(cache_full_frames(&mut early), [false]);
+    assert_eq!(cache_full_frames(&mut late), [false]);
+    let b = fake.take("B.mp4");
+
+    // A song that does not fit in what is left marks the cache full again.
+    session.instrumental_finished(b, Preparation::WaitingForSpace);
+    assert_eq!(cache_full_frames(&mut late), [true]);
+    let (_, _, mut reconnected) = connect(&mut session, WireRole::Guest, None);
+    assert_eq!(cache_full_frames(&mut reconnected), [true]);
+    fake.assert_idle();
+}

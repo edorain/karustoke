@@ -7,7 +7,7 @@ import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
 import { createLyricSync } from "./lyric-sync.mjs";
 import { SETTINGS } from "./settings.mjs";
-import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
@@ -166,6 +166,7 @@ let titleParser = null;
 const renameSongTitle = pick("rename-song-title");
 const libraryStatus = pick("library-status");
 const instrumentalAvailability = pick("instrumental-availability");
+const instrumentalSpace = pick("instrumental-space");
 const queueSeparator = pick("queue-separator");
 const currentInstrumental = pick("current-instrumental");
 const originalAudio = pick("audio-original");
@@ -176,6 +177,7 @@ const instrumentalShortLabels = {
     waiting: t("Waiting"),
     preparing: t("Preparing"),
     failed: t("Couldn’t prepare"),
+    no_space: t("No room"),
     armed: t("Switches when ready"),
 };
 const instrumentalLabels = {
@@ -183,6 +185,7 @@ const instrumentalLabels = {
     preparing: t("Preparing instrumental"),
     ready: t("Instrumental ready"),
     failed: t("Couldn’t prepare instrumental"),
+    no_space: t("No room for instrumental"),
 };
 const more = pick("load-more");
 const youtube = pick("youtube");
@@ -235,6 +238,8 @@ let revision = null;
 let nextOffset = null;
 let libraryRevision = null;
 let instrumentals = null;
+// The server said preparation stopped because the instrumental cache is full.
+let instrumentalCacheFull = false;
 const librarySongs = new Map();
 let feedFilter = () => true;
 const feed = createFeed({
@@ -852,7 +857,7 @@ function button(label, intent, description = "", extraClass = "") {
 
 function renderInstrumental(element) {
     const song = element.dataset.instrumentalSong;
-    const status = instrumentals && song ? instrumentals.get(song) ?? "waiting" : "";
+    const status = instrumentals && song ? instrumentalStatus(instrumentals, song, instrumentalCacheFull) : "";
     element.hidden = !status;
     write(element, instrumentalLabels[status] ?? "");
 }
@@ -1074,7 +1079,7 @@ function audioState() {
         connected: live,
         loaded: view?.playback.type === "playing" || view?.playback.type === "paused",
         selection: audioSelection,
-        status: current ? instrumentals?.get(current.song_id) ?? "waiting" : "",
+        status: current && instrumentals ? instrumentalStatus(instrumentals, current.song_id, instrumentalCacheFull) : current ? "waiting" : "",
     });
 }
 
@@ -1118,12 +1123,15 @@ function renderQueueSeparator() {
         return;
     }
     // Only what still needs the separator; nothing when every queued song is ready.
-    const labels = { preparing: "{count} preparing", waiting: "{count} waiting to prepare", failed: "{count} failed to prepare" };
-    const parts = separatorCounts(view.pending.map(entry => instrumentals.get(entry.song_id) ?? "waiting"))
+    const labels = {
+        preparing: "{count} preparing", waiting: "{count} waiting to prepare",
+        no_space: "{count} with no room for an instrumental", failed: "{count} failed to prepare",
+    };
+    const parts = separatorCounts(view.pending.map(entry => instrumentalStatus(instrumentals, entry.song_id, instrumentalCacheFull)))
         .map(({ status, count }) => {
             const part = document.createElement("span");
             part.textContent = t(labels[status], { count });
-            if (status === "failed") part.className = "accent";
+            if (status === "failed" || status === "no_space") part.className = "accent";
             return part;
         });
     const text = parts.map(part => part.textContent).join(" · ");
@@ -1137,6 +1145,8 @@ function refreshInstrumentals(song) {
     feed.readinessChanged();
     renderQueueSeparator();
     instrumentalAvailability.hidden = !live || instrumentals !== null;
+    // Only the host can make room, so only the host sees why preparation stopped and how to fix it.
+    instrumentalSpace.hidden = !live || !isHost() || instrumentals === null || !instrumentalCacheFull;
     renderAudio();
     for (const element of document.querySelectorAll("[data-instrumental-song]")) {
         if (song === undefined || song === element.dataset.instrumentalSong) renderInstrumental(element);
@@ -1823,6 +1833,7 @@ const session = createSessionClient({
         write(connection, t(status));
         if (!live) {
             instrumentals = null;
+            instrumentalCacheFull = false;
             audioSelection = null;
             seekRange = null;
             confirmedTuning = null;
@@ -1966,8 +1977,13 @@ const session = createSessionClient({
     onInstrumental(frame) {
         if (frame.type === "instrumentals") {
             instrumentals = new Map(Object.entries(frame.songs));
+            // A snapshot starts from room in the cache; a full cache is sent right after it.
+            instrumentalCacheFull = false;
             refreshInstrumentals();
             refreshLoudness();
+        } else if (frame.type === "instrumental_cache_full") {
+            instrumentalCacheFull = frame.full === true;
+            refreshInstrumentals();
         } else if (instrumentals) {
             instrumentals.set(frame.song_id, frame.status);
             refreshInstrumentals(frame.song_id);
@@ -2350,6 +2366,7 @@ refreshSongDetails.addEventListener("click", () => {
 normalizationToggle.addEventListener("change", () => dispatch({ type: "set_normalization", enabled: normalizationToggle.checked }));
 joinQr.addEventListener("click", () => dispatch({ type: "set_join_qr", visible: view?.join_qr !== true }));
 rescan.addEventListener("click", () => dispatch({ type: "rescan_library" }));
+pick("instrumental-space-rescan").addEventListener("click", () => dispatch({ type: "rescan_library" }));
 clearQueue.addEventListener("click", () => clearQueueDialog.showModal());
 pick("confirm-clear-queue").addEventListener("click", () => {
     if (!clearQueueDialog.open || clearQueue.disabled) return;

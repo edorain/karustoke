@@ -43,6 +43,8 @@ pub(crate) struct Reconciled {
     pub(crate) ready: BTreeSet<SongId>,
     pub(crate) failed: BTreeSet<SongId>,
     pub(crate) available: bool,
+    /// The cache was read, has no room left and some songs still have no instrumental.
+    pub(crate) full: bool,
 }
 
 pub(crate) fn start(
@@ -145,18 +147,26 @@ impl Worker<'_> {
             })
             .collect();
         let expected = paths.values().collect();
-        let cached = match self.separator.reconcile(&expected) {
+        let (cached, read) = match self.separator.reconcile(&expected) {
             Ok((cached, available)) => {
                 self.available = available;
-                cached
+                (cached, true)
             }
             Err(error) => {
                 tracing::warn!(%error, "instrumental cache reconciliation failed");
                 self.available = 0;
-                BTreeSet::new()
+                (BTreeSet::new(), false)
             }
         };
         self.failed.retain(|path| expected.contains(path));
+        let unprepared = paths
+            .values()
+            .filter(|path| !cached.contains(*path) && !self.failed.contains(*path))
+            .count();
+        let full = read && self.available == 0 && unprepared > 0;
+        if full {
+            self.warn_full(unprepared);
+        }
         tracing::debug!(
             revision = update.revision.get(),
             sources = paths.len(),
@@ -177,7 +187,18 @@ impl Worker<'_> {
                 .map(|(song, _)| (*song).clone())
                 .collect(),
             available: self.available > 0,
+            full,
         }
+    }
+
+    fn warn_full(&self, unprepared: usize) {
+        tracing::warn!(
+            budget_bytes = self.separator.budget(),
+            available_bytes = self.available,
+            unprepared,
+            "instrumental cache is full, so new songs get no instrumental; raise \
+             KARAOKE_SEPARATOR_CACHE_BYTES and restart, or delete songs and Rescan"
+        );
     }
 
     fn prepare(&mut self, runtime: &Handle, song: &SongId) -> Preparation {
@@ -202,7 +223,8 @@ impl Worker<'_> {
                 Preparation::Ready
             }
             Err(error) if error.kind() == io::ErrorKind::StorageFull => {
-                tracing::info!(song_id = song.as_str(), %error, "instrumental cache is full");
+                tracing::warn!(song_id = song.as_str(), %error, "instrumental did not fit in the cache");
+                self.warn_full(1);
                 Preparation::WaitingForSpace
             }
             Err(error) => {

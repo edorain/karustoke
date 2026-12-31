@@ -328,6 +328,14 @@ pub enum ServerMessage {
         /// Latest preparation status.
         status: WireInstrumentalStatus,
     },
+    /// Whether preparation has stopped because the instrumental cache budget is used up.
+    /// Songs without a status are not waiting for the worker while this is true.
+    InstrumentalCacheFull {
+        /// Protocol version.
+        protocol_version: ProtocolVersion,
+        /// No room is left for the songs that still have no instrumental.
+        full: bool,
+    },
     /// Confirmed audio selection for the current player generation.
     AudioSelection {
         /// Protocol version.

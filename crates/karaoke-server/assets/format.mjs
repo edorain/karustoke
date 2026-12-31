@@ -26,10 +26,17 @@ export function downloadVideoId(url) {
     }
 }
 
-// Instrumental work still to do for the queue: non-zero counts of preparing, waiting and failed
-// songs, in that order. Ready songs need nothing, so an all-ready queue gives an empty list.
+// A song's instrumental status as phones show it. The server lists only songs with a status of
+// their own; the rest wait for the worker, unless the cache is full and nothing will reach them.
+export function instrumentalStatus(statuses, song, cacheFull) {
+    return statuses.get(song) ?? (cacheFull ? "no_space" : "waiting");
+}
+
+// Instrumental work still to do for the queue: non-zero counts of preparing, waiting, songs
+// without room in the cache and failed songs, in that order. Ready songs need nothing, so an
+// all-ready queue gives an empty list.
 export function separatorCounts(statuses) {
-    const counts = { preparing: 0, waiting: 0, failed: 0 };
+    const counts = { preparing: 0, waiting: 0, no_space: 0, failed: 0 };
     for (const status of statuses) {
         if (status in counts) counts[status] += 1;
     }
@@ -49,10 +56,10 @@ export function audioSwitch({ connected, loaded, selection, status }) {
     return {
         originalDisabled: Boolean(blocked),
         originalPressed: mode === "original",
-        instrumentalDisabled: Boolean(blocked) || !status || status === "failed",
+        instrumentalDisabled: Boolean(blocked) || !status || status === "failed" || status === "no_space",
         instrumentalPressed: mode === "instrumental",
         armed,
-        note: armed ? "armed" : making || status === "failed" ? status : "",
+        note: armed ? "armed" : making || status === "failed" || status === "no_space" ? status : "",
     };
 }
 

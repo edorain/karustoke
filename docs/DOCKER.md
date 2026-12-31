@@ -178,7 +178,7 @@ docker compose -f compose.yaml -f compose.instrumentals.yaml -f compose.instrume
 
 The [phone and TV walkthrough](manual-checks.md#phase-2-instrumental-preparation-on-the-tv-and-phone) checks the running deployment.
 
-The worker starts preparing the library on startup and gives the current and queued songs first chance at the next open slot. To set a different FLAC storage budget, specify `KARAOKE_SEPARATOR_CACHE_BYTES` in `.env`. The default is 2 GiB. Allow up to 1 GiB more for the helper’s temporary PCM files while a job runs. The cache retains ready tracks when the limit is reached. Host **Rescan** retries failed songs and checks whether space has opened. The first scan after a model or settings change retires the previous model's cached results.
+The worker starts preparing the library on startup and gives the current and queued songs first chance at the next open slot. To set a different FLAC storage budget, specify `KARAOKE_SEPARATOR_CACHE_BYTES` in `.env`. The default is 2 GiB. Allow up to 1 GiB more for the helper’s temporary PCM files while a job runs. The cache retains ready tracks when the limit is reached. When it is full, songs without an instrumental show **No room for instrumental**, host Library says so, and the log has a WARN line naming the setting. Raise the budget and recreate the container, or delete songs, then use **Rescan** to retry. Host **Rescan** retries failed songs and checks whether space has opened. The first scan after a model or settings change retires the previous model's cached results.
 
 ## Split hard titles with a local model
 

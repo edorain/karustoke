@@ -28,6 +28,17 @@ fn instrumental_snapshot_and_update_keep_exact_song_identity() {
 }
 
 #[test]
+fn instrumental_cache_full_frame_round_trips() {
+    let frame = ServerMessage::InstrumentalCacheFull {
+        protocol_version: VERSION,
+        full: true,
+    };
+    let json = encode_server(&frame).expect("encode cache frame");
+    insta::assert_snapshot!(json, @r#"{"type":"instrumental_cache_full","protocol_version":1,"full":true}"#);
+    assert_eq!(decode_server(&json).expect("decode cache frame"), frame);
+}
+
+#[test]
 fn audio_selection_frames_are_versioned_and_generation_bound() {
     use crate::{ClientMessage, Intent, WireAudioMode, decode_client, encode_client};
 
