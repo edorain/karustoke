@@ -241,14 +241,16 @@ mod tests {
             youtube: None,
             added: None,
             plays: None,
+            last_sung: None,
+            letter: "A".into(),
             quality: None,
         };
-        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false}}"#);
+        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"letter":"A"}"#);
         let known = LibrarySong {
             quality: Some(quality()),
             ..unknown
         };
-        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
+        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"letter":"A","quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
     }
 
     #[test]

@@ -459,7 +459,7 @@ async function checkLibraryRename(guest, host) {
     await search(host, "");
     await search(guest, "");
     await host.wait(`Boolean(document.querySelector('${third}'))`);
-    await guest.wait("document.querySelectorAll('#songs li').length === 3");
+    await guest.wait("document.querySelectorAll('#songs .row').length === 3");
     assert.equal(await guest.js("document.querySelector('#songs button[aria-label^=Rename], #songs button[aria-label^=Delete]')"), null);
     await writeFile(join(library, "Third.en-US.srt"), "captions");
 
@@ -525,6 +525,27 @@ async function checkLibraryDelete(guest, host) {
     assert(!files.includes("Delete me.mp4") && !files.includes("Delete me.en.srt"));
     assert(!files.some(name => name.startsWith(".karaoke-delete-")));
     console.log("PASS host library deletion, confirmation, queued song protection and guest catalog refresh");
+}
+
+async function checkLetterHeadings(guest) {
+    await search(guest, "");
+    await guest.wait("document.querySelectorAll('#songs .row').length > 0");
+    const list = await guest.js(`Array.from(document.querySelectorAll('#songs > li'), item =>
+        item.classList.contains('letter-heading')
+            ? { heading: item.textContent, sticky: getComputedStyle(item).position }
+            : { letter: item.dataset.letter })`);
+    let current = null;
+    for (const item of list) {
+        if (item.heading) {
+            assert.notEqual(item.heading, current, "each letter heads its run once");
+            assert.equal(item.sticky, "sticky", "the heading stays in view while its songs scroll");
+            current = item.heading;
+        } else {
+            assert.equal(item.letter, current, "each song sits under its own letter");
+        }
+    }
+    assert(list.some(item => item.heading), "the list has letter headings");
+    console.log("PASS All songs letter headings");
 }
 
 async function checkHostLibraryLayout(host) {
@@ -844,6 +865,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await checkLibraryDelete(maya, host);
     await checkHostLibraryLayout(host);
     await checkHostLibraryQuality(maya, host);
+    await checkLetterHeadings(maya);
     await checkPlayerSummary(maya);
     const savedSong = await maya.js("document.querySelector('#current-title').textContent");
     await checkSavedVideoTiming(maya, async () => {
