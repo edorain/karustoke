@@ -489,12 +489,10 @@ impl TryFrom<Intent> for Command {
             Intent::FindLyrics { play_token, .. } | Intent::ChooseLyrics { play_token, .. } => {
                 Self::RetrieveLyrics(PlayToken::new(play_token))
             }
-            Intent::SyncLyricLine { play_token, .. } => {
-                Self::SyncLyrics(PlayToken::new(play_token))
-            }
             Intent::SetPitch { .. }
             | Intent::SetTempo { .. }
             | Intent::SetLyricOffset { .. }
+            | Intent::SyncLyricLine { .. }
             | Intent::SetVideoOffset { .. }
             | Intent::SelectSubtitle { .. } => return tuning_command(&intent),
             Intent::SetPracticeLoop { .. } | Intent::ClearPracticeLoop { .. } => {
@@ -554,6 +552,10 @@ fn loop_command(intent: &Intent) -> Result<Command, WireRejection> {
 
 fn tuning_command(intent: &Intent) -> Result<Command, WireRejection> {
     let invalid = WireRejection::InvalidCommand;
+    // A tap names a line, so its timing is worked out on the server (LYR-TAP03).
+    if let Intent::SyncLyricLine { play_token, .. } = *intent {
+        return Ok(Command::SyncLyrics(PlayToken::new(play_token)));
+    }
     let (token, change) = if let Intent::SetPitch {
         play_token,
         semitones,
