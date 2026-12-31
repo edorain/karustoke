@@ -267,6 +267,7 @@ mod tests {
             added: None,
             plays: None,
             last_sung: None,
+            ai_guess: false,
             letter: "A".into(),
             quality: None,
         };
