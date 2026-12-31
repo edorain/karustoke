@@ -8,6 +8,12 @@
 - `test-change:` commits: the wire range tests for pitch, tempo, video and lyric timing now check the wider caps; the lyric tap's out-of-range test moves from 15 s to 30 s; the served-module test knows `settings.mjs`; the yt-dlp and separator fixtures fill in the new settings field.
 - VERIFIED. New tests: defaults equal the old fixed values, every default is accepted, host values replace defaults and empty keeps them, refusals for range, step and a backwards download wait, the host limits for each tuning change, compose and example.env list every setting, and the phone module matches its file. Formatting, clippy and workspace tests pass locally. UNVERIFIED. The Chromium suite and the Docker checks (CI only); a real server started with changed values.
 
+## Singer streaks: counting and phones (2026-12-31)
+
+- Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks proposal](https://claude.ai/artifact/GJmqYmh8vUeNDSGsvNcsag); "Build with 5th songs" the same day. STK01 to STK06: the server counts each singer's runs and songs tonight with the halfway rule, works out the streak each song earns as it starts (2 or 3 in a row, every 5th and 10th song), and sends it to phones in a new `streak` frame. The Now Playing line shows it beside the singer. `KARAOKE_STREAK_ENABLED` turns it off.
+- VERIFIED. New tests: the earning rules, counting per request and per singer, removal, phones hearing each song's streak, early skips neither counting nor breaking a run, another singer ending a run, the setting's default and refusal, the wire frame, and the phone session clearing it on idle. Formatting, clippy and the workspace and node tests pass locally. UNVERIFIED. The phone line in Chromium (CI only).
+- Next: the TV streak counter from the human's asset package (`karustoke-streak-counter`), then the reaction glow and the Cheer button.
+
 ## Seeing and steering the local title parser (2026-12-31)
 
 - Asked by the human on 2026-12-31: the parser's work was not visible and the host had no control ("let's built those to help with visibility of what it does"). LIB22: a status line in the host Library, an "AI guess" mark on host rows, Pause AI titles kept across restarts, and Ask the AI again in Edit.
