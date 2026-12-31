@@ -35,7 +35,6 @@ const fn knob(key: &'static str, default: u32, (min, max): (u32, u32), step: u32
 // checks them against the types.
 const PITCH_CAP: u32 = 12;
 const VIDEO_CAP: u32 = 30_000;
-const LYRIC_CAP: u32 = 30_000;
 const TEMPO_SLOWEST: u32 = 50;
 const TEMPO_FASTEST: u32 = 200;
 const DAY_MINUTES: u32 = 24 * 60;
@@ -44,12 +43,6 @@ const PITCH_LIMIT: Knob = knob("KARAOKE_PITCH_LIMIT", 6, (1, PITCH_CAP), 1);
 const TEMPO_MIN: Knob = knob("KARAOKE_TEMPO_MIN", 75, (TEMPO_SLOWEST, 100), 1);
 const TEMPO_MAX: Knob = knob("KARAOKE_TEMPO_MAX", 125, (100, TEMPO_FASTEST), 1);
 const VIDEO_OFFSET_LIMIT: Knob = knob("KARAOKE_VIDEO_OFFSET_LIMIT_MS", 2000, (50, VIDEO_CAP), 50);
-const LYRICS_OFFSET_LIMIT: Knob = knob(
-    "KARAOKE_LYRICS_OFFSET_LIMIT_MS",
-    15_000,
-    (50, LYRIC_CAP),
-    50,
-);
 const DOWNLOAD_REQUEST_PAUSE: Knob = knob("KARAOKE_DOWNLOAD_REQUEST_PAUSE_SECS", 1, (0, 60), 1);
 const DOWNLOAD_PAUSE_MIN: Knob = knob("KARAOKE_DOWNLOAD_PAUSE_MIN_SECS", 3, (0, 600), 1);
 const DOWNLOAD_PAUSE_MAX: Knob = knob("KARAOKE_DOWNLOAD_PAUSE_MAX_SECS", 8, (0, 600), 1);
@@ -74,8 +67,7 @@ const FAVOURITE_PLAYS: Knob = knob("KARAOKE_FAVOURITE_PLAYS", 2, (1, 1000), 1);
 const LIBRARY_LIMIT: Knob = knob("KARAOKE_LIBRARY_LIMIT_GB", 0, (0, 1_000_000), 1);
 
 /// Every setting, in the order `deploy/docker/example.env` lists them.
-pub(crate) const KNOBS: [&Knob; 22] = [
-    &LYRICS_OFFSET_LIMIT,
+pub(crate) const KNOBS: [&Knob; 21] = [
     &VIDEO_OFFSET_LIMIT,
     &PITCH_LIMIT,
     &TEMPO_MIN,
@@ -155,8 +147,6 @@ impl RawSettings {
 /// The host's limits and timings, defaults filled in.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Settings {
-    /// Widest lyric timing either way, in milliseconds.
-    pub(crate) lyric_offset_limit_ms: u32,
     /// Widest video timing either way, in milliseconds.
     pub(crate) video_offset_limit_ms: u32,
     /// Widest key change either way, in semitones.
@@ -210,7 +200,6 @@ fn minutes(value: u32) -> Duration {
 impl Settings {
     fn assemble(number: impl Fn(&Knob) -> u32) -> Self {
         Self {
-            lyric_offset_limit_ms: number(&LYRICS_OFFSET_LIMIT),
             video_offset_limit_ms: number(&VIDEO_OFFSET_LIMIT),
             pitch_limit: number(&PITCH_LIMIT),
             tempo_min: number(&TEMPO_MIN),
@@ -244,7 +233,8 @@ impl Settings {
     }
 
     /// Whether a tuning change stays inside the host's limits. Loops and track
-    /// choices have no host limit.
+    /// choices have no host limit, and the server holds lyric timing to the
+    /// length of the playing song.
     pub(crate) fn allows(&self, change: PitchTempoChange) -> bool {
         match change {
             PitchTempoChange::Pitch(semitones) => {
@@ -256,10 +246,9 @@ impl Settings {
             PitchTempoChange::VideoOffset(offset) => {
                 u32::from(offset.get().unsigned_abs()) <= self.video_offset_limit_ms
             }
-            PitchTempoChange::LyricOffset(_, offset) => {
-                u32::from(offset.get().unsigned_abs()) <= self.lyric_offset_limit_ms
-            }
-            PitchTempoChange::Subtitle(_) | PitchTempoChange::Loop(_) => true,
+            PitchTempoChange::LyricOffset(..)
+            | PitchTempoChange::Subtitle(_)
+            | PitchTempoChange::Loop(_) => true,
         }
     }
 
@@ -270,7 +259,6 @@ impl Settings {
              // The server serves this module with the host's values. This copy holds\n\
              // the defaults, for the tests that import it from disk.\n\
              export const SETTINGS = Object.freeze({{\n    \
-             lyricOffsetLimitMs: {},\n    \
              videoOffsetLimitMs: {},\n    \
              pitchLimit: {},\n    \
              tempoMin: {},\n    \
@@ -279,7 +267,6 @@ impl Settings {
              notSungDays: {},\n    \
              favouritePlays: {},\n\
              }});\n",
-            self.lyric_offset_limit_ms,
             self.video_offset_limit_ms,
             self.pitch_limit,
             self.tempo_min,
@@ -327,7 +314,6 @@ mod tests {
     fn defaults_are_the_values_that_were_fixed_before() {
         let settings = RawSettings::default().validate().expect("defaults");
         assert_eq!(settings, Settings::default(), "no entries means defaults");
-        assert_eq!(settings.lyric_offset_limit_ms, 15_000, "±15 s lyric timing");
         assert_eq!(settings.video_offset_limit_ms, 2000, "±2 s video timing");
         assert_eq!(
             (settings.pitch_limit, settings.tempo_min, settings.tempo_max),
@@ -383,11 +369,6 @@ mod tests {
             "video"
         );
         assert_eq!(
-            super::LYRIC_CAP,
-            u32::from(LyricOffset::LIMIT_MS.unsigned_abs()),
-            "lyrics"
-        );
-        assert_eq!(
             (super::TEMPO_SLOWEST, super::TEMPO_FASTEST),
             (u32::from(Tempo::SLOWEST), u32::from(Tempo::FASTEST)),
             "tempo"
@@ -413,13 +394,13 @@ mod tests {
     #[test]
     fn a_host_value_replaces_the_default_and_empty_keeps_it() {
         let settings = raw(&[
-            ("KARAOKE_LYRICS_OFFSET_LIMIT_MS", "30000"),
+            ("KARAOKE_VIDEO_OFFSET_LIMIT_MS", "5000"),
             ("KARAOKE_DOWNLOAD_MAX_HEIGHT", "2160"),
             ("KARAOKE_NOTICE_SECS", ""),
         ])
         .validate()
         .expect("valid values");
-        assert_eq!(settings.lyric_offset_limit_ms, 30_000, "host value");
+        assert_eq!(settings.video_offset_limit_ms, 5000, "host value");
         assert_eq!(settings.download.max_height, 2160, "host value");
         assert_eq!(
             settings.notice_shown_for.as_secs(),
@@ -431,8 +412,8 @@ mod tests {
     #[test]
     fn values_outside_the_range_or_off_the_step_are_refused() {
         for (key, value) in [
-            ("KARAOKE_LYRICS_OFFSET_LIMIT_MS", "30050"),
-            ("KARAOKE_LYRICS_OFFSET_LIMIT_MS", "15010"),
+            ("KARAOKE_VIDEO_OFFSET_LIMIT_MS", "30050"),
+            ("KARAOKE_VIDEO_OFFSET_LIMIT_MS", "2010"),
             ("KARAOKE_VIDEO_OFFSET_LIMIT_MS", "0"),
             ("KARAOKE_PITCH_LIMIT", "13"),
             ("KARAOKE_TEMPO_MIN", "101"),
@@ -486,8 +467,8 @@ mod tests {
             (tempo(126), false),
             (video(2000), true),
             (video(-2050), false),
-            (lyric(-15_000), true),
-            (lyric(15_050), false),
+            (lyric(-15_000_i32), true),
+            (lyric(15_050_i32), true),
             (PitchTempoChange::Loop(None), true),
         ] {
             assert_eq!(
@@ -501,7 +482,6 @@ mod tests {
             ("KARAOKE_TEMPO_MIN", "50"),
             ("KARAOKE_TEMPO_MAX", "200"),
             ("KARAOKE_VIDEO_OFFSET_LIMIT_MS", "30000"),
-            ("KARAOKE_LYRICS_OFFSET_LIMIT_MS", "30000"),
         ])
         .validate()
         .expect("the widest values");
@@ -510,7 +490,7 @@ mod tests {
             tempo(50),
             tempo(200),
             video(30_000),
-            lyric(-30_000),
+            lyric(-30_000_i32),
         ] {
             assert!(wide.allows(change), "{change:?} under the widest limits");
         }

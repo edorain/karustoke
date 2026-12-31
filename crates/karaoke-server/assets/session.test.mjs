@@ -8,7 +8,7 @@ import { artistGroups, compactViews, feedRows, initials, matchesFilter, sungDate
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
 import { createYoutube } from "./youtube.mjs";
 import { queueTarget, singerChoices, waitingCount } from "./singers.mjs";
-import { clockPosition, lyricRows, rowAt, tapEstimate } from "./lyric-sync.mjs";
+import { clockPosition, lyricLimit, lyricRows, rowAt, tapEstimate } from "./lyric-sync.mjs";
 import { buildLine, detailsText, duration, nightStats, setupRows, stripParts } from "./about.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
@@ -714,6 +714,14 @@ test("a tap mirrors the server's range check and the clock follows the tempo", (
     assert.equal(clockPosition(base, 2000, 80), 10800, "a slower tempo counts slower");
     assert.equal(clockPosition(base, 60000, 100), 15000, "the clock never runs far past a report");
     assert.equal(clockPosition({ ...base, playing: false }, 9000), 10000, "paused stays put");
+});
+
+test("lyric timing goes as far as the song is long", () => {
+    assert.equal(lyricLimit(213000), 213000, "the song's length is the limit");
+    assert.equal(lyricLimit(undefined), 15000, "an unknown length keeps 15 s");
+    assert.equal(lyricLimit(0), 15000, "an empty length keeps 15 s");
+    assert.equal(tapEstimate(90000, 10000, true, 213000), 80000, "a long intro gap is kept");
+    assert.equal(tapEstimate(250000, 10000, true, 213000), null, "past the song's length is refused");
 });
 
 test("a different server build after a reconnect offers a reload", () => {

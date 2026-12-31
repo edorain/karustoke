@@ -313,13 +313,13 @@ mod identity_tests {
             decoded
                 .offset(&song, version, TrackIdentity::Local(local))
                 .get(),
-            -150
+            -150_i32
         );
         assert_eq!(
             decoded
                 .offset(&song, version, TrackIdentity::Embedded(1))
                 .get(),
-            100
+            100_i32
         );
     }
 }

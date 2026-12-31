@@ -7,6 +7,13 @@
 - VERIFIED. New tests: the frame's wire shape; the actor's order, hosts-only delivery, back under after a delete and no repeat for an unchanged size; nothing without a limit; and the phone's choice of songs and size text. Settings tests cover compose.yaml and example.env. Formatting, clippy, `cargo test --workspace` (the known karaoke-jobs cache test still fails under `cargo test`, on main too), docs and the node tests pass locally.
 - UNVERIFIED. Physical phones and Omanja. Sizes count the MP4s only, not subtitles or cached lyrics.
 
+## Lyric timing goes as far as the song is long (2026-12-31)
+
+- Asked by the human on 2026-12-31 ("Cap at song length"), after asking why the lyric offset has a limit at all. Lyric timing now goes at most the playing song's length either way, so the lyrics can never all fall before or after it; 15 s while the player has not reported a length yet. `KARAOKE_LYRICS_OFFSET_LIMIT_MS`, added earlier the same day, is gone, since a fixed number no longer decides it. `LyricOffset` is now an `i32` (the wire field too), so a long intro gap fits; the type itself still refuses more than an hour.
+- The actor checks the length when it decodes a lyric timing command and on a tap; the phone takes the same limit from the seek range it already has, for the step buttons, the nudges and its tap check.
+- `test-change:` commit: the wire range test for lyric timing checks the hour cap, the literals in lyric tests carry an `i32` suffix, and the property test widens its steps. The lyric tap and settings test edits are in the feature commit because they share files with the code.
+- VERIFIED. New tests: the server's limit before and after the player reports a length, and the phone's limit and tap check. Formatting, clippy, docs, workspace and node tests pass locally (the separator cache test fails only under the full parallel run, as on main). UNVERIFIED. The Chromium suite (CI only); a long intro on the TV.
+
 ## Instrumental cache full: queued songs take the place of the ones sung longest ago (2026-12-31)
 
 - Decided by the human on 2026-12-31 ("Agree" to removing the instrumentals sung least recently, never the playing or queued songs). VOC09 revised.

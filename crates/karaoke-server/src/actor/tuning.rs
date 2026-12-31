@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
 use karaoke_core::{
-    Command, PitchTempoChange, PlayToken, Playback, PracticeLoop, Semitones, SongId, Tempo,
-    VideoOffset,
+    Command, LyricOffset, PitchTempoChange, PlayToken, Playback, PracticeLoop, Semitones, SongId,
+    Tempo, VideoOffset,
 };
-use karaoke_protocol::{ServerMessage, VERSION, WireLoop, WireRejection};
+use karaoke_protocol::{Intent, ServerMessage, VERSION, WireLoop, WireRejection};
 use tokio::sync::mpsc;
 use tracing::{debug, warn};
 
@@ -77,15 +77,40 @@ pub(super) fn within_limits(change: PitchTempoChange) -> Result<(), WireRejectio
     }
 }
 
-/// Holds a decoded tuning command to the host's limits. Other commands pass.
-pub(super) fn admit(command: Command) -> Result<Command, WireRejection> {
-    if let Command::Tune(_, change) = command {
-        within_limits(change)?;
-    }
-    Ok(command)
-}
+/// Lyric timing beyond this is refused while the song's length is not yet known.
+const UNKNOWN_LENGTH_LIMIT_MS: u64 = 15_000;
 
 impl Session {
+    /// Decodes an intent and holds a tuning command to the host's limits, and lyric
+    /// timing to the length of the song. Other commands pass once decoded.
+    pub(super) fn admit(&self, intent: &Intent) -> Result<Command, WireRejection> {
+        let command = Command::try_from(intent.clone())?;
+        if let Command::Tune(token, change) = command {
+            within_limits(change)?;
+            if let PitchTempoChange::LyricOffset(_, offset) = change {
+                self.lyric_offset_fits(token, offset)?;
+            }
+        }
+        Ok(command)
+    }
+
+    /// Lyric timing moves the lyrics by at most the length of the playing song, so
+    /// they never all fall before or after it.
+    pub(super) fn lyric_offset_fits(
+        &self,
+        token: PlayToken,
+        offset: LyricOffset,
+    ) -> Result<(), WireRejection> {
+        let limit = self
+            .seek_duration_ms(token)
+            .unwrap_or(UNKNOWN_LENGTH_LIMIT_MS);
+        if u64::from(offset.get().unsigned_abs()) <= limit {
+            Ok(())
+        } else {
+            Err(WireRejection::InvalidCommand)
+        }
+    }
+
     pub(super) fn tuning_snapshot(&self) -> Option<ServerMessage> {
         self.tuning.worker.as_ref()?;
         Some(ServerMessage::PitchTempo {

@@ -5,7 +5,7 @@ import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
-import { createLyricSync } from "./lyric-sync.mjs";
+import { createLyricSync, lyricLimit } from "./lyric-sync.mjs";
 import { SETTINGS } from "./settings.mjs";
 import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, formatSize, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, spareSongs, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
@@ -316,7 +316,13 @@ const lyricSync = createLyricSync({
     open: pick("open-lyric-sync"),
     seekBack: position => seekTo(position - 5000),
     togglePause: () => dispatch({ type: view?.playback.type === "paused" ? "resume" : "pause" }),
+    limit: lyricLimitMs,
 });
+
+/** Lyric timing goes at most the playing song's length either way, as the server holds it. */
+function lyricLimitMs() {
+    return lyricLimit(seekRange?.duration_ms);
+}
 
 // Keeps the lyric preview and the Sync by tapping sheet in step with the song.
 function syncLyrics() {
@@ -943,7 +949,7 @@ function renderSubtitles() {
     lyricsEditable = Boolean(lyricsActive);
     const offset = confirmedLyrics?.offset_ms ?? 0;
     for (const [control, step] of lyricSteps) {
-        control.disabled = !lyricsActive || subtitleSelect.disabled || (step < 0 ? offset + step < -SETTINGS.lyricOffsetLimitMs : offset + step > SETTINGS.lyricOffsetLimitMs);
+        control.disabled = !lyricsActive || subtitleSelect.disabled || (step < 0 ? offset + step < -lyricLimitMs() : offset + step > lyricLimitMs());
     }
     lyricReset.disabled = !lyricsActive || subtitleSelect.disabled || offset === 0;
     write(lyricOffset, describeOffset(offset, t));
@@ -2216,7 +2222,7 @@ subtitleSelect.addEventListener("change", () => {
 function adjustLyrics(offset) {
     if (confirmedLyrics && lyricsEditable && !subtitleSelect.disabled) {
         dispatch({ type: "set_lyric_offset", play_token: confirmedLyrics.play_token,
-            track_id: confirmedLyrics.track_id, offset_ms: Math.max(-SETTINGS.lyricOffsetLimitMs, Math.min(SETTINGS.lyricOffsetLimitMs, offset)) });
+            track_id: confirmedLyrics.track_id, offset_ms: Math.max(-lyricLimitMs(), Math.min(lyricLimitMs(), offset)) });
     }
 }
 for (const [control, step] of lyricSteps) {
