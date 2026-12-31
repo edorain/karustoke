@@ -1,5 +1,12 @@
 # Status
 
+## TV idle screen: Campfire flame and the wordmark (2026-12-31)
+
+- The human chose "Add Campfire" on 2026-12-31: his Open flame Campfire animation on the TV idle screen, and his wordmark in place of the TV font's name. libass overlays can't play an animation, so the flame is baked into the idle glow loops. `make-campfire-sheet.py` packs his animated WebP (183 frames at 25 a second, a 7.32-second loop) into `campfire-sheet.png` (76 px cells, so the mark is 44 px tall at 1280x720), and `make-idle-glow.py` overlays it at the spot the earlier libass mark used. The loops are now 29.28 seconds (the flame four times; the glow's motions still complete whole cycles) at 25 frames a second, and 1280x720 so the flame stays sharp; the glow is still drawn at 640x360 and scaled up. Medium is still the default width, and G still switches thin, medium, wide.
+- The wordmark is his lockup's wordmark drawn as a libass shape in quarter pixels, 29 px tall at (130, 96). The font outline had overlapping parts (the t's bar and stem), which an even-odd fill would cut out, so it is merged into one outline with holes that fills the same under either rule.
+- Cost: the files are 310, 426 and 584 KB (were 100 to 180 KB), and decoding the medium loop took 0.75 CPU-seconds for 29.28 seconds here (about 2.6% of one core, from about 1%). The size test's limit rose from 300 KB to 640 KB and the FFmpeg probe test now expects 1280x720 and 29.28 seconds (`test-change:` commit), as does the TV overlay test, which looked for the name as text.
+- VERIFIED. Each loop has 732 frames, its first and last frames meet, the flame sits clear of the wordmark (its widest reach ends at x 119), and the wordmark renders the same under both fill rules in Cairo. UNVERIFIED. libass rendering of the wordmark and the flame on the attached TV.
+
 ## Open flame: Pilot light as a picture (2026-12-31)
 
 - The human sent an updated set of the logo files on 2026-12-31 ("Here's updated version of the files"). The marks, icons and lockups are byte for byte the same; the Pilot light and Campfire animations are now animated WebP pictures (480 px, transparent, looping) in place of the SVG animations, and the flame script gained moods. The Now Playing tile now plays `flame-pilot-light.webp`; the SVG is removed. The picture leaves room above the mark for the flame, so the tile draws it at 50 px, centred and raised 4 px, which puts its mark where the 37 px still mark stands.

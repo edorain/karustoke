@@ -181,7 +181,10 @@ fn idle_tv_drawing_puts_words_left_and_a_large_qr_right() {
         .unwrap()
         .idle_overlay()
         .unwrap();
-    assert!(drawing.contains("Karustoke"));
+    assert!(
+        drawing.contains("\\pos(130,96)\\p3"),
+        "the wordmark is drawn top left"
+    );
     assert!(drawing.contains("Add a song\\Nto get started"));
     assert!(drawing.contains("Scan with your phone camera to join"));
     assert!(drawing.contains("Scan to join"));

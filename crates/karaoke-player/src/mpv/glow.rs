@@ -1,4 +1,5 @@
-//! The idle screen's edge glow: seamless 24-second loops baked by `assets/make-idle-glow.py`.
+//! The idle screen's edge glow and Campfire flame: seamless 29.28-second 1280x720 loops baked by
+//! `assets/make-idle-glow.py`.
 
 use std::{
     fs::{File, OpenOptions},

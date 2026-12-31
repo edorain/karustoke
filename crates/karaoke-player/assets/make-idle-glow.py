@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Bakes the TV idle screen's edge glow into three seamless MP4 loops.
+"""Bakes the TV idle screen's edge glow and Campfire flame into three seamless MP4 loops.
 
 Run from this directory with FFmpeg on PATH: python3 -B make-idle-glow.py
-Each file is a 24-second 640x360 H.264 loop; mpv plays it on repeat, scaled
-to the screen. The glow is soft, so a small frame scales up without loss.
+Each file is a 29.28-second 1280x720 H.264 loop at 25 frames a second; mpv
+plays it on repeat, scaled to the screen. The glow is drawn at 640x360 and
+scaled up, since it is soft; the flame needs the full frame to stay sharp.
+
+The flame: the human's Open flame Campfire animation, from campfire-sheet.png
+(see make-campfire-sheet.py), 183 frames a 7.32-second loop, so the video holds
+it four times. It stands where the TV overlay's name expects the mark: 44 px
+tall, its mark's top left at (90, 88) of 1280x720.
 
 The picture: the app's night colour (#100e16) with a band of deep coral,
 violet and gold around every edge. A colour wheel turns once per loop. A mask
@@ -17,7 +23,10 @@ so the last frame meets the first.
 import math
 import subprocess
 
-LOOP_SECONDS = 24
+FPS = 25
+FLAME_FRAMES, CELL, COLUMNS = 183, 76, 14  # as make-campfire-sheet.py packs them
+FLAME_AT = (67, 59)  # the cell's top left, so its mark's top left lands at (90, 88)
+LOOP_SECONDS = 4 * FLAME_FRAMES / FPS  # 29.28
 # Band width in pixels of a 1280-wide screen, by file name.
 WIDTHS = {"thin": 48, "medium": 80, "wide": 120}
 PEAK = 150  # of 255: TVs brighten the band a lot, so it stays well under full
@@ -47,14 +56,20 @@ def graph(band):
     )
     fade = f"clip(1-({edge}+{drift})/{b},0,1)"
     return (
-        "nullsrc=s=960x960:r=30,trim=end_frame=1,format=gbrp,"
+        f"nullsrc=s=960x960:r={FPS},trim=end_frame=1,format=gbrp,"
         f"geq=r='{channel(0)}':g='{channel(1)}':b='{channel(2)}',"
         f"loop=loop=-1:size=1,rotate=a=t*{w:.6f}:ow=640:oh=360,format=gbrp[glow];"
-        "color=c=0x100e16:s=640x360:r=30,format=gbrp[night];"
-        "nullsrc=s=160x90:r=30,format=gray,"
+        f"color=c=0x100e16:s=640x360:r={FPS},format=gbrp[night];"
+        f"nullsrc=s=160x90:r={FPS},format=gray,"
         f"geq=lum='{PEAK}*pow({fade},2.5)',"
         "scale=640:360:flags=bicubic,format=gbrp[edge];"
-        "[night][glow][edge]maskedmerge,format=yuv420p[out0]"
+        "[night][glow][edge]maskedmerge,scale=1280:720:flags=bicubic,format=rgba[back];"
+        "movie=campfire-sheet.png,format=rgba,loop=loop=-1:size=1,"
+        f"setpts=N/{FPS}/TB,"
+        f"crop={CELL}:{CELL}:x='mod(mod(n,{FLAME_FRAMES}),{COLUMNS})*{CELL}'"
+        f":y='floor(mod(n,{FLAME_FRAMES})/{COLUMNS})*{CELL}'[flame];"
+        f"[back][flame]overlay=x={FLAME_AT[0]}:y={FLAME_AT[1]}:shortest=1,"
+        "format=yuv420p[out0]"
     )
 
 
