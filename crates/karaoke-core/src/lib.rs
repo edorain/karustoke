@@ -1,11 +1,15 @@
 //! Pure domain logic for the home karaoke system.
 
+mod lyric_lines;
 mod lyric_style;
+mod lyric_tap;
 mod normalization;
 mod playback;
 mod queue;
 mod tuning;
+pub use lyric_lines::{LyricFormat, MAX_LINE_CHARS, MAX_TIMED_LINES, TimedLine, timed_lines};
 pub use lyric_style::{LyricPosition, LyricSize, LyricStyle};
+pub use lyric_tap::{LyricTap, TAP_AGREEMENT_MS, TAP_MEMORY, TAP_REACTION_MS};
 pub use normalization::{NormalizationParameter, NormalizationSettings};
 pub use tuning::{
     LyricOffset, PitchTempoChange, PracticeLoop, Semitones, SubtitleChoice, Tempo, VideoOffset,
