@@ -34,8 +34,8 @@ impl LyricTap {
     ///
     /// `earlier` holds the estimates that produced `current`, or nothing when the
     /// timing came from elsewhere. Returns the new timing, rounded to 50 ms, and the
-    /// estimates it rests on, or `None` when the tap needs more than ±30 s. The server
-    /// also checks the host's configured limit, ±15 s unless changed.
+    /// estimates it rests on, or `None` when the tap needs more than an hour. The
+    /// server also holds it to the length of the playing song.
     #[must_use]
     pub fn apply(self, current: LyricOffset, earlier: &[i64]) -> Option<(LyricOffset, Vec<i64>)> {
         let estimate = self.estimate()?;
@@ -52,7 +52,7 @@ impl LyricTap {
             .iter()
             .try_fold(0_i64, |total, value| total.checked_add(*value))?;
         let mean = sum.checked_div(i64::try_from(estimates.len()).ok()?)?;
-        let offset = LyricOffset::new(i16::try_from(nearest_fifty(mean)?).ok()?)?;
+        let offset = LyricOffset::new(i32::try_from(nearest_fifty(mean)?).ok()?)?;
         Some((offset, estimates))
     }
 }
@@ -79,7 +79,7 @@ mod tests {
         }
     }
 
-    fn offset(milliseconds: i16) -> LyricOffset {
+    fn offset(milliseconds: i32) -> LyricOffset {
         LyricOffset::new(milliseconds).expect("valid offset")
     }
 
@@ -154,26 +154,21 @@ mod tests {
     }
 
     #[test]
-    fn a_tap_beyond_thirty_seconds_changes_nothing() {
+    fn a_tap_beyond_an_hour_changes_nothing() {
         assert_eq!(
-            tap(90_000, 50_000, true).apply(LyricOffset::NEUTRAL, &[]),
+            tap(3_700_000, 50_000, true).apply(LyricOffset::NEUTRAL, &[]),
             None,
-            "40 s later is past the widest limit"
-        );
-        assert_eq!(
-            tap(1_000, 32_000, true).apply(LyricOffset::NEUTRAL, &[]),
-            None,
-            "31 s earlier is past the widest limit"
+            "more than an hour later is past the widest limit"
         );
         assert_eq!(
             tap(40_020, 10_000, true).apply(LyricOffset::NEUTRAL, &[]),
             Some((offset(30_000), vec![30_020])),
-            "a tap that rounds onto the widest limit is kept"
+            "a long gap is kept; the server holds it to the song's length"
         );
         assert_eq!(
             tap(25_020, 10_000, true).apply(LyricOffset::NEUTRAL, &[]),
             Some((offset(15000), vec![15020])),
-            "the server holds this to the host's limit, 15 s by default"
+            "rounding still goes to the nearest 50 ms"
         );
     }
 }

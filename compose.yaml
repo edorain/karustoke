@@ -32,7 +32,6 @@ services:
       KARAOKE_OLLAMA_MODEL: "${KARAOKE_OLLAMA_MODEL:-}"
       # Host settings from .env. Empty keeps the server's default; see deploy/docker/example.env.
       KARAOKE_VOLUME: "${KARAOKE_VOLUME:-}"
-      KARAOKE_LYRICS_OFFSET_LIMIT_MS: "${KARAOKE_LYRICS_OFFSET_LIMIT_MS:-}"
       KARAOKE_VIDEO_OFFSET_LIMIT_MS: "${KARAOKE_VIDEO_OFFSET_LIMIT_MS:-}"
       KARAOKE_PITCH_LIMIT: "${KARAOKE_PITCH_LIMIT:-}"
       KARAOKE_TEMPO_MIN: "${KARAOKE_TEMPO_MIN:-}"

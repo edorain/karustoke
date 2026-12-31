@@ -1,5 +1,12 @@
 # Status
 
+## Lyric timing goes as far as the song is long (2026-12-31)
+
+- Asked by the human on 2026-12-31 ("Cap at song length"), after asking why the lyric offset has a limit at all. Lyric timing now goes at most the playing song's length either way, so the lyrics can never all fall before or after it; 15 s while the player has not reported a length yet. `KARAOKE_LYRICS_OFFSET_LIMIT_MS`, added earlier the same day, is gone, since a fixed number no longer decides it. `LyricOffset` is now an `i32` (the wire field too), so a long intro gap fits; the type itself still refuses more than an hour.
+- The actor checks the length when it decodes a lyric timing command and on a tap; the phone takes the same limit from the seek range it already has, for the step buttons, the nudges and its tap check.
+- `test-change:` commit: the wire range test for lyric timing checks the hour cap, the literals in lyric tests carry an `i32` suffix, and the property test widens its steps. The lyric tap and settings test edits are in the feature commit because they share files with the code.
+- VERIFIED. New tests: the server's limit before and after the player reports a length, and the phone's limit and tap check. Formatting, clippy, docs, workspace and node tests pass locally (the separator cache test fails only under the full parallel run, as on main). UNVERIFIED. The Chromium suite (CI only); a long intro on the TV.
+
 ## Instrumental cache full: say so instead of waiting quietly (2026-12-31)
 
 - Reported by the human on 2026-12-31: when the instrumental cache reached its limit, vocal separation "just quietly failed". Cause: VOC09 keeps ready instrumentals when the cache fills, so a new song ran the whole separation, failed at save, logged one INFO line and was left with no status. Phones showed it as Waiting to prepare (and an armed Instrumental) indefinitely, and after a restart with a full cache nothing was logged at all. The helper's standard error was discarded.

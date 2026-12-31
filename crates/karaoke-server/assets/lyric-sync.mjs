@@ -5,13 +5,13 @@
 import { describeOffset } from "./format.mjs";
 import { motionAllowed } from "./motion.mjs";
 import { element } from "./sheets.mjs";
-import { SETTINGS } from "./settings.mjs";
 
 /** A break of this length between two cues shows as a music row. */
 export const GAP_MS = 4000;
-/** The phone takes this off a playing tap, as the server does, to check the host's limit (±15 s unless changed). */
+/** The phone takes this off a playing tap, as the server does, to check the limit. */
 export const REACTION_MS = 150;
-const LIMIT_MS = SETTINGS.lyricOffsetLimitMs;
+/** Lyric timing goes no further than this while the song's length is not yet known. */
+export const UNKNOWN_LENGTH_LIMIT_MS = 15000;
 const LINE_MS = 4000;
 const AHEAD_MS = 5000;
 const STEPS = [["−1 s", -1000, "Move lyrics earlier by 1 s"], ["−50 ms", -50, "Move lyrics earlier by 50 ms"],
@@ -43,10 +43,18 @@ export function rowAt(rows, fileMs) {
     return found;
 }
 
-/** The timing a tap alone implies, or null when it needs more than the host's limit. */
-export function tapEstimate(positionMs, lineStartMs, paused) {
+/**
+ * How far lyric timing may go either way: the song's length, as the server
+ * holds it, so the lyrics never all fall before or after the song.
+ */
+export function lyricLimit(durationMs) {
+    return Number.isFinite(durationMs) && durationMs > 0 ? durationMs : UNKNOWN_LENGTH_LIMIT_MS;
+}
+
+/** The timing a tap alone implies, or null when it needs more than the limit. */
+export function tapEstimate(positionMs, lineStartMs, paused, limitMs = UNKNOWN_LENGTH_LIMIT_MS) {
     const estimate = positionMs - (paused ? 0 : REACTION_MS) - lineStartMs;
-    return Math.abs(estimate) <= LIMIT_MS + 24 ? estimate : null;
+    return Math.abs(estimate) <= limitMs + 24 ? estimate : null;
 }
 
 /** The song position now, counted on from the last report at the current tempo. */
@@ -56,7 +64,7 @@ export function clockPosition(base, now, tempoPercent = 100) {
     return base.position + Math.min(AHEAD_MS, Math.max(0, now - base.at)) * tempoPercent / 100;
 }
 
-export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePause }) {
+export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePause, limit = () => UNKNOWN_LENGTH_LIMIT_MS }) {
     let lines = null;
     let timing = null;
     let track = 0;
@@ -120,7 +128,7 @@ export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePa
 
     function setOffset(offset) {
         if (!editable || token === null) return;
-        const bounded = Math.max(-LIMIT_MS, Math.min(LIMIT_MS, offset));
+        const bounded = Math.max(-limit(), Math.min(limit(), offset));
         dispatch({ type: "set_lyric_offset", play_token: token, track_id: track, offset_ms: bounded });
     }
 
@@ -229,7 +237,7 @@ export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePa
         offsetText.textContent = describeOffset(offset, t);
         offsetNote.textContent = t("Lyric timing");
         for (const [button, step] of stepButtons) {
-            button.disabled = !editable || (step < 0 ? offset + step < -LIMIT_MS : offset + step > LIMIT_MS);
+            button.disabled = !editable || (step < 0 ? offset + step < -limit() : offset + step > limit());
         }
         reset.disabled = !editable || offset === 0;
         rewind.disabled = !editable;
@@ -242,7 +250,7 @@ export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePa
         if (!node || !editable || token === null) return;
         const line = Number(node.dataset.line);
         const at = Math.round(position());
-        if (tapEstimate(at, lines[line].start_ms, !base?.playing) === null) {
+        if (tapEstimate(at, lines[line].start_ms, !base?.playing, limit()) === null) {
             showToast(t("These lyrics may be for another version of the song"), false);
             return;
         }
