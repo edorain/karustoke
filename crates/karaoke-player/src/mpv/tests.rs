@@ -509,3 +509,16 @@ fn actual_mpv_loops_the_idle_glow_and_switches_its_width() {
         engine.stop().await.unwrap();
     });
 }
+
+#[test]
+fn exit_card_names_the_build_faintly_in_a_corner() {
+    let card = super::window::prompt(Some("0.1.0+87 · 15f4519"));
+    let stamp = card.lines().last().expect("the stamp is the last line");
+    assert!(stamp.contains("\\an3\\pos(1250,700)"), "bottom right");
+    assert!(stamp.contains("\\1a&HA0&"), "faint");
+    assert!(stamp.ends_with("}0.1.0+87 · 15f4519"));
+    assert!(
+        !super::window::prompt(None).contains("\\pos(1250,700)"),
+        "no build, no stamp"
+    );
+}

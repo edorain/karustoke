@@ -1,4 +1,5 @@
 import { createSessionClient } from "./session.mjs";
+import { createAbout } from "./about.mjs";
 import { initializeLocalization } from "./localization.mjs";
 import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
@@ -363,6 +364,7 @@ const showNotice = createToast({
         undoAdd: { label: t("Undo"), run: () => { showNotice(""); undoAdd(); }, ms: 8000 },
         undoSkip: { label: t("Undo"), run: () => { showNotice(""); dispatch({ type: "undo_skip" }); }, ms: 8000 },
         undoInstrumental: { label: t("Undo"), run: () => { showNotice(""); selectAudio("original"); }, ms: 8000 },
+        reload: { label: t("Reload"), run: () => location.reload(), ms: null },
         downloadAdded: { label: t("Queue"), go: "line", ms: 4500 },
         downloadIssue: {
             label: t("Details"),
@@ -747,6 +749,7 @@ function render(model, identity) {
     member = identity;
     revision = model.revision;
     document.body.dataset.role = identity.role;
+    about.setView(view, identity.role);
     write(profileRole, identity.role === "host" ? t("Host") : t("Guest"));
     if (clearQueueDialog.open && previous?.pending !== view.pending) {
         clearQueueDialog.close();
@@ -1826,6 +1829,11 @@ const session = createSessionClient({
         syncControls();
     },
     onNotice: message => showNotice(t(message)),
+    onBuild: build => about.setBuild(build),
+    // This page is older than the server now; new controls and fixes need a reload.
+    onUpdated: () => showNotice(t("Karustoke was updated"), "reload"),
+    onEnded: night => about.ended(night),
+    onLost: () => about.lost(),
     onAccepted: showAccepted,
     onNewSession() {
         // Job IDs start again in a new server session.
@@ -2308,4 +2316,11 @@ volume.addEventListener("input", () => write(volumeValue, `${volume.value}%`));
 volume.addEventListener("change", () => dispatch({ type: "set_volume", percent: Number(volume.value) }));
 window.addEventListener("online", () => session.resync());
 
+const about = createAbout({
+    t,
+    pick,
+    authorizationHeaders: () => session.authorizationHeaders(),
+    showNotice,
+    onRetry: () => session.retry(),
+});
 session.start();

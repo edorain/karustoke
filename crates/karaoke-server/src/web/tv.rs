@@ -109,9 +109,11 @@ impl Display {
              {{\\an7\\pos(90,412)\\fs30\\bord0\\shad0\\1c&HEED0D9&}}Scan with your phone camera to join\n\
              {{\\an7\\pos({card_left},{IDLE_QR_TOP})\\p1\\bord0\\shad0\\1c&HFFFFFF&}}{}\n\
              {qr}\n\
-             {{\\an8\\pos({IDLE_QR_CENTRE},{caption_top})\\fs26\\bord0\\shad0\\1c&HEED0D9&}}Scan to join",
+             {{\\an8\\pos({IDLE_QR_CENTRE},{caption_top})\\fs26\\bord0\\shad0\\1c&HEED0D9&}}Scan to join\n\
+             {{\\an3\\pos(1250,700)\\fs17\\bord0\\shad0\\1c&HFFFFFF&\\1a&HA0&}}{build}",
             crate::tv_notices::rounded(card, card, 22),
             wordmark = WORDMARK,
+            build = crate::build_info::BuildInfo::current().label(),
         ))
     }
 

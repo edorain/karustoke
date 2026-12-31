@@ -3,6 +3,8 @@
 !Cargo.lock
 !crates
 !crates/**
+!.git
+!.git/**
 !deploy
 !deploy/docker
 !deploy/docker/karaoke-tv-player

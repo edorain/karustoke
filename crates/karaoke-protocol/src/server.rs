@@ -237,6 +237,9 @@ pub enum ServerMessage {
         role: WireRole,
         /// Present only for a newly issued identity.
         token: Option<SessionToken>,
+        /// The server's build, as the About screen names it. A phone that sees a different build
+        /// after reconnecting is running an older page.
+        build: String,
     },
     /// Complete public state at one revision.
     Snapshot {
@@ -515,6 +518,19 @@ pub enum ServerMessage {
     Pong {
         /// Protocol version.
         protocol_version: ProtocolVersion,
+    },
+    /// The night is over: the server says goodbye to every connection as it shuts down.
+    SessionEnded {
+        /// Protocol version.
+        protocol_version: ProtocolVersion,
+        /// Songs the room sang past their halfway point since the server started.
+        songs: u32,
+        /// Singers who joined the session.
+        singers: u32,
+        /// Whole minutes since the server started.
+        minutes: u32,
+        /// Songs the recipient sang.
+        your_songs: u32,
     },
     /// Private connection-level error.
     Error {

@@ -31,6 +31,7 @@ use crate::{
     config::Endpoint,
 };
 
+mod about;
 mod art;
 mod phone;
 #[cfg(test)]
@@ -149,6 +150,11 @@ pub(crate) fn router_with_youtube(
 }
 
 /// Serves the cover pictures that downloads kept in the library.
+/// The About screen's facts, on both listeners.
+pub(crate) fn about_router(listener: Listener, about: Arc<karaoke_protocol::About>) -> Router {
+    about::router(about::AboutListener { listener, about })
+}
+
 pub(crate) fn art_router(listener: Listener, store: FileMediaStore) -> Router {
     art::router(art::ArtListener { listener, store })
 }
@@ -444,7 +450,10 @@ async fn exchange(
     loop {
         tokio::select! {
             biased;
-            () = cancelled.cancelled() => break,
+            () = cancelled.cancelled() => {
+                pass_on_goodbye(socket, incoming).await;
+                break;
+            }
             next = incoming.recv() => {
                 let Some(next) = next else { break; };
                 if !send_frame(socket, &next, cancelled).await {
@@ -578,6 +587,33 @@ async fn send_connection_error(
         cancelled,
     )
     .await;
+}
+
+/// How long a closing connection waits for the actor's goodbye.
+const GOODBYE_LIMIT: Duration = Duration::from_secs(1);
+
+/// Sends the phone the night's goodbye, when the actor queues it in time, before the socket
+/// closes for shutdown. Anything queued before it no longer matters.
+async fn pass_on_goodbye(socket: &mut WebSocket, incoming: &mut mpsc::Receiver<ServerMessage>) {
+    let goodbye = async {
+        while let Some(message) = incoming.recv().await {
+            if !matches!(message, ServerMessage::SessionEnded { .. }) {
+                continue;
+            }
+            match encode_server(&message) {
+                Ok(text) => {
+                    if socket.send(Frame::Text(text.into())).await.is_err() {
+                        debug!("goodbye could not be sent");
+                    }
+                }
+                Err(error) => debug!(%error, "goodbye could not be serialized"),
+            }
+            return;
+        }
+    };
+    if timeout(GOODBYE_LIMIT, goodbye).await.is_err() {
+        debug!("no goodbye before shutdown");
+    }
 }
 
 async fn send_frame(

@@ -1,5 +1,10 @@
 # Status
 
+## About, goodbye and build details (2026-12-31)
+
+- Asked by the human on 2026-12-31 and built after "Your picks" (ABOUT01 to ABOUT06): the build in the welcome, the log, About, Copy details, the screenshot strip, the TV's idle screen and exit card; a goodbye with the night's numbers when the server shuts down; Try again after about a minute without the server; Reload when the server was updated under an open page. The Docker build now reads `.git` (added to `.dockerignore`) in a small `build-info` stage. The final version number waits for the reactions and session counter work; a new `vX.Y.Z` tag is then all it takes, and the workspace version should be set to match.
+- VERIFIED. New Rust tests (build reading, About facts, the goodbye per phone, `/about` needing a participant, both TV stamps), the opt-in WebSocket test run here with `--ignored`, and node tests. The `build-info` stage built here with and without `.git` (`v0.1.0-299-g563776d` and `2026-12-31`, and empty). Formatting, clippy, docs and the workspace tests pass locally. The welcome snapshot and the exit card test gained the new field and argument in a `test-change:` commit. UNVERIFIED. The Chromium suite (CI only; no Chromium here), the full image build (crates.io was unreachable from the builder here), the release workflow's shallow checkout naming the tag, and the sheet, strip and goodbye on a physical phone.
+
 ## Seeing and steering the local title parser (2026-12-31)
 
 - Asked by the human on 2026-12-31: the parser's work was not visible and the host had no control ("let's built those to help with visibility of what it does"). LIB22: a status line in the host Library, an "AI guess" mark on host rows, Pause AI titles kept across restarts, and Ask the AI again in Edit.

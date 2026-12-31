@@ -9,6 +9,7 @@ import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.
 import { createYoutube } from "./youtube.mjs";
 import { queueTarget, singerChoices, waitingCount } from "./singers.mjs";
 import { clockPosition, lyricRows, rowAt, tapEstimate } from "./lyric-sync.mjs";
+import { buildLine, detailsText, duration, nightStats, setupRows, stripParts } from "./about.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
 const second = { entry_id: 2, song_id: "Café.mp4", title: "Café", singer_id: 9 };
@@ -651,4 +652,117 @@ test("a tap mirrors the server's range check and the clock follows the tempo", (
     assert.equal(clockPosition(base, 2000, 80), 10800, "a slower tempo counts slower");
     assert.equal(clockPosition(base, 60000, 100), 15000, "the clock never runs far past a report");
     assert.equal(clockPosition({ ...base, playing: false }, 9000), 10000, "paused stays put");
+});
+
+test("a different server build after a reconnect offers a reload", () => {
+    const updates = [];
+    const builds = [];
+    const { sockets, scheduled } = testClient("saved", {
+        onUpdated: build => updates.push(build),
+        onBuild: build => builds.push(build),
+    });
+    sockets[0].open();
+    sockets[0].receive({ ...welcome(), build: "0.1.0+87 · 15f4519" });
+    sockets[0].receive(snapshot(3));
+    sockets[0].close();
+    scheduled.shift()();
+    sockets[1].open();
+    sockets[1].receive({ ...welcome(), build: "0.1.0+87 · 15f4519" });
+    assert.deepEqual(updates, [], "the same build reconnects quietly");
+    sockets[1].receive(snapshot(3));
+    sockets[1].close();
+    scheduled.shift()();
+    sockets[2].open();
+    sockets[2].receive({ ...welcome(), build: "0.1.0+90 · 2b7e0c1" });
+    assert.deepEqual(updates, ["0.1.0+90 · 2b7e0c1"], "a newer server is noticed");
+    assert.deepEqual(builds.at(-1), "0.1.0+90 · 2b7e0c1");
+});
+
+test("the night's goodbye stops reconnecting until asked to try again", () => {
+    const ended = [];
+    const { client, sockets, scheduled, statuses } = testClient("saved", { onEnded: night => ended.push(night) });
+    sockets[0].open();
+    sockets[0].receive(welcome());
+    sockets[0].receive(snapshot(3));
+    sockets[0].receive({ type: "session_ended", protocol_version: 1, songs: 23, singers: 5, minutes: 161, your_songs: 4 });
+    assert.deepEqual(ended, [{ songs: 23, singers: 5, minutes: 161, yourSongs: 4 }]);
+    assert.equal(statuses.at(-1), "Ended");
+    assert.equal(scheduled.length, 0, "no reconnect after the goodbye");
+    client.retry();
+    assert.equal(sockets.length, 2, "trying again opens a new socket");
+    assert.equal(statuses.at(-1), "Connecting");
+});
+
+test("a server that stops answering for about a minute is reported as gone", () => {
+    let lost = 0;
+    const { client, sockets, scheduled, statuses } = testClient("saved", { onLost: () => { lost += 1; } });
+    sockets[0].open();
+    sockets[0].receive(welcome());
+    sockets[0].receive(snapshot(3));
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+        sockets.at(-1).close();
+        scheduled.shift()();
+    }
+    assert.equal(lost, 0, "still retrying");
+    sockets.at(-1).close();
+    assert.equal(lost, 1, "reported once");
+    assert.equal(scheduled.length, 0, "and no more retries");
+    assert.equal(statuses.at(-1), "Ended");
+    client.retry();
+    sockets.at(-1).open();
+    sockets.at(-1).receive(welcome());
+    sockets.at(-1).receive(snapshot(3));
+    assert.equal(statuses.at(-1), "Live", "Try again reconnects");
+});
+
+const aboutFacts = {
+    version: "0.1.0+87", commit: "15f4519", built: "2026-12-31",
+    instrumentals: "karaoke-demucs (htdemucs_8726e21a_torch28_cu126_v1)", downloader: "yt-dlp 2026.12.12",
+    title_parser: null, started_at: 1_767_150_000,
+};
+const roomView = {
+    playback: { type: "playing", entry: first }, volume: 100, pending: [second, third],
+    singers: [{ client_id: 9, name: "Renée" }, { client_id: 4, name: "Ah Wai" }],
+};
+
+test("About names the build and the host's setup, leaving out what is missing", () => {
+    assert.equal(buildLine(aboutFacts), "0.1.0+87 · 15f4519 · built 2026-12-31");
+    assert.equal(buildLine({ version: "dev", commit: null, built: null }), "dev · commit unknown");
+    const nowMs = (1_767_150_000 + 2 * 3600 + 14 * 60 + 5) * 1000;
+    assert.deepEqual(setupRows({ about: aboutFacts, view: roomView, nowMs }), [
+        ["Instrumentals", "karaoke-demucs (htdemucs_8726e21a_torch28_cu126_v1)"],
+        ["Downloader", "yt-dlp 2026.12.12"],
+        ["TV", "Playing"],
+        ["Session", "Up 2 h 14 min"],
+        ["Singers", "2"],
+        ["In the queue", "2"],
+    ]);
+    assert.equal(duration(0), "under a minute");
+    assert.equal(duration(45), "45 min");
+    assert.equal(duration(120), "2 h");
+});
+
+test("copied details describe the setup without names or tokens", () => {
+    const nowMs = (1_767_150_000 + 60) * 1000;
+    const text = detailsText({
+        about: aboutFacts, view: roomView, role: "host", pageBuild: "0.1.0+80 · 1a2b3c4",
+        serverBuild: "0.1.0+87 · 15f4519", screen: "390x844", nowMs,
+    });
+    const lines = text.split("\n");
+    assert.equal(lines[0], "Karustoke 0.1.0+87 (15f4519, built 2026-12-31)");
+    assert(lines.includes("TV: Playing"));
+    assert(lines.includes("This phone: host page, older page (0.1.0+80 · 1a2b3c4), reload to update, 390x844"));
+    assert.match(lines.at(-1), /^At: \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(UTC[+-]\d+(:\d{2})?\)$/);
+    assert(!text.includes("Renée") && !text.includes("Ah Wai"), "no singer names");
+    const same = detailsText({ about: null, view: null, role: "guest", pageBuild: "a", serverBuild: "a", nowMs });
+    assert.equal(same.split("\n")[0], "Karustoke a");
+    assert(same.includes("This phone: guest page, same build"));
+    assert.equal(stripParts({ serverBuild: "0.1.0+87 · 15f4519", view: roomView, nowMs }).tv, "TV playing");
+});
+
+test("the goodbye counts the night", () => {
+    assert.deepEqual(nightStats({ songs: 23, singers: 5, minutes: 161, yourSongs: 4 }),
+        [["23", "songs"], ["5", "singers"], ["2:41", "hours"]]);
+    assert.deepEqual(nightStats({ songs: 1, singers: 1, minutes: 45, yourSongs: 0 }),
+        [["1", "song"], ["1", "singer"], ["45", "minutes"]]);
 });

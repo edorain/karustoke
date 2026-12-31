@@ -225,6 +225,7 @@ fn run_engine(
 ) -> io::Result<()> {
     let runtime = Handle::current();
     let mut player = MpvPlayer::new(runtime, options);
+    player.set_build_stamp(&crate::build_info::BuildInfo::current().label());
     follow(&mut player, sources, controls, actor, shutdown);
     player.close()
 }

@@ -1,6 +1,7 @@
 //! Composition root for the home karaoke system.
 
 pub mod actor;
+pub mod build_info;
 pub mod config;
 pub mod details_worker;
 pub mod download_worker;
@@ -104,6 +105,11 @@ async fn run(config: Config) -> Result<(), RunError> {
     let mut workers = JoinSet::new();
     let downloader = checked_downloader(&config).await;
     let separator = checked_separator(&config).await;
+    let about = Arc::new(about_facts(
+        &config,
+        downloader.as_deref(),
+        separator.as_ref(),
+    ));
     start_actor(
         &mut workers,
         &shutdown,
@@ -130,13 +136,7 @@ async fn run(config: Config) -> Result<(), RunError> {
         };
         let web =
             web::router_with_youtube(web_listener.clone(), downloader.as_ref(), &search_permits);
-        let web = match config.library_root.as_deref() {
-            Some(root) => web.merge(web::art_router(
-                web_listener,
-                FileMediaStore::new(root.into()),
-            )),
-            None => web,
-        };
+        let web = with_pages(web, web_listener, config.library_root.as_deref(), &about);
         let web = match role {
             WireRole::Host => web.merge(tv_routes.clone()),
             WireRole::Guest => web,
@@ -200,6 +200,54 @@ async fn show_startup_qr(banner: Option<String>) {
         Ok(Err(error)) => tracing::warn!(%error, "could not write startup QR"),
         Err(error) => tracing::warn!(%error, "startup QR output task failed"),
     }
+}
+
+/// Adds the About facts and, with a library, its cover pictures.
+fn with_pages(
+    web: axum::Router,
+    listener: Listener,
+    library_root: Option<&str>,
+    about: &Arc<karaoke_protocol::About>,
+) -> axum::Router {
+    let web = web.merge(web::about_router(listener.clone(), Arc::clone(about)));
+    match library_root {
+        Some(root) => web.merge(web::art_router(listener, FileMediaStore::new(root.into()))),
+        None => web,
+    }
+}
+
+/// What the About screen shows, logged once so the server log says which build it was.
+fn about_facts(
+    config: &Config,
+    downloader: Option<&YtDlp>,
+    separator: Option<&Separator>,
+) -> karaoke_protocol::About {
+    let build = build_info::BuildInfo::current();
+    let setup = build_info::Setup {
+        separator: config
+            .separator
+            .as_ref()
+            .filter(|_| separator.is_some())
+            .map(|helper| {
+                (
+                    helper.executable.as_path(),
+                    helper.persistent.as_ref().map(|(_, key)| key.as_str()),
+                )
+            }),
+        downloader: downloader.map(|_| YtDlp::VERSION),
+        title_model: config.ollama.as_ref().map(|ollama| ollama.model.as_str()),
+        started_at: play_counts::unix_now(),
+    };
+    let about = build_info::about(&build, &setup);
+    tracing::info!(
+        build = %build.label(),
+        date = ?about.built,
+        instrumentals = ?about.instrumentals,
+        downloader = ?about.downloader,
+        title_parser = ?about.title_parser,
+        "karustoke started"
+    );
+    about
 }
 
 async fn checked_downloader(config: &Config) -> Option<Arc<YtDlp>> {
