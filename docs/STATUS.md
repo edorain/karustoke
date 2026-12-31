@@ -1,5 +1,11 @@
 # Status
 
+## Singer streaks: counting and phones (2026-12-31)
+
+- Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks proposal](https://claude.ai/artifact/GJmqYmh8vUeNDSGsvNcsag); "Build with 5th songs" the same day. STK01 to STK06: the server counts each singer's runs and songs tonight with the halfway rule, works out the streak each song earns as it starts (2 or 3 in a row, every 5th and 10th song), and sends it to phones in a new `streak` frame. The Now Playing line shows it beside the singer. `KARAOKE_STREAK_ENABLED` turns it off.
+- VERIFIED. New tests: the earning rules, counting per request and per singer, removal, phones hearing each song's streak, early skips neither counting nor breaking a run, another singer ending a run, the setting's default and refusal, the wire frame, and the phone session clearing it on idle. Formatting, clippy and the workspace and node tests pass locally. UNVERIFIED. The phone line in Chromium (CI only).
+- Next: the TV streak counter from the human's asset package (`karustoke-streak-counter`), then the reaction glow and the Cheer button.
+
 ## Seeing and steering the local title parser (2026-12-31)
 
 - Asked by the human on 2026-12-31: the parser's work was not visible and the host had no control ("let's built those to help with visibility of what it does"). LIB22: a status line in the host Library, an "AI guess" mark on host rows, Pause AI titles kept across restarts, and Ask the AI again in Edit.

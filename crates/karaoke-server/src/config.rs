@@ -30,6 +30,8 @@ pub(crate) struct Config {
     pub(crate) separator: Option<SeparatorConfig>,
     pub(crate) yt_dlp: Option<String>,
     pub(crate) ollama: Option<OllamaConfig>,
+    /// Whether songs show singer streaks on the TV and phones.
+    pub(crate) streaks: bool,
 }
 
 /// An Ollama server that splits titles the rules cannot, when the host set one.
@@ -71,6 +73,8 @@ pub(crate) enum ConfigError {
     DebugFlag,
     #[error("KARAOKE_STARTUP_QR must be true or false")]
     StartupQr,
+    #[error("KARAOKE_STREAK_ENABLED must be true or false")]
+    Streaks,
     #[error("KARAOKE_LIBRARY_ROOT must be a nonempty path")]
     LibraryRoot,
     #[error("KARAOKE_MPV_BIN must be a nonempty executable name or path")]
@@ -107,6 +111,7 @@ struct Raw {
     host_origin: Option<String>,
     debug_state: Option<String>,
     startup_qr: Option<String>,
+    streaks: Option<String>,
     library_root: Option<String>,
     mpv_executable: Option<String>,
     mpv_headless: Option<String>,
@@ -163,6 +168,7 @@ impl Raw {
             "KARAOKE_HOST_ORIGIN" => Some(&mut self.host_origin),
             "KARAOKE_DEBUG_STATE" => Some(&mut self.debug_state),
             "KARAOKE_STARTUP_QR" => Some(&mut self.startup_qr),
+            "KARAOKE_STREAK_ENABLED" => Some(&mut self.streaks),
             "KARAOKE_LIBRARY_ROOT" => Some(&mut self.library_root),
             "KARAOKE_MPV_BIN" => Some(&mut self.mpv_executable),
             "KARAOKE_MPV_HEADLESS" => Some(&mut self.mpv_headless),
@@ -187,6 +193,7 @@ impl Raw {
             "KARAOKE_HOST_ORIGIN",
             "KARAOKE_DEBUG_STATE",
             "KARAOKE_STARTUP_QR",
+            "KARAOKE_STREAK_ENABLED",
             "KARAOKE_LIBRARY_ROOT",
             "KARAOKE_MPV_BIN",
             "KARAOKE_MPV_HEADLESS",
@@ -233,6 +240,7 @@ impl Raw {
             Some(_) => return Err(ConfigError::DebugFlag),
         };
         let startup_qr = startup_qr(self.startup_qr.as_deref())?;
+        let streaks = streaks(self.streaks.as_deref())?;
         if self.library_root.as_ref().is_some_and(String::is_empty) {
             return Err(ConfigError::LibraryRoot);
         }
@@ -258,6 +266,7 @@ impl Raw {
             host,
             debug_state,
             startup_qr,
+            streaks,
             library_root: self.library_root,
             yt_dlp: self.yt_dlp,
             ollama: ollama_config(self.ollama_url, self.ollama_model)?,
@@ -269,6 +278,15 @@ impl Raw {
             )?,
             volume,
         })
+    }
+}
+
+/// Streaks show unless the server switches them off.
+fn streaks(value: Option<&str>) -> Result<bool, ConfigError> {
+    match value {
+        None | Some("true") => Ok(true),
+        Some("false") => Ok(false),
+        Some(_) => Err(ConfigError::Streaks),
     }
 }
 
@@ -437,6 +455,26 @@ fn endpoint(
 #[cfg(test)]
 mod tests {
     use super::{ConfigError, Raw};
+
+    #[test]
+    fn streaks_are_on_unless_switched_off() {
+        let validated = |text: &str| Raw::parse(text).expect("entry").validate();
+        assert!(Raw::default().validate().expect("defaults").streaks);
+        assert!(
+            validated("KARAOKE_STREAK_ENABLED=true")
+                .expect("on")
+                .streaks
+        );
+        assert!(
+            !validated("KARAOKE_STREAK_ENABLED=false")
+                .expect("off")
+                .streaks
+        );
+        assert!(matches!(
+            validated("KARAOKE_STREAK_ENABLED=no"),
+            Err(ConfigError::Streaks)
+        ));
+    }
 
     #[test]
     fn startup_qr_is_opt_in_and_rejects_invalid_values() {

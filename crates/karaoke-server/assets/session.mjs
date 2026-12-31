@@ -72,7 +72,7 @@ function applyEvent(state, event) {
             if (playback.type !== "paused") return null;
             return { ...state, playback: { ...playback, type: "playing" } };
         case "playback_idle":
-            return { ...state, playback: { type: "idle" }, ...(state.join_qr === undefined ? {} : { join_qr: false }) };
+            return { ...state, playback: { type: "idle" }, streak: null, ...(state.join_qr === undefined ? {} : { join_qr: false }) };
         case "playback_position":
             if (playback.type !== "paused" && playback.type !== "playing") return null;
             return { ...state, playback: { ...playback, position_ms: event.position_ms } };
@@ -273,6 +273,13 @@ export function createSessionClient({
                 case "audio_selection":
                 case "audio_switch_failed":
                     if (ready) onAudio(frame);
+                    break;
+                case "streak":
+                    // STK05: the streak the current song earns for its singer, or null.
+                    if (ready) {
+                        model = { ...model, state: { ...model.state, streak: frame.streak } };
+                        onState(model, identity);
+                    }
                     break;
                 case "join_qr":
                     if (ready) {
