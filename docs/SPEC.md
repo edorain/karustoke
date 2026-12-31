@@ -65,16 +65,6 @@ Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks propos
 - **STK09** A renamed singer or a new picture shows on the counter at once. Another song's load clears it. When the flame cannot be decoded, the counter shows without it.
 - **STK10** Not drawn: the fade at the song's end (the next load clears the window), and settings for the counter's timing, place and colours, which keep the human's approved defaults.
 
-## Phase 3 room reactions
-
-Asked by the human on 2026-12-31 ("one layer, three levels") and agreed in the [Reactions and streaks proposal](https://claude.ai/artifact/GJmqYmh8vUeNDSGsvNcsag).
-
-- **REA01** Anyone in the room can cheer for the song that is playing, the singer included, with a `cheer` intent that names the song's play token and bundles 1 to 10 taps.
-- **REA02** The phone sends a first tap at once and bundles later taps every 150 ms. The server counts up to 6 taps a second from each phone and drops the rest quietly, as it does a cheer for a song that is loading, paused or over. A cheer with no taps or more than 10 is refused.
-- **REA03** `KARAOKE_REACTIONS_ENABLED=false` turns cheers off for the whole server; they are on when it is unset. While they are on, every phone hears so as it joins; without that word its Cheer button stays hidden. A cheer while they are off is refused.
-- **REA04** Each tap lights the TV edge glow a step brighter, up to three: 40%, 70% and 100% of the idle screen's glow, smooth between steps. A step rises in 150 ms, the glow holds 400 ms after the last tap, then fades 0.8 s a step. The glow is a second bake of the idle screen's Medium loop on pure black with no flame (`make-reaction-glow.py`), added onto the song by an mpv video filter in the song's own colours. The first cheer of a song adds the filter, strength changes are sent to it in place, and it is removed after 10 seconds dark, before a seek and before the next load.
-- **REA05** The phone's Cheer button sits in the mini player left of Pause, in coral. It hides when nothing plays or cheers are off, and is disabled while the song is paused or loading. Each tap pops a gold ring and gives a short buzz where the phone supports it.
-
 ## Queue and playback
 
 - **Q01 CHANGE** Append each intentional request with a fresh EntryId and the authenticated singer. Allow duplicate singer/song pairs. If idle, promote the head immediately. Render the current entry, next pending entry and full ordered pending list from the same revision.

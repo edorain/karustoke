@@ -427,7 +427,7 @@ async fn start_library_actor(
         (desired, seek_requests, tuning_requests),
         (tx, shutdown.clone()),
     );
-    screen.room = config.room;
+    screen.streaks = config.streaks;
     workers.spawn(async move {
         actor::run_with_workers(
             rx,
@@ -569,7 +569,7 @@ fn start_player_worker(
         join_qr,
         notices: Some(notices),
         lyric_style,
-        room: config::RoomFeatures::default(),
+        streaks: false,
     };
     ((analyzer, normalization), screen, lyrics)
 }

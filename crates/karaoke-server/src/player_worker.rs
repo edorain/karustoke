@@ -28,7 +28,6 @@ pub mod join_qr;
 pub mod lyrics;
 pub mod normalization;
 pub mod notices;
-mod reactions;
 pub mod remembered;
 mod streak;
 mod subtitles;

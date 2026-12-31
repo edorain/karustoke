@@ -190,8 +190,7 @@ impl Session {
             | Intent::SetLyricStyle { .. }
             | Intent::SetNormalization { .. }
             | Intent::SetJoinQr { .. }
-            | Intent::SetVolume { .. }
-            | Intent::Cheer { .. } => return Err(WireRejection::InvalidCommand),
+            | Intent::SetVolume { .. } => return Err(WireRejection::InvalidCommand),
         })
     }
 

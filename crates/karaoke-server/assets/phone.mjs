@@ -85,7 +85,6 @@ const videoEarlier = pick("video-earlier");
 const videoLater = pick("video-later");
 const videoReset = pick("video-reset");
 const pause = pick("pause");
-const cheer = pick("cheer");
 const pauseIcon = pause.querySelector("use");
 const restart = pick("restart");
 const skip = pick("skip");
@@ -571,13 +570,6 @@ function playable() {
     return live && ["playing", "paused"].includes(view?.playback.type);
 }
 
-// REA05: Cheer hides when nothing plays or reactions are off, and waits while paused.
-function renderCheer() {
-    const phase = view?.playback.type;
-    cheer.hidden = view?.reactions !== true || !phase || phase === "idle";
-    cheer.disabled = !live || phase !== "playing" || !seekRange;
-}
-
 function syncControls() {
     const phase = view?.playback.type;
     joinQr.hidden = view?.join_qr === undefined;
@@ -590,7 +582,6 @@ function syncControls() {
     renderNormalization();
     renderSeek();
     pause.disabled = !live || (phase !== "playing" && phase !== "paused");
-    renderCheer();
     restart.disabled = !live || !phase || phase === "idle";
     skip.disabled = restart.disabled;
     volume.disabled = !live;
@@ -2059,7 +2050,6 @@ const session = createSessionClient({
         if (frame.type === "seek_range") {
             seekRange = frame;
             renderSeek();
-            renderCheer();
         } else if (frame.type === "waveform") {
             if (waveforms?.play_token !== frame.play_token) waveforms = { play_token: frame.play_token, modes: new Map() };
             waveforms.modes.set(frame.mode, frame.peaks);
@@ -2337,30 +2327,6 @@ for (const slider of [loopStart, loopEnd]) {
 }
 
 pause.addEventListener("click", () => dispatch({ type: view.playback.type === "paused" ? "resume" : "pause" }));
-
-// REA02: the first tap goes at once, and taps after it travel together every 150 ms.
-let cheerTaps = 0;
-let cheerTimer = null;
-function sendCheers() {
-    const token = seekRange?.play_token;
-    if (cheerTaps > 0 && token !== undefined && view?.playback.type === "playing") {
-        session.command({ type: "cheer", play_token: token, taps: Math.min(cheerTaps, 10) });
-        cheerTaps = 0;
-        cheerTimer = setTimeout(sendCheers, 150);
-    } else {
-        cheerTaps = 0;
-        cheerTimer = null;
-    }
-}
-cheer.addEventListener("click", () => {
-    if (cheer.disabled) return;
-    cheerTaps += 1;
-    cheer.classList.remove("pop");
-    void cheer.offsetWidth;
-    cheer.classList.add("pop");
-    navigator.vibrate?.(12);
-    if (cheerTimer === null) sendCheers();
-});
 restart.addEventListener("click", () => dispatch({ type: "restart" }));
 skip.addEventListener("click", () => {
     skippedTitle = view?.playback.entry?.title ?? "";

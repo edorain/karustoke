@@ -339,13 +339,6 @@ pub enum Intent {
         /// Whole percentage from zero to 100.
         percent: u8,
     },
-    /// Cheer for the current song: taps on the Cheer button since the last cheer (REA01).
-    Cheer {
-        /// Current play generation.
-        play_token: u64,
-        /// Taps bundled into this message, 1 to 10.
-        taps: u8,
-    },
 }
 
 impl Intent {
@@ -400,7 +393,6 @@ impl Intent {
             | Self::FindLyrics { .. }
             | Self::ChooseLyrics { .. }
             | Self::SetJoinQr { .. }
-            | Self::Cheer { .. }
             | Self::SetVolume { .. } => false,
         }
     }
@@ -452,7 +444,6 @@ impl Intent {
             | Self::ChooseLyrics { .. }
             | Self::SetVolume { .. }
             | Self::SetJoinQr { .. }
-            | Self::Cheer { .. }
             | Self::SetNormalizationParameter { .. }
             | Self::SetLyricStyle { .. }
             | Self::SetNormalization { .. } => false,
@@ -503,8 +494,9 @@ impl TryFrom<Intent> for Command {
             | Intent::RetryInstrumental { .. }
             | Intent::RetryLoudness { .. }
             | Intent::RedownloadSong { .. }
-            | Intent::CancelDownload { .. }
-            | Intent::Cheer { .. } => return Err(invalid),
+            | Intent::CancelDownload { .. } => {
+                return Err(invalid);
+            }
             Intent::SetNormalizationParameter { .. }
             | Intent::ResetNormalization
             | Intent::SetNormalization { .. } => return normalization_command(&intent),

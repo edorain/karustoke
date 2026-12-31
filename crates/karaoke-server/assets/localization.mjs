@@ -200,7 +200,6 @@ const chinese = {
     "Play": "播放",
     "Skip": "切歌",
     "Skip song": "切歌",
-    "Cheer": "欢呼",
     "Restart": "重唱",
     "Volume": "音量",
     "Seek": "进度",

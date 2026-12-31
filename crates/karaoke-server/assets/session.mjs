@@ -312,13 +312,6 @@ export function createSessionClient({
                         onState(model, identity);
                     }
                     break;
-                case "reactions":
-                    // REA03: whether guests can cheer to light the TV glow.
-                    if (ready) {
-                        model = { ...model, state: { ...model.state, reactions: frame.enabled } };
-                        onState(model, identity);
-                    }
-                    break;
                 case "join_qr":
                     if (ready) {
                         model = { ...model, state: { ...model.state, join_qr: frame.visible } };

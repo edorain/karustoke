@@ -265,13 +265,6 @@ body:not([data-role=host]) [data-host]{display:none!important}
 .player-summary small{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .player-action{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--soft)}
 #pause{background:var(--gold);color:#222039}
-/* REA05: Cheer, coral, beside pause; a gold ring pops on each tap. */
-#cheer{background:var(--coral);color:#17151f}
-#cheer[hidden]{display:none}
-#cheer:disabled{opacity:.45}
-#cheer.pop{animation:cheer-pop .45s ease-out}
-@keyframes cheer-pop{from{box-shadow:0 0 0 0 rgba(255,223,131,.9)}to{box-shadow:0 0 0 14px rgba(255,223,131,0)}}
-@media (prefers-reduced-motion:reduce){#cheer.pop{animation:none}}
 #player-pages{display:flex;align-items:center;gap:4px;margin:4px 20px 12px;padding:4px;background:#211e2b;border:1px solid var(--rule);border-radius:16px}
 #player-pages button{flex:1;min-width:0;min-height:44px;padding:7px 5px;font-size:14px;white-space:nowrap;color:var(--muted);border-radius:12px}
 #player-pages button[aria-selected=true]{color:#222039;background:var(--gold)}

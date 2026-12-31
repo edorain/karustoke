@@ -19,7 +19,7 @@ async fn phone_page_and_assets_are_embedded_and_same_origin() {
         "text/html; charset=utf-8",
         "root serves HTML"
     );
-    let page = to_bytes(response.into_body(), 64 * 1024)
+    let page = to_bytes(response.into_body(), 32 * 1024)
         .await
         .expect("embedded HTML");
     let html = std::str::from_utf8(&page).expect("UTF-8 HTML");
