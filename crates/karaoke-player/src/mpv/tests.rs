@@ -262,7 +262,7 @@ fn idle_glow_loops_are_small_mp4_files() {
     for width in [GlowWidth::Thin, GlowWidth::Medium, GlowWidth::Wide] {
         let video = width.video();
         assert_eq!(video.get(4..8), Some(&b"ftyp"[..]), "{width:?} is an MP4");
-        assert!(video.len() < 300_000, "{width:?} stays small");
+        assert!(video.len() < 640_000, "{width:?} stays small");
     }
 }
 
@@ -281,7 +281,7 @@ fn glow_key_cycles_thin_medium_wide_from_medium() {
 
 #[test]
 #[ignore = "requires FFmpeg"]
-fn idle_glow_loops_are_24_second_640x360_h264() {
+fn idle_glow_loops_are_29_second_1280x720_h264() {
     use super::glow::{self, GlowWidth};
     use std::os::fd::AsRawFd as _;
     for width in [GlowWidth::Thin, GlowWidth::Medium, GlowWidth::Wide] {
@@ -304,9 +304,9 @@ fn idle_glow_loops_are_24_second_640x360_h264() {
         let report = String::from_utf8_lossy(&output.stdout);
         assert!(output.status.success(), "{report}");
         assert!(report.contains("codec_name=h264"), "{report}");
-        assert!(report.contains("width=640"), "{report}");
-        assert!(report.contains("height=360"), "{report}");
-        assert!(report.contains("duration=24.0"), "{report}");
+        assert!(report.contains("width=1280"), "{report}");
+        assert!(report.contains("height=720"), "{report}");
+        assert!(report.contains("duration=29.28"), "{report}");
     }
 }
 
