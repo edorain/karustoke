@@ -27,6 +27,7 @@ mod audio;
 mod events;
 mod glow;
 mod loudness;
+mod reaction;
 mod streak;
 mod subtitles;
 mod tuning;
@@ -264,6 +265,16 @@ impl MpvPlayer {
         Ok(())
     }
 
+    /// Sets the cheer glow over the current song, adding its filter first if needed, or removes
+    /// the filter. A strength of 0 keeps the filter but adds no light.
+    ///
+    /// # Errors
+    /// Returns an error if no song is loaded or mpv rejects the filter.
+    pub fn set_reaction_glow(&mut self, strength: Option<f64>) -> io::Result<()> {
+        let engine = song(&mut self.engine)?;
+        self.runtime.block_on(engine.reaction_glow(strength))
+    }
+
     /// Presents the idle join screen on a paused background in the persistent window.
     /// It has no active song generation and is replaced when a song loads.
     /// # Errors
@@ -360,11 +371,14 @@ impl Player for MpvPlayer {
 
     fn seek(&mut self, elapsed: Duration) -> io::Result<()> {
         let engine = song(&mut self.engine)?;
-        self.runtime.block_on(engine.exchange(json!([
-            "seek",
-            elapsed.as_secs_f64(),
-            "absolute+exact"
-        ])))?;
+        self.runtime.block_on(async {
+            // A seek rebuilds the filter, whose glow would race to catch up; the next cheer
+            // adds it again at the new position.
+            engine.remove_reaction().await?;
+            engine
+                .exchange(json!(["seek", elapsed.as_secs_f64(), "absolute+exact"]))
+                .await
+        })?;
         Ok(())
     }
 
@@ -428,6 +442,8 @@ struct Engine {
     idle_drawing: Option<String>,
     /// The server's build, drawn faintly on the exit card.
     stamp: Option<String>,
+    /// The cheer glow's filter over the current song, while it is added.
+    reaction: Option<reaction::ReactionGlow>,
 }
 
 impl Engine {
@@ -462,6 +478,7 @@ impl Engine {
             glow: GlowWidth::default(),
             idle_drawing: None,
             stamp: None,
+            reaction: None,
         };
         let ready = async {
             if engine.output == MpvOutput::Fullscreen {
@@ -490,6 +507,57 @@ impl Engine {
         Ok(engine)
     }
 
+    /// Adds, changes or removes the cheer glow's filter.
+    async fn reaction_glow(&mut self, strength: Option<f64>) -> io::Result<()> {
+        let Some(strength) = strength else {
+            return self.remove_reaction().await;
+        };
+        if let Some(glow) = self.reaction.as_mut() {
+            if (glow.strength - strength).abs() < 0.005_f64 {
+                return Ok(());
+            }
+            glow.strength = strength;
+            for command in reaction::level_commands(strength) {
+                self.exchange(command).await?;
+            }
+            return Ok(());
+        }
+        let params = self
+            .exchange(json!(["get_property", "video-params"]))
+            .await?;
+        let length = |name: &str| {
+            params
+                .get(name)
+                .and_then(Value::as_u64)
+                .filter(|&pixels| pixels > 0)
+        };
+        // A song with no picture has nothing to glow over.
+        let Some(size) = length("w").zip(length("h")) else {
+            return Ok(());
+        };
+        let position = self
+            .exchange(json!(["get_property", "playback-time"]))
+            .await?
+            .as_f64()
+            .and_then(|seconds| Duration::try_from_secs_f64(seconds).ok())
+            .unwrap_or_default();
+        let file = glow::open_reaction()?;
+        self.exchange(reaction::add_command(&file, strength, size, position))
+            .await?;
+        self.reaction = Some(reaction::ReactionGlow {
+            _file: file,
+            strength,
+        });
+        Ok(())
+    }
+
+    async fn remove_reaction(&mut self) -> io::Result<()> {
+        if self.reaction.take().is_some() {
+            self.exchange(reaction::remove_command()).await?;
+        }
+        Ok(())
+    }
+
     /// Returns the window to the state a new process would have before a load.
     async fn reset_window(&mut self) -> io::Result<()> {
         for command in [
@@ -510,7 +578,8 @@ impl Engine {
         ] {
             self.exchange(command).await?;
         }
-        Ok(())
+        // The filter chain outlives a file, so the glow goes before the next one loads.
+        self.remove_reaction().await
     }
 
     /// Starts a new generation for whatever the reply to `loadfile` replaced.

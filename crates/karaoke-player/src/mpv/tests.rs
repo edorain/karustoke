@@ -230,20 +230,32 @@ fn exit_controls_always_confirm_and_return_to_where_they_were() {
 fn clicks_open_the_prompt_from_the_idle_hint_and_press_its_keys() {
     use super::window::{Action, Controls, Input};
     let mut idle = Controls::Idle;
-    assert_eq!(idle.apply(Input::Click(100.0, 100.0)), Action::None);
-    assert_eq!(idle.apply(Input::Click(1150.0, 110.0)), Action::ShowPrompt);
-    assert_eq!(idle.apply(Input::Click(100.0, 100.0)), Action::None);
-    assert_eq!(idle.apply(Input::Click(775.0, 440.0)), Action::HidePrompt);
-    assert_eq!(idle.apply(Input::Click(1150.0, 110.0)), Action::ShowPrompt);
-    assert_eq!(idle.apply(Input::Click(505.0, 440.0)), Action::Exit);
+    assert_eq!(idle.apply(Input::Click(100.0_f64, 100.0_f64)), Action::None);
+    assert_eq!(
+        idle.apply(Input::Click(1150.0_f64, 110.0_f64)),
+        Action::ShowPrompt
+    );
+    assert_eq!(idle.apply(Input::Click(100.0_f64, 100.0_f64)), Action::None);
+    assert_eq!(
+        idle.apply(Input::Click(775.0_f64, 440.0_f64)),
+        Action::HidePrompt
+    );
+    assert_eq!(
+        idle.apply(Input::Click(1150.0_f64, 110.0_f64)),
+        Action::ShowPrompt
+    );
+    assert_eq!(idle.apply(Input::Click(505.0_f64, 440.0_f64)), Action::Exit);
     let mut playing = Controls::Playing;
     assert_eq!(
-        playing.apply(Input::Click(1150.0, 110.0)),
+        playing.apply(Input::Click(1150.0_f64, 110.0_f64)),
         Action::None,
         "no hint is drawn over a song"
     );
     assert_eq!(playing.apply(Input::Escape), Action::ShowPrompt);
-    assert_eq!(playing.apply(Input::Click(505.0, 440.0)), Action::Exit);
+    assert_eq!(
+        playing.apply(Input::Click(505.0_f64, 440.0_f64)),
+        Action::Exit
+    );
 }
 
 #[test]
@@ -613,4 +625,98 @@ fn exit_card_names_the_build_faintly_in_a_corner() {
         !super::window::prompt(None).contains("\\pos(1250,700)"),
         "no build, no stamp"
     );
+}
+
+#[test]
+fn the_reaction_glow_adds_its_light_at_the_songs_position() {
+    use super::reaction::{add_command, level_commands, remove_command};
+    use serde_json::json;
+
+    let file = std::fs::File::open("/dev/null").unwrap();
+    let add = add_command(&file, 0.4_f64, (1920, 1080), Duration::from_millis(61_500));
+    let filter = add[2].as_str().unwrap();
+    assert!(
+        filter.starts_with("@reaction:lavfi=[movie=/proc/"),
+        "{filter}"
+    );
+    assert!(filter.contains("loop=0"), "the glow loops: {filter}");
+    assert!(
+        filter.contains("+61.500/TB"),
+        "from the song's position: {filter}"
+    );
+    assert!(
+        filter.contains("y='clip((val-16)*0.40,0,255)'"),
+        "at strength 0.4: {filter}"
+    );
+    assert!(
+        filter.contains("scale=1920:1080"),
+        "at the song's size: {filter}"
+    );
+    assert!(
+        filter.contains("c0_mode=addition:c1_mode=grainmerge:c2_mode=grainmerge"),
+        "added in the song's own colours: {filter}"
+    );
+    assert_eq!(
+        level_commands(1.0_f64)[0],
+        json!([
+            "vf-command",
+            "reaction",
+            "y",
+            "clip((val-16)*1.00,0,255)",
+            "lutyuv@level"
+        ]),
+        "a new strength changes the filter in place"
+    );
+    assert_eq!(
+        remove_command(),
+        json!(["vf", "remove", "@reaction"]),
+        "removed by label"
+    );
+}
+
+#[test]
+#[ignore = "requires mpv, ffmpeg and local IPC support"]
+fn actual_mpv_adds_changes_and_removes_the_reaction_glow() {
+    use super::{MpvOptions, MpvOutput, MpvPlayer};
+    use crate::Player as _;
+
+    let media = test_clip();
+    let file = std::fs::File::open(&media).unwrap();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let handle = runtime.handle().clone();
+    runtime.block_on(async move {
+        tokio::task::spawn_blocking(move || {
+            let mut player = MpvPlayer::new(
+                handle,
+                MpvOptions {
+                    output: MpvOutput::Headless,
+                    ..MpvOptions::default()
+                },
+            );
+            player.load_file(file, PlayToken::new(4)).unwrap();
+            loop {
+                match player.poll_event(Duration::from_millis(100)).unwrap() {
+                    Some(PlayerEvent::Loaded(_)) => break,
+                    Some(PlayerEvent::Error { kind, .. }) => panic!("{kind:?}"),
+                    _ => {}
+                }
+            }
+            player.play().unwrap();
+            for strength in [0.4_f64, 0.7_f64, 1.0_f64, 0.0_f64] {
+                player.set_reaction_glow(Some(strength)).unwrap();
+                player.poll_event(Duration::from_millis(100)).unwrap();
+            }
+            player.seek(Duration::from_secs(1)).unwrap();
+            player.set_reaction_glow(Some(0.4_f64)).unwrap();
+            player.set_reaction_glow(None).unwrap();
+            player.set_reaction_glow(None).unwrap();
+            player.close().unwrap();
+        })
+        .await
+        .unwrap();
+    });
+    std::fs::remove_file(media).unwrap();
 }

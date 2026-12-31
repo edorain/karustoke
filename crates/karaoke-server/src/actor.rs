@@ -65,6 +65,7 @@ mod plays_tests;
 mod quality;
 #[cfg(test)]
 mod quality_tests;
+mod reactions;
 mod recent;
 mod seek;
 #[cfg(test)]
@@ -289,6 +290,7 @@ pub(crate) struct Session {
     qualities: quality::Qualities,
     plays: plays::Plays,
     streaks: streaks::Streaks,
+    reactions: reactions::Reactions,
     names: song_details::Names,
     title_parser: parsed_titles::TitleParser,
     player: Option<watch::Sender<Desired>>,
@@ -330,6 +332,7 @@ impl Session {
             qualities: quality::Qualities::default(),
             plays: plays::Plays::default(),
             streaks: streaks::Streaks::default(),
+            reactions: reactions::Reactions::default(),
             names: song_details::Names::default(),
             title_parser: parsed_titles::TitleParser::default(),
             player: None,
@@ -432,6 +435,17 @@ impl Session {
         Some(id)
     }
 
+    /// The current song's streak and whether guests can cheer.
+    fn send_party_state(&self, outbound: &mpsc::Sender<ServerMessage>) -> Option<()> {
+        if let Some(frame) = self.streak_snapshot() {
+            outbound.try_send(frame).ok()?;
+        }
+        if let Some(frame) = self.reactions_frame() {
+            outbound.try_send(frame).ok()?;
+        }
+        Some(())
+    }
+
     fn send_feature_state(
         &self,
         outbound: &mpsc::Sender<ServerMessage>,
@@ -459,9 +473,7 @@ impl Session {
         if let Some(frame) = self.seek_snapshot() {
             outbound.try_send(frame).ok()?;
         }
-        if let Some(frame) = self.streak_snapshot() {
-            outbound.try_send(frame).ok()?;
-        }
+        self.send_party_state(outbound)?;
         for frame in self.waveform_snapshot() {
             outbound.try_send(frame).ok()?;
         }
@@ -530,6 +542,7 @@ impl Session {
 
     pub(crate) fn disconnect(&mut self, id: ConnectionId) {
         self.edits.disconnect(id);
+        self.reactions.forget(id);
         if let Some(connection) = self.connections.remove(&id) {
             connection.cancelled.cancel();
             debug!(
@@ -656,6 +669,7 @@ impl Session {
             .song_details_intent(&request.command)
             .or_else(|| self.title_parser_intent(&request.command))
             .or_else(|| self.maintenance_intent(&request.command))
+            .or_else(|| self.cheer_intent(id, &request.command))
         {
             return Some(outcome);
         }
@@ -1067,8 +1081,9 @@ pub(crate) struct TvChannels {
     pub(crate) join_qr: Option<watch::Sender<bool>>,
     pub(crate) notices: Option<mpsc::Sender<crate::tv_notices::TvMessage>>,
     pub(crate) lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
-    /// Whether songs show singer streaks (`KARAOKE_STREAK_ENABLED`).
-    pub(crate) streaks: bool,
+    /// Whether songs show singer streaks and guests can cheer (`KARAOKE_STREAK_ENABLED`,
+    /// `KARAOKE_REACTIONS_ENABLED`).
+    pub(crate) room: crate::config::RoomFeatures,
 }
 
 impl Session {
@@ -1107,7 +1122,8 @@ pub(crate) async fn run_with_workers(
     }
     session.notices.sender = workers.screen.notices;
     session.lyric_style = workers.screen.lyric_style;
-    session.streaks.enabled = workers.screen.streaks;
+    session.streaks.enabled = workers.screen.room.streaks;
+    session.reactions.enabled = workers.screen.room.reactions;
     session.lyrics.workers = workers.lyrics;
     session.seek.worker = seeks;
     session.tuning.worker = tuning;

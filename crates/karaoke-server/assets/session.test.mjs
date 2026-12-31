@@ -172,6 +172,17 @@ test("a song's streak reaches the state and clears when the room goes idle", () 
     assert.equal(states.at(-1).model.state.streak, null);
 });
 
+test("the reactions switch reaches the state", () => {
+    const { sockets, states } = testClient("saved");
+    sockets[0].open();
+    sockets[0].receive(welcome());
+    sockets[0].receive(snapshot(3, [first]));
+    sockets[0].receive({ type: "reactions", protocol_version: 1, enabled: true });
+    assert.equal(states.at(-1).model.state.reactions, true);
+    sockets[0].receive({ type: "reactions", protocol_version: 1, enabled: false });
+    assert.equal(states.at(-1).model.state.reactions, false);
+});
+
 test("reconnect sends the saved token and last revision, then replaces state after a gap", () => {
     const { sockets, scheduled, states } = testClient("saved");
     sockets[0].open();

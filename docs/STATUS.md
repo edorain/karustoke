@@ -1,5 +1,12 @@
 # Status
 
+## Room reactions: Cheer and the TV glow (2026-12-31)
+
+- Asked by the human on 2026-12-31 ("one layer, three levels") and agreed in the Reactions and streaks proposal; built after "Build with 5th songs". REA01 to REA05: the `cheer` intent, 6 taps a second per phone, `KARAOKE_REACTIONS_ENABLED` and the `reactions` frame, the glow's steps, hold and fade in the player worker, the reaction glow loop (`make-reaction-glow.py`, 370 KB) added by an mpv `lavfi` filter, and the coral Cheer button in the mini player.
+- VERIFIED. New tests: the wire shapes, cheers reaching the TV only for the playing song, the per-phone limit, refusals when off or malformed, the setting, the steps and strengths, a new song starting dark, the filter's command, the session state, and Cheer in Chromium (waits while paused, cheers while playing). With mpv 0.37 the filter was added, changed in place and removed over a playing song, a seek after removing it did not stall, and screenshots show the three strengths. Formatting, clippy, the workspace tests, the node tests and the Chromium suite pass locally.
+- UNVERIFIED. The human's TV, CPU use on Omanja (estimated at about 11% of a core at 1080p), a hitch when the filter is added, the glow over a practice loop's jump, and mpv 0.40 and 0.42. The mini player's flame does not yet change to Campfire or Wildfire for a streak.
+- Next: host switches for the night (Reactions, Streak flames).
+
 ## Singer streaks: the TV counter (2026-12-31)
 
 - From the human's asset package `karustoke-streak-counter`, after "Build with 5th songs" on 2026-12-31. STK07 to STK10: the counter on the right of the TV with his flame clips, his reference layout ported to Rust, and his Inter fonts. The package's README, `reference.py`, settings, letter widths and pictures are kept in `docs/streak-counter/` with `make-scenes.py`, which writes the reference drawings the tests compare against.

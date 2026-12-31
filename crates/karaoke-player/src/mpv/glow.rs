@@ -50,18 +50,27 @@ impl GlowWidth {
 /// Writes the loop to an unlinked temporary file, so mpv can read it through this process's
 /// descriptor table for as long as the returned file stays open, and nothing is left behind.
 pub(super) fn open(width: GlowWidth) -> io::Result<File> {
-    let path = std::env::temp_dir().join(format!(
-        "karustoke-idle-glow-{}-{}.mp4",
-        std::process::id(),
-        width.name()
-    ));
+    unlinked(&format!("idle-glow-{}", width.name()), width.video())
+}
+
+/// The reaction glow: the Medium glow on pure black with no flame, baked by
+/// `assets/make-reaction-glow.py`, which cheers add onto a playing song (REA04).
+pub(super) fn open_reaction() -> io::Result<File> {
+    unlinked(
+        "reaction-glow",
+        include_bytes!("../../assets/reaction-glow.mp4"),
+    )
+}
+
+fn unlinked(name: &str, video: &[u8]) -> io::Result<File> {
+    let path = std::env::temp_dir().join(format!("karustoke-{name}-{}.mp4", std::process::id()));
     let mut file = OpenOptions::new()
         .read(true)
         .write(true)
         .create(true)
         .truncate(true)
         .open(&path)?;
-    let written = file.write_all(width.video()).and_then(|()| file.rewind());
+    let written = file.write_all(video).and_then(|()| file.rewind());
     let removed = std::fs::remove_file(&path);
     written?;
     removed?;
