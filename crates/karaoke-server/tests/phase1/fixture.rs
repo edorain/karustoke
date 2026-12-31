@@ -101,6 +101,7 @@ impl Fixture {
                 bind,
                 origin: format!("http://{bind}"),
                 authority: bind.to_string(),
+                gateway: None,
             },
             role,
             invitation: web::TEST_INVITATION,

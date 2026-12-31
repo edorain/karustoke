@@ -74,6 +74,7 @@ fn host_checks_loopback_host_and_origin_without_trusting_forwarded_headers() {
             bind: "127.0.0.1:8788".parse().expect("valid address"),
             authority: "127.0.0.1:8788".to_owned(),
             origin: "http://127.0.0.1:8788".to_owned(),
+            gateway: None,
         },
         role: WireRole::Host,
         invitation: crate::web::TEST_INVITATION,
@@ -106,6 +107,67 @@ fn host_checks_loopback_host_and_origin_without_trusting_forwarded_headers() {
     assert!(
         !authorized(&listener, peer, &headers),
         "duplicate origin headers fail closed"
+    );
+}
+
+#[test]
+fn host_behind_a_published_port_trusts_only_loopback_and_the_named_gateway() {
+    let (actor, _mailbox) = mpsc::channel(1);
+    let listener = Listener {
+        endpoint: Endpoint {
+            bind: "0.0.0.0:8788".parse().expect("valid address"),
+            authority: "127.0.0.1:8788".to_owned(),
+            origin: "http://127.0.0.1:8788".to_owned(),
+            gateway: Some("10.187.87.1".parse().expect("valid gateway")),
+        },
+        role: WireRole::Host,
+        invitation: crate::web::TEST_INVITATION,
+        actor,
+        shutdown: CancellationToken::new(),
+        connections: TaskTracker::new(),
+        debug_state: false,
+    };
+    let mut headers = HeaderMap::new();
+    headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:8788"));
+    headers.insert(
+        header::ORIGIN,
+        HeaderValue::from_static("http://127.0.0.1:8788"),
+    );
+    for (peer, local, why) in [
+        (
+            "10.187.87.1:40000",
+            true,
+            "Docker relays the published local port from the gateway",
+        ),
+        (
+            "[::ffff:10.187.87.1]:40000",
+            true,
+            "a mapped gateway address is the same machine",
+        ),
+        (
+            "127.0.0.1:40000",
+            true,
+            "a player in the container itself stays local",
+        ),
+        (
+            "10.187.87.3:40000",
+            false,
+            "another container on the network is not this machine",
+        ),
+        (
+            "192.168.1.30:40000",
+            false,
+            "a LAN device routed to the container keeps its address",
+        ),
+    ] {
+        let peer = peer.parse().expect("valid peer");
+        assert_eq!(authorized(&listener, peer, &headers), local, "{why}");
+    }
+    assert!(
+        !listener
+            .endpoint
+            .local_peer("10.187.87.2".parse().expect("valid address")),
+        "only the one named address is trusted"
     );
 }
 
@@ -205,6 +267,7 @@ fn guest_listener(
             bind: "127.0.0.1:8787".parse().expect("valid address"),
             authority: "127.0.0.1:8787".to_owned(),
             origin: "http://127.0.0.1:8787".to_owned(),
+            gateway: None,
         },
         role: WireRole::Guest,
         invitation: crate::web::TEST_INVITATION,

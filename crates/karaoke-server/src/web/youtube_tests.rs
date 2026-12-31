@@ -71,6 +71,7 @@ async fn fixture() -> Fixture {
             bind: "127.0.0.1:8787".parse().expect("valid address"),
             authority: "127.0.0.1:8787".to_owned(),
             origin: "http://127.0.0.1:8787".to_owned(),
+            gateway: None,
         },
         role: karaoke_protocol::WireRole::Guest,
         invitation: crate::web::TEST_INVITATION,
