@@ -72,6 +72,8 @@ mod song_details_tests;
 #[cfg(test)]
 mod subtitle_tests;
 mod subtitles;
+#[cfg(test)]
+mod title_parser_tests;
 mod tuning;
 #[cfg(test)]
 mod tuning_tests;
@@ -166,6 +168,9 @@ pub(crate) enum TitleMessage {
     /// The model's artist and title for one title, unchecked, or none when its
     /// answer was not one.
     Answered(TitleAsk, Option<(Option<String>, String)>),
+    /// Ollama could not be reached or refused; the parser tries again at this
+    /// time, in seconds since the Unix epoch.
+    Unreachable(Option<i64>),
 }
 
 /// The actor's answer when the details worker asks for work.
@@ -278,6 +283,7 @@ pub(crate) struct Session {
     qualities: quality::Qualities,
     plays: plays::Plays,
     names: song_details::Names,
+    title_parser: parsed_titles::TitleParser,
     player: Option<watch::Sender<Desired>>,
     join_qr: Option<watch::Sender<bool>>,
     lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
@@ -317,6 +323,7 @@ impl Session {
             qualities: quality::Qualities::default(),
             plays: plays::Plays::default(),
             names: song_details::Names::default(),
+            title_parser: parsed_titles::TitleParser::default(),
             player: None,
             join_qr: None,
             lyric_style: None,
@@ -635,6 +642,7 @@ impl Session {
         }
         if let Some(outcome) = self
             .song_details_intent(&request.command)
+            .or_else(|| self.title_parser_intent(&request.command))
             .or_else(|| self.maintenance_intent(&request.command))
         {
             return Some(outcome);
@@ -1021,6 +1029,17 @@ pub(crate) struct SongRecords {
     pub(crate) last_sung: Option<crate::play_counts::LastSungPersistence>,
     pub(crate) song_names: Option<crate::song_names::Persistence>,
     pub(crate) parsed_titles: Option<crate::song_names::Persistence>,
+    pub(crate) title_parser: Option<TitleParserSetup>,
+}
+
+/// What the host sees and steers of the local title parser.
+pub(crate) struct TitleParserSetup {
+    /// The Ollama model it asks.
+    pub(crate) model: String,
+    /// Whether the host paused it, saved as it changes.
+    pub(crate) paused: (bool, watch::Sender<bool>),
+    /// Wakes the parser early when the host resumes it or asks again.
+    pub(crate) wake: std::sync::Arc<tokio::sync::Notify>,
 }
 
 /// The actor's ways of changing what the TV draws over a song.
@@ -1037,6 +1056,7 @@ impl Session {
             self.names.configure(names, sender);
         }
         self.names.configure_parsed(records.parsed_titles);
+        self.title_parser.configure(records.title_parser);
         if let Some((counts, sender)) = records.play_counts {
             self.plays.configure(counts, sender);
         }

@@ -1,5 +1,9 @@
 # Status
 
+## Seeing and steering the local title parser (2026-12-31)
+
+- Asked by the human on 2026-12-31: the parser's work was not visible and the host had no control ("let's built those to help with visibility of what it does"). LIB22: a status line in the host Library, an "AI guess" mark on host rows, Pause AI titles kept across restarts, and Ask the AI again in Edit.
+- VERIFIED. New tests: status counts, model and retry time; only split songs marked; pause stops asks, is saved and resume wakes the parser; ask again forgets one answer and goes first; guests refused; unknown songs refused. Formatting, clippy, server, protocol and node tests pass locally. UNVERIFIED. The phone layout in Chromium (CI only); against a real Ollama.
 ## Tap-to-sync lyric timing (2026-12-31)
 
 - Asked by the human on 2026-12-31 and picked from the [Tap to sync lyrics proposal](https://claude.ai/artifact/16UFqgCPfWPscYVBdECXgv) the same day (D27, LYR-TAP01 to LYR-TAP06). The server reads the selected local track's timed lines (LRC, SRT, VTT, ASS, SSA) at load and sends them to phones. Lyric timing gains a live five-line preview and a Sync by tapping sheet; a tap on a line says it starts now, and the server turns it into the existing shared lyric timing (150 ms off a playing tap, none when paused, rounded to 50 ms, averaged with agreeing taps, within ±15 s). New intent `sync_lyric_line`, new server frame `lyric_lines`, new phone module `lyric-sync.mjs`.

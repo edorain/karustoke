@@ -144,6 +144,22 @@ const songDetailsDialog = pick("song-details-dialog");
 const songDetailsTitle = pick("song-details-title");
 const songDetailsArtist = pick("song-details-artist");
 const refreshSongDetails = pick("refresh-song-details");
+// Built here rather than in the page, which keeps the page small.
+function built(tag, attributes, text = "") {
+    const element = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    element.textContent = text;
+    return element;
+}
+const reparseSongTitle = built("button", { id: "reparse-song-title", type: "button", class: "soft", hidden: "" }, t("Ask the AI again"));
+refreshSongDetails.after(reparseSongTitle);
+const titleParserPanel = built("div", { id: "title-parser", class: "title-parser", "data-host": "", hidden: "" });
+const titleParserStatus = built("p", { id: "title-parser-status", class: "hint", role: "status" });
+const titleParserPause = built("button", { id: "title-parser-pause", type: "button", class: "soft", disabled: "" }, t("Pause AI titles"));
+titleParserPanel.append(titleParserStatus, titleParserPause);
+pick("library-summary").after(titleParserPanel);
+// Where the local title parser stands, once the host turned it on.
+let titleParser = null;
 const renameSongTitle = pick("rename-song-title");
 const libraryStatus = pick("library-status");
 const instrumentalAvailability = pick("instrumental-availability");
@@ -405,6 +421,11 @@ function showAccepted(intent) {
         showNotice(t("Downloading · In queue"), "queue");
     } else if (intent.type === "edit_song_details") {
         showNotice(t("Song details saved"), "queue");
+        void browse();
+    } else if (intent.type === "pause_title_parser") {
+        void browse();
+    } else if (intent.type === "reparse_title") {
+        showNotice(t("Asking the AI again. The name follows when it answers."), "queue");
         void browse();
     } else if (intent.type === "refresh_song_details") {
         showNotice(t("Asked YouTube again. The cover and views follow when YouTube allows."), "queue");
@@ -1422,9 +1443,30 @@ function describeQuality(quality) {
     return { text: lines.join(" · "), low };
 }
 
+// The host sees what the local title parser does, and can pause it.
+function renderTitleParser(status) {
+    titleParser = status ?? null;
+    titleParserPanel.hidden = !titleParser;
+    if (!titleParser) return;
+    const counts = t("{split} split, {waiting} waiting", { split: titleParser.split, waiting: titleParser.waiting });
+    let text;
+    if (titleParser.paused) text = t("AI titles paused · {counts}", { counts });
+    else if (Number.isFinite(titleParser.retry_at)) {
+        const time = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: "numeric", minute: "2-digit" })
+            .format(new Date(titleParser.retry_at * 1000));
+        text = t("AI titles can't reach Ollama. Trying again at {time}.", { time });
+    } else text = t("AI titles · {model} · {counts}", { model: titleParser.model, counts });
+    if (titleParser.unsplit) text += ` · ${t("{count} kept as they were", { count: titleParser.unsplit })}`;
+    write(titleParserStatus, text);
+    titleParserPause.textContent = titleParser.paused ? t("Resume AI titles") : t("Pause AI titles");
+    titleParserPause.disabled = !live;
+}
+
 // The host sees how popular each song is: its YouTube views and how often the room sang it.
 function countsLine(song) {
     const parts = [];
+    // A name the local model guessed says so, so the host knows to check it.
+    if (song.ai_guess) parts.push(t("AI guess"));
     if (Number.isFinite(song.youtube?.views)) parts.push(t("{views} views", { views: compactViews(song.youtube.views) }));
     if (song.plays === 1) parts.push(t("Sung once"));
     else if (song.plays >= 2) parts.push(t("Sung {count} times", { count: song.plays }));
@@ -1503,6 +1545,7 @@ function renderLibrary(page, offset) {
     else songs.append(...entries);
     applyFeedFilter();
     libraryRevision = page.catalog_revision;
+    if (offset === 0) renderTitleParser(page.title_parser);
     nextOffset = page.next_offset;
     more.hidden = nextOffset === null;
     librarySummary.hidden = songRows().length === 0;
@@ -1528,6 +1571,7 @@ function detailsButton(song) {
         songDetailsArtist.value = songArtist(song) ?? "";
         songDetailsDialog.dataset.songId = song.song_id;
         // Only downloads have a YouTube video to ask about.
+        reparseSongTitle.hidden = !titleParser;
         refreshSongDetails.hidden = !downloadVideoId(`https://youtu.be/${song.song_id.match(/ \[([A-Za-z0-9_-]{11})(?: [^\]]*)?\]\.mp4$/i)?.[1] ?? ""}`);
         songDetailsDialog.showModal();
         songDetailsTitle.select();
@@ -2236,6 +2280,16 @@ pick("song-details-form").addEventListener("submit", event => {
     sendSongDetails(songDetailsTitle.value, songDetailsArtist.value);
 });
 pick("reset-song-details").addEventListener("click", () => sendSongDetails("", ""));
+reparseSongTitle.addEventListener("click", () => {
+    if (!live || !songDetailsDialog.open || !isHost()) return;
+    songDetailsDialog.close();
+    dispatch({ type: "reparse_title", song_id: songDetailsDialog.dataset.songId });
+});
+titleParserPause.addEventListener("click", () => {
+    if (!live || !titleParser || !isHost()) return;
+    titleParserPause.disabled = true;
+    dispatch({ type: "pause_title_parser", paused: !titleParser.paused });
+});
 refreshSongDetails.addEventListener("click", () => {
     if (!live || !songDetailsDialog.open || !isHost()) return;
     songDetailsDialog.close();

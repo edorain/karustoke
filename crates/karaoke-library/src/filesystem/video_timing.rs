@@ -128,6 +128,26 @@ impl FileMediaStore {
         )
     }
 
+    /// Reads whether the host paused the local title parser.
+    ///
+    /// # Errors
+    /// Returns an error for an inaccessible, oversized or nonregular file.
+    pub fn read_title_parser(&self) -> io::Result<Vec<u8>> {
+        self.read_private_settings(".karaoke-title-parser-v1")
+    }
+
+    /// Atomically records whether the host paused the local title parser.
+    ///
+    /// # Errors
+    /// Returns an error if the setting cannot be committed.
+    pub fn write_title_parser(&self, bytes: &[u8]) -> io::Result<()> {
+        self.write_private_settings(
+            ".karaoke-title-parser-v1",
+            ".karaoke-title-parser-v1.new",
+            bytes,
+        )
+    }
+
     /// Reads when each song was last sung.
     ///
     /// # Errors

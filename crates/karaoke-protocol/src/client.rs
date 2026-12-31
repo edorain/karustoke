@@ -156,6 +156,17 @@ pub enum Intent {
         /// The exact current song ID.
         song_id: String,
     },
+    /// Pauses or resumes the local title parser, with host authority.
+    PauseTitleParser {
+        /// Whether the parser waits until the host resumes it.
+        paused: bool,
+    },
+    /// Asks the local title parser again about one song, ahead of the rest,
+    /// with host authority.
+    ReparseTitle {
+        /// The exact current song ID.
+        song_id: String,
+    },
     /// Request a background download of a single video.
     RequestDownload {
         /// The pasted `YouTube` URL.
@@ -340,6 +351,8 @@ impl Intent {
             | Self::DeleteSong { .. }
             | Self::EditSongDetails { .. }
             | Self::RefreshSongDetails { .. }
+            | Self::PauseTitleParser { .. }
+            | Self::ReparseTitle { .. }
             | Self::CancelDownload { .. }
             | Self::SetNormalizationParameter { .. }
             | Self::ResetNormalization
@@ -413,6 +426,8 @@ impl Intent {
             | Self::DeleteSong { .. }
             | Self::EditSongDetails { .. }
             | Self::RefreshSongDetails { .. }
+            | Self::PauseTitleParser { .. }
+            | Self::ReparseTitle { .. }
             | Self::RenameSelf { .. }
             | Self::SelectPicture { .. }
             | Self::SelectAudio { .. }
@@ -434,6 +449,16 @@ impl Intent {
             | Self::SetNormalization { .. } => false,
         }
     }
+}
+
+/// Checks a normalization change before it becomes the one normalization command.
+fn normalization_command(intent: &Intent) -> Result<Command, WireRejection> {
+    if let Intent::SetNormalizationParameter { parameter, value } = intent {
+        karaoke_core::NormalizationSettings::default()
+            .changed(*parameter, *value)
+            .ok_or(WireRejection::InvalidCommand)?;
+    }
+    Ok(Command::SetNormalization)
 }
 
 impl TryFrom<Intent> for Command {
@@ -464,17 +489,17 @@ impl TryFrom<Intent> for Command {
             | Intent::DeleteSong { .. }
             | Intent::EditSongDetails { .. }
             | Intent::RefreshSongDetails { .. }
+            | Intent::PauseTitleParser { .. }
+            | Intent::ReparseTitle { .. }
             | Intent::RetryInstrumental { .. }
             | Intent::RetryLoudness { .. }
             | Intent::RedownloadSong { .. }
-            | Intent::CancelDownload { .. } => return Err(invalid),
-            Intent::SetNormalizationParameter { parameter, value } => {
-                karaoke_core::NormalizationSettings::default()
-                    .changed(parameter, value)
-                    .ok_or(invalid)?;
-                Self::SetNormalization
+            | Intent::CancelDownload { .. } => {
+                return Err(invalid);
             }
-            Intent::ResetNormalization | Intent::SetNormalization { .. } => Self::SetNormalization,
+            Intent::SetNormalizationParameter { .. }
+            | Intent::ResetNormalization
+            | Intent::SetNormalization { .. } => return normalization_command(&intent),
             Intent::SetLyricStyle { .. } => Self::SetLyricStyle,
             Intent::SetJoinQr { visible } => Self::SetJoinQr(visible),
             Intent::SelectPicture { picture } => Self::SelectPicture(valid_picture(picture)?),

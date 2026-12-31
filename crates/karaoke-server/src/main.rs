@@ -305,24 +305,32 @@ async fn start_song_records(
         &CancellationToken,
     ),
 ) -> actor::SongRecords {
-    let parsed_titles = match ollama {
+    let (parsed_titles, title_parser) = match ollama {
         Some(ollama) => {
+            let wake = Arc::new(tokio::sync::Notify::new());
             workers.spawn({
                 let (ollama, actor, shutdown) = (ollama.clone(), actor.clone(), shutdown.clone());
+                let wake = Arc::clone(&wake);
                 async move {
-                    title_worker::run(ollama, actor, shutdown).await;
+                    title_worker::run(ollama, actor, shutdown, wake).await;
                     Ok(())
                 }
             });
-            song_names::start_parsed(workers, store).await
+            let setup = actor::TitleParserSetup {
+                model: ollama.model.clone(),
+                paused: title_worker::start_paused(workers, store).await,
+                wake,
+            };
+            (song_names::start_parsed(workers, store).await, Some(setup))
         }
-        None => None,
+        None => (None, None),
     };
     actor::SongRecords {
         play_counts: play_counts::start(workers, store).await,
         last_sung: play_counts::start_last_sung(workers, store).await,
         song_names: song_names::start(workers, store).await,
         parsed_titles,
+        title_parser,
     }
 }
 
