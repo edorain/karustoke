@@ -9,9 +9,9 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-karaoke-core = { path = "../crates/karaoke-core", version = "0.0.0" }
-karaoke-library = { path = "../crates/karaoke-library", version = "0.0.0" }
-karaoke-protocol = { path = "../crates/karaoke-protocol", version = "0.0.0" }
+karaoke-core = { path = "../crates/karaoke-core", version = "0.2.0" }
+karaoke-library = { path = "../crates/karaoke-library", version = "0.2.0" }
+karaoke-protocol = { path = "../crates/karaoke-protocol", version = "0.2.0" }
 libfuzzer-sys = "=0.4.13"
 
 [[bin]]
