@@ -1,0 +1,1039 @@
+case run 2 0 0 0 1 0.0 Mei
+flame none
+
+case run 2 0 0 0 1 0.1 Mei
+{\an7\pos(813.23,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(909.52,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an4\pos(1045.08,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1045.08,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1051.17,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1092.08,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(854.14,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(854.14,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(867.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(880.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(894.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(907.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(920.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(933.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(947.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(960.61,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(973.91,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(987.22,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1000.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1013.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1027.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1040.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1053.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1067.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1080.38,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1093.69,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1106.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1120.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1133.61,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1146.92,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1160.22,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+flame enter-campfire 2 854.1427529796755 287.0 1.0 1.0
+
+case run 2 0 0 0 1 0.36 Mei
+{\an7\pos(819.58,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(915.88,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(974.48,424.56)\q2\fnInter Black\b0\i1\fs172.77\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&HC2&\3a&HC2&}2
+{\an5\pos(970.21,419.35)\q2\fnInter Black\b0\i1\fs172.77\bord2.26\shad0\1c&H83DFFF&\3c&H160E10&\1a&HC2&\3a&HC2&}2
+{\an4\pos(1051.43,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1051.43,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1057.53,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1098.43,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(860.50,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(860.50,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(873.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(886.24,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(899.11,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(911.98,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(924.85,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(937.72,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(950.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(963.46,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(976.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(989.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1002.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1014.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1027.81,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1040.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1053.55,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1066.42,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1079.29,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1092.16,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1105.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1117.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1130.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1143.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1156.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+flame enter-campfire 9 860.4998003108734 287.0 1.0 1.0
+
+case run 2 0 0 0 1 0.72 Mei
+{\an7\pos(819.65,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(915.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(974.54,424.56)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an4\pos(1051.50,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1051.50,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1057.60,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1098.50,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(872.83,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(885.09,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(897.36,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(909.62,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(921.88,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(934.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(946.41,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(958.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(970.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(983.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(995.47,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1007.73,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1019.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1032.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1044.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1056.78,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1069.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1081.31,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1093.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1105.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1118.10,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1130.36,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1142.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+flame enter-campfire 18 860.5670154798761 287.0 1.0 1.0
+
+case run 2 0 0 0 1 2.6 Mei
+{\an7\pos(819.65,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(915.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(974.54,424.56)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an4\pos(1051.50,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1051.50,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1057.60,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1098.50,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(869.66,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(878.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(887.86,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(896.95,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(906.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(915.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(924.24,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(933.34,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(942.44,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(951.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(960.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(969.73,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(978.82,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(987.92,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(997.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1006.11,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1015.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1024.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1033.40,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1042.50,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1051.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1060.69,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1069.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+flame campfire 0 860.5670154798761 287.0 1.0 1.0
+
+case run 2 0 0 0 1 8.3 Mei
+{\an7\pos(967.07,333.81)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H5A&\blur25.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(1024.41,389.27)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(1059.29,425.35)\q2\fnInter Black\b0\i1\fs68.25\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an5\pos(1056.76,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord0.89\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an4\pos(1105.11,420.10)\q2\fnInter ExtraBold\b0\i1\fs24.49\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1105.11,436.86)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1108.74,440.49)\p1\bord0.70\shad0\fscx10.67\fscy10.67\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1133.10,448.17)\q2\fnInter Black\b0\i0\fs27.37\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+flame campfire 142 991.4345029768426 343.4445043628225 0.5953798970406989 1.0
+
+case run 2 0 0 0 1 30.0 Mei
+{\an7\pos(1001.83,348.65)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H5A&\blur21.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(1049.97,395.24)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(1079.27,425.53)\q2\fnInter Black\b0\i1\fs57.31\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an5\pos(1077.14,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord0.75\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an4\pos(1117.75,421.13)\q2\fnInter ExtraBold\b0\i1\fs20.57\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1117.75,435.20)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1120.80,438.25)\p1\bord0.58\shad0\fscx8.96\fscy8.96\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1141.25,444.70)\q2\fnInter Black\b0\i0\fs22.99\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+flame campfire 136 1022.283507739938 356.75 0.5 1.0
+
+case run 3 0 2 1 0 0.0 Jun
+flame none
+
+case run 3 0 2 1 0 0.1 Jun
+{\an7\pos(813.23,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(909.52,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(968.12,424.56)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an5\pos(963.86,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an4\pos(1045.08,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1045.08,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1051.17,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 120 l 30 108 b 30 95 41 84 54 84 l 90 84 b 103 84 114 95 114 108 l 114 120 l 114 108 b 114 95 103 84 90 84 l 54 84 b 41 84 30 95 30 108 l 30 120 m 93 48 b 93 60 84 69 72 69 b 60 69 51 60 51 48 b 51 36 60 27 72 27 b 84 27 93 36 93 48 b 93 36 84 27 72 27 b 60 27 51 36 51 48 b 51 60 60 69 72 69 b 84 69 93 60 93 48
+{\an4\pos(1092.08,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Jun
+{\an7\pos(854.14,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(854.14,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(867.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(880.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(894.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(907.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(920.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(933.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(947.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(960.61,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(973.91,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(987.22,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1000.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1013.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1027.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1040.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1053.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1067.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1080.38,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1093.69,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1106.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1120.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1133.61,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1146.92,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+{\an7\pos(1160.22,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 13.61 0 l 13.61 5 l 0 5
+flame enter-third 2 854.1427529796755 287.0 1.0 1.0
+
+case run 3 0 2 1 0 0.36 Jun
+{\an7\pos(819.58,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(915.88,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(974.48,424.56)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an5\pos(970.21,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}2
+{\an4\pos(1051.43,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1051.43,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1057.53,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 120 l 30 108 b 30 95 41 84 54 84 l 90 84 b 103 84 114 95 114 108 l 114 120 l 114 108 b 114 95 103 84 90 84 l 54 84 b 41 84 30 95 30 108 l 30 120 m 93 48 b 93 60 84 69 72 69 b 60 69 51 60 51 48 b 51 36 60 27 72 27 b 84 27 93 36 93 48 b 93 36 84 27 72 27 b 60 27 51 36 51 48 b 51 60 60 69 72 69 b 84 69 93 60 93 48
+{\an4\pos(1098.43,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Jun
+{\an7\pos(860.50,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(860.50,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(873.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(886.24,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(899.11,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(911.98,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(924.85,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(937.72,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(950.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(963.46,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(976.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(989.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1002.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1014.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1027.81,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1040.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1053.55,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1066.42,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1079.29,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1092.16,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1105.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1117.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1130.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1143.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+{\an7\pos(1156.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 13.17 0 l 13.17 5 l 0 5
+flame enter-third 9 860.4998003108734 287.0 1.0 1.0
+
+case run 3 0 2 1 0 0.72 Jun
+{\an7\pos(819.65,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(915.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(974.54,422.93)\q2\fnInter Black\b0\i1\fs113.53\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H0A&\3a&H0A&}2
+{\an5\pos(970.28,417.72)\q2\fnInter Black\b0\i1\fs113.53\bord1.49\shad0\1c&H83DFFF&\3c&H160E10&\1a&H0A&\3a&H0A&}2
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs152.80\bord6.67\shad0\1c&H5CC6FF&\3c&H160E10&\1a&HBF&\3a&HBF&\3c&H5CC6FF&\3a&HBF&\blur9.0}3
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs152.80\bord2.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H8A&\3a&H8A&\3c&H5CC6FF&\blur3.0}3
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs152.80\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H8A&\3a&H8A&}3
+{\an4\pos(1051.50,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1051.50,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1057.60,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 120 l 30 108 b 30 95 41 84 54 84 l 90 84 b 103 84 114 95 114 108 l 114 120 l 114 108 b 114 95 103 84 90 84 l 54 84 b 41 84 30 95 30 108 l 30 120 m 93 48 b 93 60 84 69 72 69 b 60 69 51 60 51 48 b 51 36 60 27 72 27 b 84 27 93 36 93 48 b 93 36 84 27 72 27 b 60 27 51 36 51 48 b 51 60 60 69 72 69 b 84 69 93 60 93 48
+{\an4\pos(1098.50,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Jun
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(872.83,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(885.09,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(897.36,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(909.62,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(921.88,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(934.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(946.41,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(958.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(970.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(983.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(995.47,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1007.73,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1019.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1032.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1044.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1056.78,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1069.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1081.31,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1093.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1105.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1118.10,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1130.36,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+{\an7\pos(1142.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 12.56 0 l 12.56 5 l 0 5
+flame enter-third 18 860.5670154798761 287.0 1.0 1.0
+
+case run 3 0 2 1 0 2.6 Jun
+{\an7\pos(819.65,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(915.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur9.0}3
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur3.0}3
+{\an5\pos(970.28,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}3
+{\an4\pos(1051.50,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1051.50,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1057.60,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 120 l 30 108 b 30 95 41 84 54 84 l 90 84 b 103 84 114 95 114 108 l 114 120 l 114 108 b 114 95 103 84 90 84 l 54 84 b 41 84 30 95 30 108 l 30 120 m 93 48 b 93 60 84 69 72 69 b 60 69 51 60 51 48 b 51 36 60 27 72 27 b 84 27 93 36 93 48 b 93 36 84 27 72 27 b 60 27 51 36 51 48 b 51 60 60 69 72 69 b 84 69 93 60 93 48
+{\an4\pos(1098.50,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Jun
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 323.4 0 l 323.4 5 l 0 5
+{\an7\pos(860.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(869.66,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(878.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(887.86,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(896.95,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(906.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(915.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(924.24,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(933.34,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(942.44,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(951.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(960.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(969.73,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(978.82,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(987.92,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(997.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1006.11,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1015.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1024.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1033.40,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1042.50,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1051.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1060.69,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+{\an7\pos(1069.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 9.40 0 l 9.40 5 l 0 5
+flame wildfire 0 860.5670154798761 287.0 1.0 1.0
+
+case run 3 0 2 1 0 8.3 Jun
+{\an7\pos(967.07,333.81)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H5A&\blur25.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(1024.41,389.27)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(1056.76,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord2.98\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur5.4}3
+{\an5\pos(1056.76,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord0.89\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur1.8}3
+{\an5\pos(1056.76,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}3
+{\an4\pos(1105.11,420.10)\q2\fnInter ExtraBold\b0\i1\fs24.49\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1105.11,436.86)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1108.74,440.49)\p1\bord0.70\shad0\fscx10.67\fscy10.67\1a&HFF&\3c&H160E10&\3a&H00&}m 30 120 l 30 108 b 30 95 41 84 54 84 l 90 84 b 103 84 114 95 114 108 l 114 120 l 114 108 b 114 95 103 84 90 84 l 54 84 b 41 84 30 95 30 108 l 30 120 m 93 48 b 93 60 84 69 72 69 b 60 69 51 60 51 48 b 51 36 60 27 72 27 b 84 27 93 36 93 48 b 93 36 84 27 72 27 b 60 27 51 36 51 48 b 51 60 60 69 72 69 b 84 69 93 60 93 48
+{\an4\pos(1133.10,448.17)\q2\fnInter Black\b0\i0\fs27.37\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Jun
+flame wildfire 0 991.4345029768426 343.4445043628225 0.5953798970406989 1.0
+
+case run 3 0 2 1 0 30.0 Jun
+{\an7\pos(1001.83,348.65)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H5A&\blur21.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 81.8 0.0 182.6 0.0 b 283.5 0.0 365.3 58.1 365.3 129.7 b 365.3 201.3 283.5 259.4 182.6 259.4 b 81.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(1049.97,395.24)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(1077.14,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord2.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur4.5}3
+{\an5\pos(1077.14,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord0.75\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur1.5}3
+{\an5\pos(1077.14,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}3
+{\an4\pos(1117.75,421.13)\q2\fnInter ExtraBold\b0\i1\fs20.57\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1117.75,435.20)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1120.80,438.25)\p1\bord0.58\shad0\fscx8.96\fscy8.96\1a&HFF&\3c&H160E10&\3a&H00&}m 30 120 l 30 108 b 30 95 41 84 54 84 l 90 84 b 103 84 114 95 114 108 l 114 120 l 114 108 b 114 95 103 84 90 84 l 54 84 b 41 84 30 95 30 108 l 30 120 m 93 48 b 93 60 84 69 72 69 b 60 69 51 60 51 48 b 51 36 60 27 72 27 b 84 27 93 36 93 48 b 93 36 84 27 72 27 b 60 27 51 36 51 48 b 51 60 60 69 72 69 b 84 69 93 60 93 48
+{\an4\pos(1141.25,444.70)\q2\fnInter Black\b0\i0\fs22.99\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Jun
+flame wildfire 117 1022.283507739938 356.75 0.5 1.0
+
+case run 4 0 3 1 4 0.0 Alexandria Ocasio-Cortez
+flame none
+
+case run 4 0 3 1 4 0.1 Alexandria Ocasio-Cortez
+{\an7\pos(663.10,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 108.5 0.0 242.3 0.0 b 376.2 0.0 484.6 58.1 484.6 129.7 b 484.6 201.3 376.2 259.4 242.3 259.4 b 108.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(728.65,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(782.99,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur9.0}3
+{\an5\pos(782.99,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur3.0}3
+{\an5\pos(782.99,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}3
+{\an4\pos(864.21,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(864.21,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(870.30,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 48 42 l 96 42 l 120 24 l 120 84 b 120 111 99 132 72 132 b 45 132 24 111 24 84 l 24 24 l 24 84 b 24 111 45 132 72 132 b 99 132 120 111 120 84 l 120 24 l 96 42 l 48 42 l 24 24 m 66 72 b 66 82 58 90 48 90 b 38 90 30 82 30 72 b 30 62 38 54 48 54 b 58 54 66 62 66 72 b 66 62 58 54 48 54 b 38 54 30 62 30 72 b 30 82 38 90 48 90 b 58 90 66 82 66 72 m 114 72 b 114 82 106 90 96 90 b 86 90 78 82 78 72 b 78 62 86 54 96 54 b 106 54 114 62 114 72 b 114 62 106 54 96 54 b 86 54 78 62 78 72 b 78 82 86 90 96 90 b 106 90 114 82 114 72 m 66 96 l 72 108 l 78 96 l 72 108 l 66 96
+{\an4\pos(911.21,462.90)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Alexandria Ocas…
+{\an7\pos(673.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 504.3 0 l 504.3 5 l 0 5
+{\an7\pos(673.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(694.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(714.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(735.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(756.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(777.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(797.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(818.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(839.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(860.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(880.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(901.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(922.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(943.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(963.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(984.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1005.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1026.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1046.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1067.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1088.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1109.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1129.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+{\an7\pos(1150.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 21.05 0 l 21.05 5 l 0 5
+flame enter-wildfire-tick 2 673.2727529796756 287.0 1.0 1.0
+
+case run 4 0 3 1 4 0.36 Alexandria Ocasio-Cortez
+{\an7\pos(669.46,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 108.5 0.0 242.3 0.0 b 376.2 0.0 484.6 58.1 484.6 129.7 b 484.6 201.3 376.2 259.4 242.3 259.4 b 108.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(735.01,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(789.34,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur9.0}3
+{\an5\pos(789.34,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur3.0}3
+{\an5\pos(789.34,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}3
+{\an4\pos(870.56,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(870.56,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(876.66,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 48 42 l 96 42 l 120 24 l 120 84 b 120 111 99 132 72 132 b 45 132 24 111 24 84 l 24 24 l 24 84 b 24 111 45 132 72 132 b 99 132 120 111 120 84 l 120 24 l 96 42 l 48 42 l 24 24 m 66 72 b 66 82 58 90 48 90 b 38 90 30 82 30 72 b 30 62 38 54 48 54 b 58 54 66 62 66 72 b 66 62 58 54 48 54 b 38 54 30 62 30 72 b 30 82 38 90 48 90 b 58 90 66 82 66 72 m 114 72 b 114 82 106 90 96 90 b 86 90 78 82 78 72 b 78 62 86 54 96 54 b 106 54 114 62 114 72 b 114 62 106 54 96 54 b 86 54 78 62 78 72 b 78 82 86 90 96 90 b 106 90 114 82 114 72 m 66 96 l 72 108 l 78 96 l 72 108 l 66 96
+{\an4\pos(917.56,462.90)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Alexandria Ocas…
+{\an7\pos(679.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 504.3 0 l 504.3 5 l 0 5
+{\an7\pos(679.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(699.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(719.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(739.83,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(759.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(779.97,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(800.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(820.10,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(840.17,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(860.23,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(880.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(900.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(920.43,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(940.50,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(960.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(980.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1000.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1020.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1040.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1060.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1080.97,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1101.04,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1121.11,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+{\an7\pos(1141.17,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 20.37 0 l 20.37 5 l 0 5
+flame enter-wildfire-tick 9 679.6298003108735 287.0 1.0 1.0
+
+case run 4 0 3 1 4 0.72 Alexandria Ocasio-Cortez
+{\an7\pos(669.53,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 108.5 0.0 242.3 0.0 b 376.2 0.0 484.6 58.1 484.6 129.7 b 484.6 201.3 376.2 259.4 242.3 259.4 b 108.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(735.08,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(789.41,417.72)\q2\fnInter Black\b0\i1\fs113.53\bord4.95\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H78&\3a&H78&\3c&H5CC6FF&\3a&H78&\blur9.0}3
+{\an5\pos(789.41,417.72)\q2\fnInter Black\b0\i1\fs113.53\bord1.49\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H0A&\3a&H0A&\3c&H5CC6FF&\blur3.0}3
+{\an5\pos(789.41,417.72)\q2\fnInter Black\b0\i1\fs113.53\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H0A&\3a&H0A&}3
+{\an5\pos(789.41,419.35)\q2\fnInter Black\b0\i1\fs152.80\bord6.67\shad0\1c&H5CC6FF&\3c&H160E10&\1a&HBF&\3a&HBF&\3c&H5CC6FF&\3a&HBF&\blur9.0}4
+{\an5\pos(789.41,419.35)\q2\fnInter Black\b0\i1\fs152.80\bord2.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H8A&\3a&H8A&\3c&H5CC6FF&\blur3.0}4
+{\an5\pos(789.41,419.35)\q2\fnInter Black\b0\i1\fs152.80\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H8A&\3a&H8A&}4
+{\an4\pos(870.63,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(870.63,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(876.73,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 48 42 l 96 42 l 120 24 l 120 84 b 120 111 99 132 72 132 b 45 132 24 111 24 84 l 24 24 l 24 84 b 24 111 45 132 72 132 b 99 132 120 111 120 84 l 120 24 l 96 42 l 48 42 l 24 24 m 66 72 b 66 82 58 90 48 90 b 38 90 30 82 30 72 b 30 62 38 54 48 54 b 58 54 66 62 66 72 b 66 62 58 54 48 54 b 38 54 30 62 30 72 b 30 82 38 90 48 90 b 58 90 66 82 66 72 m 114 72 b 114 82 106 90 96 90 b 86 90 78 82 78 72 b 78 62 86 54 96 54 b 106 54 114 62 114 72 b 114 62 106 54 96 54 b 86 54 78 62 78 72 b 78 82 86 90 96 90 b 106 90 114 82 114 72 m 66 96 l 72 108 l 78 96 l 72 108 l 66 96
+{\an4\pos(917.63,462.90)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Alexandria Ocas…
+{\an7\pos(679.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 504.3 0 l 504.3 5 l 0 5
+{\an7\pos(679.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(698.82,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(717.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(737.06,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(756.18,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(775.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(794.43,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(813.55,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(832.67,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(851.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(870.91,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(890.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(909.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(928.28,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(947.40,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(966.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(985.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(1004.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(1023.88,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(1043.01,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(1062.13,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(1081.25,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(1100.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+{\an7\pos(1119.49,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 19.42 0 l 19.42 5 l 0 5
+flame enter-wildfire-tick 18 679.6970154798762 287.0 1.0 1.0
+
+case run 4 0 3 1 4 2.6 Alexandria Ocasio-Cortez
+{\an7\pos(669.53,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 108.5 0.0 242.3 0.0 b 376.2 0.0 484.6 58.1 484.6 129.7 b 484.6 201.3 376.2 259.4 242.3 259.4 b 108.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(735.08,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(789.41,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur9.0}4
+{\an5\pos(789.41,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur3.0}4
+{\an5\pos(789.41,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}4
+{\an4\pos(870.63,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(870.63,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(876.73,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 48 42 l 96 42 l 120 24 l 120 84 b 120 111 99 132 72 132 b 45 132 24 111 24 84 l 24 24 l 24 84 b 24 111 45 132 72 132 b 99 132 120 111 120 84 l 120 24 l 96 42 l 48 42 l 24 24 m 66 72 b 66 82 58 90 48 90 b 38 90 30 82 30 72 b 30 62 38 54 48 54 b 58 54 66 62 66 72 b 66 62 58 54 48 54 b 38 54 30 62 30 72 b 30 82 38 90 48 90 b 58 90 66 82 66 72 m 114 72 b 114 82 106 90 96 90 b 86 90 78 82 78 72 b 78 62 86 54 96 54 b 106 54 114 62 114 72 b 114 62 106 54 96 54 b 86 54 78 62 78 72 b 78 82 86 90 96 90 b 106 90 114 82 114 72 m 66 96 l 72 108 l 78 96 l 72 108 l 66 96
+{\an4\pos(917.63,462.90)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Alexandria Ocas…
+{\an7\pos(679.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 504.3 0 l 504.3 5 l 0 5
+{\an7\pos(679.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(693.88,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(708.06,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(722.25,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(736.43,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(750.61,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(764.80,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(778.98,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(793.17,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(807.35,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(821.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(835.72,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(849.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(864.08,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(878.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(892.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(906.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(920.82,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(935.00,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(949.18,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(963.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(977.55,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(991.73,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+{\an7\pos(1005.92,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 14.48 0 l 14.48 5 l 0 5
+flame wildfire 0 679.6970154798762 287.0 1.0 1.0
+
+case run 4 0 3 1 4 8.3 Alexandria Ocasio-Cortez
+{\an7\pos(877.69,333.81)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H5A&\blur25.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 108.5 0.0 242.3 0.0 b 376.2 0.0 484.6 58.1 484.6 129.7 b 484.6 201.3 376.2 259.4 242.3 259.4 b 108.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(916.72,389.27)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(949.07,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord2.98\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur5.4}4
+{\an5\pos(949.07,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord0.89\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur1.8}4
+{\an5\pos(949.07,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}4
+{\an4\pos(997.43,420.10)\q2\fnInter ExtraBold\b0\i1\fs24.49\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(997.43,436.86)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1001.06,440.49)\p1\bord0.70\shad0\fscx10.67\fscy10.67\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 48 42 l 96 42 l 120 24 l 120 84 b 120 111 99 132 72 132 b 45 132 24 111 24 84 l 24 24 l 24 84 b 24 111 45 132 72 132 b 99 132 120 111 120 84 l 120 24 l 96 42 l 48 42 l 24 24 m 66 72 b 66 82 58 90 48 90 b 38 90 30 82 30 72 b 30 62 38 54 48 54 b 58 54 66 62 66 72 b 66 62 58 54 48 54 b 38 54 30 62 30 72 b 30 82 38 90 48 90 b 58 90 66 82 66 72 m 114 72 b 114 82 106 90 96 90 b 86 90 78 82 78 72 b 78 62 86 54 96 54 b 106 54 114 62 114 72 b 114 62 106 54 96 54 b 86 54 78 62 78 72 b 78 82 86 90 96 90 b 106 90 114 82 114 72 m 66 96 l 72 108 l 78 96 l 72 108 l 66 96
+{\an4\pos(1025.41,448.17)\q2\fnInter Black\b0\i0\fs20.17\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Alexandria Ocas…
+flame wildfire 0 883.7481409990914 343.4445043628225 0.5953798970406989 1.0
+
+case run 4 0 3 1 4 30.0 Alexandria Ocasio-Cortez
+{\an7\pos(926.76,348.65)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H5A&\blur21.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 108.5 0.0 242.3 0.0 b 376.2 0.0 484.6 58.1 484.6 129.7 b 484.6 201.3 376.2 259.4 242.3 259.4 b 108.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(959.54,395.24)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(986.71,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord2.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\3c&H5CC6FF&\3a&H73&\blur4.5}4
+{\an5\pos(986.71,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord0.75\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\3c&H5CC6FF&\blur1.5}4
+{\an5\pos(986.71,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&}4
+{\an4\pos(1027.32,421.13)\q2\fnInter ExtraBold\b0\i1\fs20.57\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}in a row
+{\an7\pos(1027.32,435.20)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1030.36,438.25)\p1\bord0.58\shad0\fscx8.96\fscy8.96\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 48 42 l 96 42 l 120 24 l 120 84 b 120 111 99 132 72 132 b 45 132 24 111 24 84 l 24 24 l 24 84 b 24 111 45 132 72 132 b 99 132 120 111 120 84 l 120 24 l 96 42 l 48 42 l 24 24 m 66 72 b 66 82 58 90 48 90 b 38 90 30 82 30 72 b 30 62 38 54 48 54 b 58 54 66 62 66 72 b 66 62 58 54 48 54 b 38 54 30 62 30 72 b 30 82 38 90 48 90 b 58 90 66 82 66 72 m 114 72 b 114 82 106 90 96 90 b 86 90 78 82 78 72 b 78 62 86 54 96 54 b 106 54 114 62 114 72 b 114 62 106 54 96 54 b 86 54 78 62 78 72 b 78 82 86 90 96 90 b 106 90 114 82 114 72 m 66 96 l 72 108 l 78 96 l 72 108 l 66 96
+{\an4\pos(1050.82,444.70)\q2\fnInter Black\b0\i0\fs16.94\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Alexandria Ocas…
+flame wildfire 117 931.8485077399381 356.75 0.5 1.0
+
+case total 10 0 0 1 2 0.0 Mei
+flame none
+
+case total 10 0 0 1 2 0.1 Mei
+{\an7\pos(730.23,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(809.53,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an4\pos(945.08,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(945.08,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(951.18,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 72 54 l 120 24 l 108 96 l 72 126 l 36 96 l 24 24 l 36 96 l 72 126 l 108 96 l 120 24 l 72 54 l 24 24 m 42 72 l 72 102 l 102 72 l 72 102 l 42 72 m 72 102 l 72 120 l 72 102
+{\an4\pos(992.08,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(754.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(754.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(771.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(788.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(806.42,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(823.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(841.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(858.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(876.10,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(893.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(910.95,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(928.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(945.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(963.22,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(980.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(998.06,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1015.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1032.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1050.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1067.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1085.17,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1102.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1120.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1137.44,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1154.86,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+flame enter-wildfire 2 754.1487529796756 287.0 1.0 1.0
+
+case total 10 0 0 1 2 0.36 Mei
+{\an7\pos(736.59,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(815.89,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(870.22,419.35)\q2\fnInter Black\b0\i1\fs138.22\bord7.54\shad0\1c&H5CC6FF&\3c&H160E10&\1a&HDD&\3a&HDD&\fsp-5.71\3c&H5CC6FF&\3a&HDD&\blur9.0}10
+{\an5\pos(870.22,419.35)\q2\fnInter Black\b0\i1\fs138.22\bord2.26\shad0\1c&H5CC6FF&\3c&H160E10&\1a&HC2&\3a&HC2&\fsp-5.71\3c&H5CC6FF&\blur3.0}10
+{\an5\pos(870.22,419.35)\q2\fnInter Black\b0\i1\fs138.22\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&HC2&\3a&HC2&\fsp-5.71}10
+{\an4\pos(951.44,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(951.44,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(957.54,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 72 54 l 120 24 l 108 96 l 72 126 l 36 96 l 24 24 l 36 96 l 72 126 l 108 96 l 120 24 l 72 54 l 24 24 m 42 72 l 72 102 l 102 72 l 72 102 l 42 72 m 72 102 l 72 120 l 72 102
+{\an4\pos(998.44,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(760.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(760.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(777.35,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(794.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(811.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(827.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(844.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(861.60,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(878.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(895.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(912.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(928.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(945.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(962.69,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(979.54,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(996.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1013.24,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1030.09,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1046.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1063.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1080.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1097.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1114.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1131.18,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1148.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+flame enter-wildfire 9 760.5058003108735 287.0 1.0 1.0
+
+case total 10 0 0 1 2 0.72 Mei
+{\an7\pos(736.66,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(815.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-3.79\3c&H5CC6FF&\3a&H73&\blur9.0}10
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79\3c&H5CC6FF&\blur3.0}10
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79}10
+{\an4\pos(951.51,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(951.51,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(957.60,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 72 54 l 120 24 l 108 96 l 72 126 l 36 96 l 24 24 l 36 96 l 72 126 l 108 96 l 120 24 l 72 54 l 24 24 m 42 72 l 72 102 l 102 72 l 72 102 l 42 72 m 72 102 l 72 120 l 72 102
+{\an4\pos(998.51,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(776.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(792.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(808.74,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(824.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(840.85,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(856.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(872.96,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(889.01,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(905.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(921.12,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(937.18,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(953.23,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(969.29,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(985.34,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1001.40,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1017.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1033.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1049.56,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1065.62,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1081.67,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1097.73,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1113.78,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1129.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+flame enter-wildfire 18 760.5730154798762 287.0 1.0 1.0
+
+case total 10 0 0 1 2 2.6 Mei
+{\an7\pos(736.66,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(815.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-3.79\3c&H5CC6FF&\3a&H73&\blur9.0}10
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79\3c&H5CC6FF&\blur3.0}10
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79}10
+{\an4\pos(951.51,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(951.51,443.90)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(957.60,450.00)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 72 54 l 120 24 l 108 96 l 72 126 l 36 96 l 24 24 l 36 96 l 72 126 l 108 96 l 120 24 l 72 54 l 24 24 m 42 72 l 72 102 l 102 72 l 72 102 l 42 72 m 72 102 l 72 120 l 72 102
+{\an4\pos(998.51,462.90)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(772.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(784.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(796.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(808.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(820.12,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(832.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(843.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(855.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(867.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(879.66,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(891.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(903.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(915.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(927.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(939.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(951.12,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(963.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(974.93,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(986.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(998.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(1010.66,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(1022.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(1034.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+flame wildfire 0 760.5730154798762 287.0 1.0 1.0
+
+case total 10 0 0 1 2 8.3 Mei
+{\an7\pos(917.66,333.81)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H5A&\blur25.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(964.87,389.27)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(997.22,422.24)\q2\fnInter Black\b0\i1\fs54.60\bord2.98\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-2.26\3c&H5CC6FF&\3a&H73&\blur5.4}10
+{\an5\pos(997.22,422.24)\q2\fnInter Black\b0\i1\fs54.60\bord0.89\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-2.26\3c&H5CC6FF&\blur1.8}10
+{\an5\pos(997.22,422.24)\q2\fnInter Black\b0\i1\fs54.60\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-2.26}10
+{\an4\pos(1045.58,420.10)\q2\fnInter ExtraBold\b0\i1\fs24.49\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(1045.58,436.86)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1049.21,440.49)\p1\bord0.70\shad0\fscx10.67\fscy10.67\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 72 54 l 120 24 l 108 96 l 72 126 l 36 96 l 24 24 l 36 96 l 72 126 l 108 96 l 120 24 l 72 54 l 24 24 m 42 72 l 72 102 l 102 72 l 72 102 l 42 72 m 72 102 l 72 120 l 72 102
+{\an4\pos(1073.56,448.17)\q2\fnInter Black\b0\i0\fs27.37\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+flame wildfire 0 931.900085552155 343.4445043628225 0.5953798970406989 1.0
+
+case total 10 0 0 1 2 30.0 Mei
+{\an7\pos(960.33,348.65)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H5A&\blur21.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(999.98,395.24)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(1027.14,422.93)\q2\fnInter Black\b0\i1\fs45.85\bord2.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-1.89\3c&H5CC6FF&\3a&H73&\blur4.5}10
+{\an5\pos(1027.14,422.93)\q2\fnInter Black\b0\i1\fs45.85\bord0.75\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-1.89\3c&H5CC6FF&\blur1.5}10
+{\an5\pos(1027.14,422.93)\q2\fnInter Black\b0\i1\fs45.85\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-1.89}10
+{\an4\pos(1067.75,421.13)\q2\fnInter ExtraBold\b0\i1\fs20.57\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(1067.75,435.20)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1070.80,438.25)\p1\bord0.58\shad0\fscx8.96\fscy8.96\1a&HFF&\3c&H160E10&\3a&H00&}m 24 24 l 72 54 l 120 24 l 108 96 l 72 126 l 36 96 l 24 24 l 36 96 l 72 126 l 108 96 l 120 24 l 72 54 l 24 24 m 42 72 l 72 102 l 102 72 l 72 102 l 42 72 m 72 102 l 72 120 l 72 102
+{\an4\pos(1091.25,444.70)\q2\fnInter Black\b0\i0\fs22.99\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Mei
+flame wildfire 117 972.2865077399381 356.75 0.5 1.0
+
+case total 5 2 0 0 3 0.0 Ana
+flame none
+
+case total 5 2 0 0 3 0.1 Ana
+{\an7\pos(730.23,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(809.53,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an4\pos(945.08,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(945.08,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 2 in a row
+{\an7\pos(945.08,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(951.18,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 48 b 18 45 10 33 12 21 b 14 9 25 0 38 1 b 50 2 60 12 60 24 l 84 24 b 84 12 94 2 106 1 b 119 0 130 9 132 21 b 134 33 126 45 114 48 l 114 78 b 114 101 95 120 72 120 b 49 120 30 101 30 78 l 30 48 l 30 78 b 30 101 49 120 72 120 b 95 120 114 101 114 78 l 114 48 b 126 45 134 33 132 21 b 130 9 119 0 106 1 b 94 2 84 12 84 24 l 60 24 b 60 12 50 2 38 1 b 25 0 14 9 12 21 b 10 33 18 45 30 48 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 84 90 b 84 93 79 96 72 96 b 65 96 60 93 60 90 b 60 87 65 84 72 84 b 79 84 84 87 84 90 b 84 87 79 84 72 84 b 65 84 60 87 60 90 b 60 93 65 96 72 96 b 79 96 84 93 84 90
+{\an4\pos(992.08,491.65)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Ana
+{\an7\pos(754.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(754.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(771.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(788.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(806.42,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(823.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(841.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(858.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(876.10,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(893.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(910.95,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(928.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(945.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(963.22,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(980.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(998.06,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1015.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1032.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1050.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1067.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1085.17,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1102.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1120.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1137.44,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+{\an7\pos(1154.86,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 17.72 0 l 17.72 5 l 0 5
+flame enter-campfire 2 754.1487529796756 287.0 1.0 1.0
+
+case total 5 2 0 0 3 0.36 Ana
+{\an7\pos(736.59,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(815.89,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(874.48,424.56)\q2\fnInter Black\b0\i1\fs172.77\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&HC2&\3a&HC2&}5
+{\an5\pos(870.22,419.35)\q2\fnInter Black\b0\i1\fs172.77\bord2.26\shad0\1c&H83DFFF&\3c&H160E10&\1a&HC2&\3a&HC2&}5
+{\an4\pos(951.44,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(951.44,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 2 in a row
+{\an7\pos(951.44,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(957.54,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 48 b 18 45 10 33 12 21 b 14 9 25 0 38 1 b 50 2 60 12 60 24 l 84 24 b 84 12 94 2 106 1 b 119 0 130 9 132 21 b 134 33 126 45 114 48 l 114 78 b 114 101 95 120 72 120 b 49 120 30 101 30 78 l 30 48 l 30 78 b 30 101 49 120 72 120 b 95 120 114 101 114 78 l 114 48 b 126 45 134 33 132 21 b 130 9 119 0 106 1 b 94 2 84 12 84 24 l 60 24 b 60 12 50 2 38 1 b 25 0 14 9 12 21 b 10 33 18 45 30 48 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 84 90 b 84 93 79 96 72 96 b 65 96 60 93 60 90 b 60 87 65 84 72 84 b 79 84 84 87 84 90 b 84 87 79 84 72 84 b 65 84 60 87 60 90 b 60 93 65 96 72 96 b 79 96 84 93 84 90
+{\an4\pos(998.44,491.65)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Ana
+{\an7\pos(760.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(760.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(777.35,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(794.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(811.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(827.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(844.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(861.60,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(878.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(895.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(912.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(928.99,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(945.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(962.69,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(979.54,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(996.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1013.24,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1030.09,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1046.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1063.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1080.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1097.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1114.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1131.18,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+{\an7\pos(1148.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 17.15 0 l 17.15 5 l 0 5
+flame enter-campfire 9 760.5058003108735 287.0 1.0 1.0
+
+case total 5 2 0 0 3 0.72 Ana
+{\an7\pos(736.66,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(815.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(874.55,424.56)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an4\pos(951.51,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(951.51,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 2 in a row
+{\an7\pos(951.51,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(957.60,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 48 b 18 45 10 33 12 21 b 14 9 25 0 38 1 b 50 2 60 12 60 24 l 84 24 b 84 12 94 2 106 1 b 119 0 130 9 132 21 b 134 33 126 45 114 48 l 114 78 b 114 101 95 120 72 120 b 49 120 30 101 30 78 l 30 48 l 30 78 b 30 101 49 120 72 120 b 95 120 114 101 114 78 l 114 48 b 126 45 134 33 132 21 b 130 9 119 0 106 1 b 94 2 84 12 84 24 l 60 24 b 60 12 50 2 38 1 b 25 0 14 9 12 21 b 10 33 18 45 30 48 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 84 90 b 84 93 79 96 72 96 b 65 96 60 93 60 90 b 60 87 65 84 72 84 b 79 84 84 87 84 90 b 84 87 79 84 72 84 b 65 84 60 87 60 90 b 60 93 65 96 72 96 b 79 96 84 93 84 90
+{\an4\pos(998.51,491.65)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Ana
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(776.63,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(792.68,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(808.74,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(824.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(840.85,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(856.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(872.96,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(889.01,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(905.07,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(921.12,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(937.18,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(953.23,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(969.29,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(985.34,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1001.40,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1017.45,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1033.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1049.56,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1065.62,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1081.67,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1097.73,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1113.78,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+{\an7\pos(1129.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 16.35 0 l 16.35 5 l 0 5
+flame enter-campfire 18 760.5730154798762 287.0 1.0 1.0
+
+case total 5 2 0 0 3 2.6 Ana
+{\an7\pos(736.66,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(815.95,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(874.55,424.56)\q2\fnInter Black\b0\i1\fs114.63\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an5\pos(870.29,419.35)\q2\fnInter Black\b0\i1\fs114.63\bord1.50\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an4\pos(951.51,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(951.51,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 2 in a row
+{\an7\pos(951.51,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(957.60,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 30 48 b 18 45 10 33 12 21 b 14 9 25 0 38 1 b 50 2 60 12 60 24 l 84 24 b 84 12 94 2 106 1 b 119 0 130 9 132 21 b 134 33 126 45 114 48 l 114 78 b 114 101 95 120 72 120 b 49 120 30 101 30 78 l 30 48 l 30 78 b 30 101 49 120 72 120 b 95 120 114 101 114 78 l 114 48 b 126 45 134 33 132 21 b 130 9 119 0 106 1 b 94 2 84 12 84 24 l 60 24 b 60 12 50 2 38 1 b 25 0 14 9 12 21 b 10 33 18 45 30 48 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 84 90 b 84 93 79 96 72 96 b 65 96 60 93 60 90 b 60 87 65 84 72 84 b 79 84 84 87 84 90 b 84 87 79 84 72 84 b 65 84 60 87 60 90 b 60 93 65 96 72 96 b 79 96 84 93 84 90
+{\an4\pos(998.51,491.65)\q2\fnInter Black\b0\i0\fs45.98\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Ana
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 423.4 0 l 423.4 5 l 0 5
+{\an7\pos(760.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(772.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(784.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(796.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(808.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(820.12,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(832.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(843.94,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(855.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(867.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(879.66,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(891.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(903.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(915.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(927.30,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(939.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(951.12,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(963.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(974.93,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(986.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(998.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(1010.66,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(1022.57,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+{\an7\pos(1034.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 12.21 0 l 12.21 5 l 0 5
+flame campfire 0 760.5730154798762 287.0 1.0 1.0
+
+case total 5 2 0 0 3 8.3 Ana
+{\an7\pos(917.66,333.81)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H5A&\blur25.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(964.87,389.27)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(999.76,425.35)\q2\fnInter Black\b0\i1\fs68.25\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an5\pos(997.22,422.24)\q2\fnInter Black\b0\i1\fs68.25\bord0.89\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an4\pos(1045.58,420.10)\q2\fnInter ExtraBold\b0\i1\fs24.49\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(1045.58,440.13)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1049.21,443.76)\p1\bord0.70\shad0\fscx10.67\fscy10.67\1a&HFF&\3c&H160E10&\3a&H00&}m 30 48 b 18 45 10 33 12 21 b 14 9 25 0 38 1 b 50 2 60 12 60 24 l 84 24 b 84 12 94 2 106 1 b 119 0 130 9 132 21 b 134 33 126 45 114 48 l 114 78 b 114 101 95 120 72 120 b 49 120 30 101 30 78 l 30 48 l 30 78 b 30 101 49 120 72 120 b 95 120 114 101 114 78 l 114 48 b 126 45 134 33 132 21 b 130 9 119 0 106 1 b 94 2 84 12 84 24 l 60 24 b 60 12 50 2 38 1 b 25 0 14 9 12 21 b 10 33 18 45 30 48 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 84 90 b 84 93 79 96 72 96 b 65 96 60 93 60 90 b 60 87 65 84 72 84 b 79 84 84 87 84 90 b 84 87 79 84 72 84 b 65 84 60 87 60 90 b 60 93 65 96 72 96 b 79 96 84 93 84 90
+{\an4\pos(1073.56,451.44)\q2\fnInter Black\b0\i0\fs27.37\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Ana
+flame campfire 142 931.900085552155 343.4445043628225 0.5953798970406989 1.0
+
+case total 5 2 0 0 3 30.0 Ana
+{\an7\pos(960.33,348.65)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H5A&\blur21.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 96.5 0.0 215.6 0.0 b 334.7 0.0 431.3 58.1 431.3 129.7 b 431.3 201.3 334.7 259.4 215.6 259.4 b 96.5 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(999.98,395.24)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(1029.27,425.53)\q2\fnInter Black\b0\i1\fs57.31\bord0.00\shad0\1c&H3A41C8&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an5\pos(1027.14,422.93)\q2\fnInter Black\b0\i1\fs57.31\bord0.75\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}5
+{\an4\pos(1067.75,421.13)\q2\fnInter ExtraBold\b0\i1\fs20.57\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(1067.75,435.20)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1070.80,438.25)\p1\bord0.58\shad0\fscx8.96\fscy8.96\1a&HFF&\3c&H160E10&\3a&H00&}m 30 48 b 18 45 10 33 12 21 b 14 9 25 0 38 1 b 50 2 60 12 60 24 l 84 24 b 84 12 94 2 106 1 b 119 0 130 9 132 21 b 134 33 126 45 114 48 l 114 78 b 114 101 95 120 72 120 b 49 120 30 101 30 78 l 30 48 l 30 78 b 30 101 49 120 72 120 b 95 120 114 101 114 78 l 114 48 b 126 45 134 33 132 21 b 130 9 119 0 106 1 b 94 2 84 12 84 24 l 60 24 b 60 12 50 2 38 1 b 25 0 14 9 12 21 b 10 33 18 45 30 48 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 84 90 b 84 93 79 96 72 96 b 65 96 60 93 60 90 b 60 87 65 84 72 84 b 79 84 84 87 84 90 b 84 87 79 84 72 84 b 65 84 60 87 60 90 b 60 93 65 96 72 96 b 79 96 84 93 84 90
+{\an4\pos(1091.25,444.70)\q2\fnInter Black\b0\i0\fs22.99\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Ana
+flame campfire 136 972.2865077399381 356.75 0.5 1.0
+
+case total 15 3 0 1 1 0.0 Priyanka Ramanathan
+flame none
+
+case total 15 3 0 1 1 0.1 Priyanka Ramanathan
+{\an7\pos(666.89,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 107.8 0.0 240.8 0.0 b 373.8 0.0 481.6 58.1 481.6 129.7 b 481.6 201.3 373.8 259.4 240.8 259.4 b 107.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(733.22,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an4\pos(868.77,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(868.77,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 3 in a row
+{\an7\pos(868.77,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(874.87,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(915.77,491.65)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Priyanka Raman…
+{\an7\pos(677.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 499.7 0 l 499.7 5 l 0 5
+{\an7\pos(677.84,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(698.40,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(718.96,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(739.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(760.09,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(780.65,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(801.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(821.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(842.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(862.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(883.46,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(904.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(924.58,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(945.15,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(965.71,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(986.27,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1006.83,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1027.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1047.96,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1068.52,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1089.08,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1109.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1130.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+{\an7\pos(1150.77,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 20.86 0 l 20.86 5 l 0 5
+flame enter-wildfire 2 677.8367529796755 287.0 1.0 1.0
+
+case total 15 3 0 1 1 0.36 Priyanka Ramanathan
+{\an7\pos(673.25,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 107.8 0.0 240.8 0.0 b 373.8 0.0 481.6 58.1 481.6 129.7 b 481.6 201.3 373.8 259.4 240.8 259.4 b 107.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(739.57,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(793.91,419.35)\q2\fnInter Black\b0\i1\fs138.22\bord7.54\shad0\1c&H5CC6FF&\3c&H160E10&\1a&HDD&\3a&HDD&\fsp-5.71\3c&H5CC6FF&\3a&HDD&\blur9.0}15
+{\an5\pos(793.91,419.35)\q2\fnInter Black\b0\i1\fs138.22\bord2.26\shad0\1c&H5CC6FF&\3c&H160E10&\1a&HC2&\3a&HC2&\fsp-5.71\3c&H5CC6FF&\blur3.0}15
+{\an5\pos(793.91,419.35)\q2\fnInter Black\b0\i1\fs138.22\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&HC2&\3a&HC2&\fsp-5.71}15
+{\an4\pos(875.13,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(875.13,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 3 in a row
+{\an7\pos(875.13,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(881.22,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(922.13,491.65)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Priyanka Raman…
+{\an7\pos(684.19,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 499.7 0 l 499.7 5 l 0 5
+{\an7\pos(684.19,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(704.08,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(723.96,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(743.85,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(763.74,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(783.62,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(803.51,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(823.39,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(843.28,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(863.16,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(883.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(902.93,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(922.82,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(942.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(962.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(982.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1002.36,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1022.25,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1042.13,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1062.02,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1081.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1101.79,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1121.67,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+{\an7\pos(1141.56,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 20.19 0 l 20.19 5 l 0 5
+flame enter-wildfire 9 684.1938003108734 287.0 1.0 1.0
+
+case total 15 3 0 1 1 0.72 Priyanka Ramanathan
+{\an7\pos(673.32,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 107.8 0.0 240.8 0.0 b 373.8 0.0 481.6 58.1 481.6 129.7 b 481.6 201.3 373.8 259.4 240.8 259.4 b 107.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(739.64,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(793.97,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-3.79\3c&H5CC6FF&\3a&H73&\blur9.0}15
+{\an5\pos(793.97,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79\3c&H5CC6FF&\blur3.0}15
+{\an5\pos(793.97,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79}15
+{\an4\pos(875.20,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(875.20,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 3 in a row
+{\an7\pos(875.20,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(881.29,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(922.20,491.65)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Priyanka Raman…
+{\an7\pos(684.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 499.7 0 l 499.7 5 l 0 5
+{\an7\pos(684.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(703.21,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(722.16,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(741.11,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(760.05,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(779.00,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(797.95,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(816.90,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(835.85,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(854.80,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(873.75,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(892.69,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(911.64,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(930.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(949.54,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(968.49,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(987.44,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(1006.38,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(1025.33,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(1044.28,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(1063.23,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(1082.18,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(1101.13,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+{\an7\pos(1120.08,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 19.25 0 l 19.25 5 l 0 5
+flame enter-wildfire 18 684.261015479876 287.0 1.0 1.0
+
+case total 15 3 0 1 1 2.6 Priyanka Ramanathan
+{\an7\pos(673.32,270.81)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H5A&\blur42.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 107.8 0.0 240.8 0.0 b 373.8 0.0 481.6 58.1 481.6 129.7 b 481.6 201.3 373.8 259.4 240.8 259.4 b 107.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(739.64,363.97)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(793.97,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord5.00\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-3.79\3c&H5CC6FF&\3a&H73&\blur9.0}15
+{\an5\pos(793.97,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord1.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79\3c&H5CC6FF&\blur3.0}15
+{\an5\pos(793.97,419.35)\q2\fnInter Black\b0\i1\fs91.70\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-3.79}15
+{\an4\pos(875.20,415.75)\q2\fnInter ExtraBold\b0\i1\fs41.14\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an4\pos(875.20,450.55)\q2\fnInter ExtraBold\b0\i1\fs27.83\bord2.00\shad0\1c&H83DFFF&\3c&H160E10&\1a&H00&\3a&H00&}and 3 in a row
+{\an7\pos(875.20,472.65)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(881.29,478.75)\p1\bord1.17\shad0\fscx17.92\fscy17.92\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(922.20,491.65)\q2\fnInter Black\b0\i0\fs33.88\bord2.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Priyanka Raman…
+{\an7\pos(684.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&HFFF2F8&\1a&HD1&}m 0 0 l 499.7 0 l 499.7 5 l 0 5
+{\an7\pos(684.26,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6B7AFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(698.32,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6C7EFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(712.37,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6D83FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(726.43,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6E87FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(740.48,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H6F8CFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(754.54,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7090FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(768.59,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7194FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(782.65,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7299FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(796.70,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H739DFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(810.76,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H74A2FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(824.81,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H75A6FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(838.87,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H76AAFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(852.92,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H78AFFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(866.98,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H79B3FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(881.03,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7AB7FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(895.09,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7BBCFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(909.14,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7CC0FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(923.20,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7DC5FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(937.25,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7EC9FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(951.31,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H7FCDFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(965.36,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H80D2FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(979.42,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H81D6FF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(993.47,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H82DBFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+{\an7\pos(1007.53,524.00)\p1\bord0\shad0\fscx100.00\fscy100.00\1c&H83DFFF&\1a&H00&}m 0 0 l 14.36 0 l 14.36 5 l 0 5
+flame wildfire 0 684.261015479876 287.0 1.0 1.0
+
+case total 15 3 0 1 1 8.3 Priyanka Ramanathan
+{\an7\pos(879.95,333.81)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H5A&\blur25.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 107.8 0.0 240.8 0.0 b 373.8 0.0 481.6 58.1 481.6 129.7 b 481.6 201.3 373.8 259.4 240.8 259.4 b 107.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(919.44,389.27)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(951.79,422.24)\q2\fnInter Black\b0\i1\fs54.60\bord2.98\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-2.26\3c&H5CC6FF&\3a&H73&\blur5.4}15
+{\an5\pos(951.79,422.24)\q2\fnInter Black\b0\i1\fs54.60\bord0.89\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-2.26\3c&H5CC6FF&\blur1.8}15
+{\an5\pos(951.79,422.24)\q2\fnInter Black\b0\i1\fs54.60\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-2.26}15
+{\an4\pos(1000.14,420.10)\q2\fnInter ExtraBold\b0\i1\fs24.49\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(1000.14,440.13)\p1\bord0\shad0\fscx59.54\fscy59.54\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1003.77,443.76)\p1\bord0.70\shad0\fscx10.67\fscy10.67\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1028.13,451.44)\q2\fnInter Black\b0\i0\fs20.17\bord1.19\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Priyanka Raman…
+flame wildfire 0 886.4654548491851 343.4445043628225 0.5953798970406989 1.0
+
+case total 15 3 0 1 1 30.0 Priyanka Ramanathan
+{\an7\pos(928.66,348.65)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H5A&\blur21.0\clip(0,206,1280,720)}m 0.0 129.7 b 0.0 58.1 107.8 0.0 240.8 0.0 b 373.8 0.0 481.6 58.1 481.6 129.7 b 481.6 201.3 373.8 259.4 240.8 259.4 b 107.8 259.4 0.0 201.3 0.0 129.7
+{\an7\pos(961.82,395.24)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H160E10&\1a&H00&}m 0.0 55.4 b 0.0 24.8 24.8 0.0 55.4 0.0 b 86.0 0.0 110.8 24.8 110.8 55.4 b 110.8 86.0 86.0 110.8 55.4 110.8 b 24.8 110.8 0.0 86.0 0.0 55.4
+{\an5\pos(988.99,422.93)\q2\fnInter Black\b0\i1\fs45.85\bord2.50\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H73&\3a&H73&\fsp-1.89\3c&H5CC6FF&\3a&H73&\blur4.5}15
+{\an5\pos(988.99,422.93)\q2\fnInter Black\b0\i1\fs45.85\bord0.75\shad0\1c&H5CC6FF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-1.89\3c&H5CC6FF&\blur1.5}15
+{\an5\pos(988.99,422.93)\q2\fnInter Black\b0\i1\fs45.85\bord0.00\shad0\1c&HFFFFFF&\3c&H160E10&\1a&H00&\3a&H00&\fsp-1.89}15
+{\an4\pos(1029.60,421.13)\q2\fnInter ExtraBold\b0\i1\fs20.57\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}songs tonight
+{\an7\pos(1029.60,435.20)\p1\bord0\shad0\fscx50.00\fscy50.00\1c&H83DFFF&\1a&H00&}m 0.0 19.0 b 0.0 8.5 8.5 0.0 19.0 0.0 b 29.5 0.0 38.0 8.5 38.0 19.0 b 38.0 29.5 29.5 38.0 19.0 38.0 b 8.5 38.0 0.0 29.5 0.0 19.0
+{\an7\pos(1032.65,438.25)\p1\bord0.58\shad0\fscx8.96\fscy8.96\1a&HFF&\3c&H160E10&\3a&H00&}m 24 66 l 24 18 l 60 48 l 84 48 l 120 18 l 120 66 b 120 93 99 114 72 114 b 45 114 24 93 24 66 b 24 93 45 114 72 114 b 99 114 120 93 120 66 l 120 18 l 84 48 l 60 48 l 24 18 l 24 66 m 48 72 l 54 72 l 48 72 m 90 72 l 96 72 l 90 72 m 66 90 l 72 96 l 78 90 l 72 96 l 66 90
+{\an4\pos(1053.10,444.70)\q2\fnInter Black\b0\i0\fs16.94\bord1.00\shad0\1c&HFFF2F8&\3c&H160E10&\1a&H00&\3a&H00&}Priyanka Raman…
+flame wildfire 117 934.130507739938 356.75 0.5 1.0
+

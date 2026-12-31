@@ -29,6 +29,7 @@ pub mod lyrics;
 pub mod normalization;
 pub mod notices;
 pub mod remembered;
+mod streak;
 mod subtitles;
 pub(crate) use join_qr::JoinQrOverlay;
 use normalization::{Leveling, Plan};

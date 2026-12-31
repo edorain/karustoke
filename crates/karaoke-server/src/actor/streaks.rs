@@ -8,6 +8,7 @@ use karaoke_protocol::{ServerMessage, VERSION, WireStreak, WireStreakKind};
 use tracing::debug;
 
 use super::Session;
+use crate::{tv_notices::TvMessage, tv_streak::StreakShow};
 
 /// The shortest run of songs back to back that shows a streak.
 const RUN_FROM: u32 = 2;
@@ -158,6 +159,31 @@ impl Session {
             );
         }
         self.broadcast_feature(&self.streak_frame());
+        self.show_streak_on_tv();
+    }
+
+    /// Hands the song's counter to the TV, with the singer's name and picture as they are now.
+    fn show_streak_on_tv(&self) {
+        let Some(sender) = &self.notices.sender else {
+            return;
+        };
+        let show = self.streaks.current.as_ref().and_then(|streak| {
+            let current = self.state.current()?;
+            let singer = current.entry.singer;
+            Some(Box::new(StreakShow {
+                token: current.play_token,
+                singer,
+                streak: *streak,
+                name: self
+                    .state
+                    .display_name(singer)
+                    .map_or_else(|| "Someone".to_owned(), |name| name.as_str().to_owned()),
+                picture: self.state.picture(singer).map(karaoke_core::Picture::get),
+            }))
+        });
+        if sender.try_send(TvMessage::Streak(show)).is_err() {
+            debug!("TV streak dropped because the player worker is busy");
+        }
     }
 
     /// The streak of the song that plays now, for a phone that just joined.
