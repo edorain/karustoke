@@ -88,9 +88,14 @@ impl Session {
         if current.play_token != token || elapsed.saturating_mul(2) < length {
             return;
         }
-        let song = current.entry.song.clone();
+        let (song, entry, singer) = (
+            current.entry.song.clone(),
+            current.entry.id,
+            current.entry.singer,
+        );
         tracing::debug!(song_id = song.as_str(), "song counted as sung");
         self.plays.record(token, &song);
+        self.count_streak(entry, singer);
     }
 }
 

@@ -50,6 +50,17 @@ VERIFIED in filesystem and server tests for S03. The blocking worker publishes s
 | System administration (reserved) | Host only when implemented | Deny |
 | End session (S06) | Physical TV or loopback Host listener only | Deny |
 
+## Phase 3 singer streaks
+
+Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks proposal](https://claude.ai/artifact/GJmqYmh8vUeNDSGsvNcsag).
+
+- **STK01** A song counts towards its singer's streaks once playback passes its halfway point, the rule that counts it as sung. A request counts once, however often it is restarted, undone after a skip or seeked back past halfway.
+- **STK02** A run is the singer's counted songs one after another. Another singer's counted song ends it. A song skipped before halfway or one that fails neither counts nor ends a run. A pause with an empty queue does not end it.
+- **STK03** Songs tonight count each singer's counted songs since the server started. Renaming keeps a singer's run and count. A singer the host removes loses both, and joining again starts at zero. A song counts for whoever sings it when it plays, including a song the host added for someone or moved to another singer. Each request has one singer.
+- **STK04** As a song starts, it earns a streak from the run and count it would make: 2 in a row or more (Campfire), 3 in a row or more (Wildfire, ticking up from the previous number), every 5th song tonight (Campfire on the 5th, 15th and so on) and every 10th (Wildfire). When both apply, the song count leads and the run is shown with it. A broken run shows nothing.
+- **STK05** Every phone hears the current song's streak, or none, as each song starts and on joining. The Now Playing line adds it beside the singer: "Mei on the mic · 2 in a row" or "· 5 songs tonight".
+- **STK06** `KARAOKE_STREAK_ENABLED=false` turns streaks off for the whole server; they are on when it is unset.
+
 ## Queue and playback
 
 - **Q01 CHANGE** Append each intentional request with a fresh EntryId and the authenticated singer. Allow duplicate singer/song pairs. If idle, promote the head immediately. Render the current entry, next pending entry and full ordered pending list from the same revision.

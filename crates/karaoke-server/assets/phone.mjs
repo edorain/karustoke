@@ -740,6 +740,15 @@ function ticket(element, current) {
     }
 }
 
+/** The current singer, and their streak when this song earns one (STK05). */
+function singerLine(current) {
+    const line = t("{singer} on the mic", { singer: singerName(current.singer_id) });
+    const streak = view.streak?.singer_id === current.singer_id ? view.streak : null;
+    if (!streak) return line;
+    const run = t("{count} in a row", { count: streak.number });
+    return `${line} · ${streak.kind === "total" ? t("{count} songs tonight", { count: streak.number }) : run}`;
+}
+
 function render(model, identity) {
     const previous = view;
     const previousMember = member;
@@ -761,7 +770,7 @@ function render(model, identity) {
     const paused = view.playback.type === "paused";
     write(playerLabel, !current ? t("Room is quiet") : loading ? t("Loading") : paused ? t("Paused") : t("Now playing"));
     write(currentTitle, current?.title ?? t("Ready to sing?"));
-    write(currentSinger, current ? t("{singer} on the mic", { singer: singerName(current.singer_id) }) : t("Pick a song"));
+    write(currentSinger, current ? singerLine(current) : t("Pick a song"));
     // UI08: the tile's level bars move while a song plays and rest while it is paused or loading.
     pick("player").dataset.playback = current ? view.playback.type : "idle";
     if (previous && previous.playback.entry?.entry_id !== current?.entry_id) slideIn(currentTitle.parentElement, 0, 10, 220);

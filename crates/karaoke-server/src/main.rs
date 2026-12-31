@@ -366,13 +366,14 @@ async fn start_library_actor(
             )
         })
         .unzip();
-    let (normalization, screen, lyrics) = start_player_worker(
+    let (normalization, mut screen, lyrics) = start_player_worker(
         workers,
         (store, audio),
         (config.mpv.clone(), join_url, lyric_style),
         (desired, seek_requests, tuning_requests),
         (tx, shutdown.clone()),
     );
+    screen.streaks = config.streaks;
     workers.spawn(async move {
         actor::run_with_workers(
             rx,
@@ -514,6 +515,7 @@ fn start_player_worker(
         join_qr,
         notices: Some(notices),
         lyric_style,
+        streaks: false,
     };
     ((analyzer, normalization), screen, lyrics)
 }
