@@ -1,5 +1,10 @@
 # Status
 
+## Loudness analysis reads FFmpeg's nan as silence (2026-12-31)
+
+- Found from the server log the human sent on 2026-12-31, after the named report errors went in: all four songs whose loudness analysis failed on every scan had a silent stretch where FFmpeg's ebur128 printed `S: nan` (and `M: nan` or `M:-150.1`) at a whole second. The parser rejected the whole report although the summary's integrated loudness, range and true peak were valid. A `nan`, `-nan` or `-inf` momentary or short-term level now reads as silence (-120.7 LUFS, the level FFmpeg prints for digital silence), so every second keeps its place in the gain curve and the waveform, and silence gets no gain and draws nothing.
+- VERIFIED. A new test uses the frame lines from the human's log. The error-message test that used `nan` as its unreadable example now uses a word, in a `test-change:` commit. UNVERIFIED. The four songs on his server; Check loudness again on one of them should now show its loudness.
+
 ## TV idle screen: Campfire flame and the wordmark (2026-12-31)
 
 - The human chose "Add Campfire" on 2026-12-31: his Open flame Campfire animation on the TV idle screen, and his wordmark in place of the TV font's name. libass overlays can't play an animation, so the flame is baked into the idle glow loops. `make-campfire-sheet.py` packs his animated WebP (183 frames at 25 a second, a 7.32-second loop) into `campfire-sheet.png` (76 px cells, so the mark is 44 px tall at 1280x720), and `make-idle-glow.py` overlays it at the spot the earlier libass mark used. The loops are now 29.28 seconds (the flame four times; the glow's motions still complete whole cycles) at 25 frames a second, and 1280x720 so the flame stays sharp; the glow is still drawn at 640x360 and scaled up. Medium is still the default width, and G still switches thin, medium, wide.
