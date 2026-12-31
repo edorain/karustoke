@@ -108,6 +108,26 @@ impl FileMediaStore {
         )
     }
 
+    /// Reads the artists and titles the local title parser found.
+    ///
+    /// # Errors
+    /// Returns an error for an inaccessible, oversized or nonregular file.
+    pub fn read_parsed_titles(&self) -> io::Result<Vec<u8>> {
+        self.read_private_settings(".karaoke-parsed-titles-v1")
+    }
+
+    /// Atomically replaces the artists and titles the local title parser found.
+    ///
+    /// # Errors
+    /// Returns an error if they cannot be committed.
+    pub fn write_parsed_titles(&self, bytes: &[u8]) -> io::Result<()> {
+        self.write_private_settings(
+            ".karaoke-parsed-titles-v1",
+            ".karaoke-parsed-titles-v1.new",
+            bytes,
+        )
+    }
+
     /// Reads when each song was last sung.
     ///
     /// # Errors

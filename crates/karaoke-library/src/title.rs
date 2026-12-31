@@ -50,6 +50,38 @@ pub fn title_parts(raw: &str) -> TitleParts {
     }
 }
 
+/// A local model's split of a display title, when it holds up.
+///
+/// The artist and the song title must each be written in the title, apart and
+/// unchanged apart from case, so the model cannot add, translate or invent a
+/// name. The result stays unsure.
+#[must_use]
+pub fn checked_split(raw: &str, artist: Option<&str>, title: &str) -> Option<TitleParts> {
+    let (artist, title) = (artist?.trim(), title.trim());
+    let folded = fold(raw);
+    let (artist_key, title_key) = (fold(artist), fold(title));
+    let written = |part: &str| !part.is_empty() && folded.contains(part);
+    if !written(&artist_key) || !written(&title_key) || artist_key == title_key {
+        return None;
+    }
+    if artist_key.contains(&title_key) || title_key.contains(&artist_key) {
+        return None;
+    }
+    let script = script_of(title)
+        .or_else(|| script_of(artist))
+        .unwrap_or(Script::Other);
+    Some(TitleParts {
+        artist: Some(artist.to_owned()),
+        title: title.to_owned(),
+        script,
+        sure: false,
+    })
+}
+
+fn fold(text: &str) -> String {
+    text.chars().flat_map(char::to_lowercase).collect()
+}
+
 /// A guessed artist, song title and whether the guess is sure.
 type Guess = (Option<String>, String, bool);
 

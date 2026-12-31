@@ -717,3 +717,36 @@ fn songs_file_under_the_letter_their_order_uses() {
         "a host's name"
     );
 }
+
+#[test]
+fn a_local_model_split_is_kept_only_when_both_parts_are_in_the_title() {
+    use crate::checked_split;
+    let split = checked_split("周杰伦 晴天 KTV伴奏", Some("周杰伦"), "晴天").expect("both written");
+    assert_eq!(split.artist.as_deref(), Some("周杰伦"));
+    assert_eq!(split.title, "晴天");
+    assert!(!split.sure, "a model's guess stays unsure");
+    assert!(
+        checked_split("Adele Hello karaoke", Some("adele"), "HELLO").is_some(),
+        "case aside"
+    );
+    assert!(
+        checked_split("晴天 KTV", Some("周杰伦"), "晴天").is_none(),
+        "an artist not in the title"
+    );
+    assert!(
+        checked_split("Jay Chou Sunny Day", Some("Jay Chou"), "晴天").is_none(),
+        "a translation"
+    );
+    assert!(
+        checked_split("Hello", None, "Hello").is_none(),
+        "no artist adds nothing"
+    );
+    assert!(
+        checked_split("Hello Hello", Some("Hello"), "Hello").is_none(),
+        "the same text twice"
+    );
+    assert!(
+        checked_split("Adele Hello", Some(" "), "Hello").is_none(),
+        "a blank artist"
+    );
+}

@@ -63,25 +63,55 @@ fn decode(bytes: &[u8]) -> io::Result<Names> {
     Ok(names)
 }
 
-fn load(store: &FileMediaStore) -> Names {
-    match store.read_song_names().and_then(|bytes| decode(&bytes)) {
-        Ok(names) => names,
-        Err(error) => {
-            tracing::warn!(%error, "could not read song names");
-            Names::new()
+/// Which file a set of names lives in.
+#[derive(Clone, Copy)]
+enum Kind {
+    /// Names a host gave.
+    Given,
+    /// Splits the local title parser found, keyed by song and title.
+    Parsed,
+}
+
+impl Kind {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Given => "song names",
+            Self::Parsed => "parsed titles",
+        }
+    }
+
+    fn read(self, store: &FileMediaStore) -> io::Result<Vec<u8>> {
+        match self {
+            Self::Given => store.read_song_names(),
+            Self::Parsed => store.read_parsed_titles(),
+        }
+    }
+
+    fn write(self, store: &FileMediaStore, bytes: &[u8]) -> io::Result<()> {
+        match self {
+            Self::Given => store.write_song_names(bytes),
+            Self::Parsed => store.write_parsed_titles(bytes),
         }
     }
 }
 
-pub(crate) async fn start(
+async fn start_kind(
     workers: &mut JoinSet<io::Result<()>>,
     store: &FileMediaStore,
+    kind: Kind,
 ) -> Option<Persistence> {
     let source = store.clone();
-    let names = match tokio::task::spawn_blocking(move || load(&source)).await {
-        Ok(names) => names,
+    let loaded =
+        tokio::task::spawn_blocking(move || kind.read(&source).and_then(|bytes| decode(&bytes)))
+            .await;
+    let names = match loaded {
+        Ok(Ok(names)) => names,
+        Ok(Err(error)) => {
+            tracing::warn!(%error, "could not read {}", kind.label());
+            Names::new()
+        }
         Err(error) => {
-            tracing::warn!(%error, "could not load song names");
+            tracing::warn!(%error, "could not load {}", kind.label());
             return None;
         }
     };
@@ -91,13 +121,29 @@ pub(crate) async fn start(
     workers.spawn_blocking(move || {
         while runtime.block_on(saved.changed()).is_ok() {
             let names = saved.borrow_and_update().clone();
-            if let Err(error) = store.write_song_names(&encode(&names)) {
-                tracing::warn!(%error, "could not save song names");
+            if let Err(error) = kind.write(&store, &encode(&names)) {
+                tracing::warn!(%error, "could not save {}", kind.label());
             }
         }
         Ok(())
     });
     Some((names, sender))
+}
+
+/// Loads the names a host gave and saves each change.
+pub(crate) async fn start(
+    workers: &mut JoinSet<io::Result<()>>,
+    store: &FileMediaStore,
+) -> Option<Persistence> {
+    start_kind(workers, store, Kind::Given).await
+}
+
+/// Loads the splits the local title parser found and saves each new one.
+pub(crate) async fn start_parsed(
+    workers: &mut JoinSet<io::Result<()>>,
+    store: &FileMediaStore,
+) -> Option<Persistence> {
+    start_kind(workers, store, Kind::Parsed).await
 }
 
 /// What a host's edit does to a song's name.

@@ -12,8 +12,12 @@ use crate::song_names;
 
 #[derive(Debug, Default)]
 pub(super) struct Names {
-    names: song_names::Names,
+    host: song_names::Names,
     persistence: Option<watch::Sender<song_names::Names>>,
+    /// Splits the local title parser found, by song and the title it split,
+    /// so a rename asks again. An empty title records a title it could not split.
+    pub(super) parsed: song_names::Names,
+    pub(super) parsed_persistence: Option<watch::Sender<song_names::Names>>,
 }
 
 impl Names {
@@ -22,23 +26,49 @@ impl Names {
         names: song_names::Names,
         persistence: watch::Sender<song_names::Names>,
     ) {
-        self.names = names;
+        self.host = names;
         self.persistence = Some(persistence);
     }
 
+    /// Takes the splits the local title parser found, when it is on.
+    pub(super) fn configure_parsed(&mut self, parsed: Option<song_names::Persistence>) {
+        if let Some((names, persistence)) = parsed {
+            self.parsed = names;
+            self.parsed_persistence = Some(persistence);
+        }
+    }
+
     pub(super) fn given(&self, song: &SongId) -> Option<&GivenName> {
-        self.names.get(&key(song))
+        self.host.get(&key(song))
+    }
+
+    /// The local title parser's split of the song's current title, when it found one.
+    pub(super) fn parsed(&self, song: &Song) -> Option<&GivenName> {
+        self.parsed
+            .get(&parsed_key(song))
+            .filter(|name| !name.title.is_empty())
+    }
+
+    /// The name the Songs page orders and searches by: a host's, else the
+    /// local title parser's.
+    pub(super) fn shown(&self, song: &Song) -> Option<&GivenName> {
+        self.given(&song.id).or_else(|| self.parsed(song))
     }
 
     fn set(&mut self, song: &SongId, name: Option<GivenName>) {
         match name {
-            Some(name) => self.names.insert(key(song), name),
-            None => self.names.remove(&key(song)),
+            Some(name) => self.host.insert(key(song), name),
+            None => self.host.remove(&key(song)),
         };
         if let Some(persistence) = &self.persistence {
-            persistence.send_replace(self.names.clone());
+            persistence.send_replace(self.host.clone());
         }
     }
+}
+
+/// Where the local title parser's split of a song's current title is kept.
+pub(super) fn parsed_key(song: &Song) -> String {
+    format!("{}\u{0}{}", key(&song.id), song.title)
 }
 
 impl Session {

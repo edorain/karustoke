@@ -49,12 +49,22 @@ impl Library {
 
     /// Orders the catalog by the names a host gave, where given.
     pub(super) fn reorder(&mut self, names: &super::song_details::Names) {
-        self.catalog.reorder(|song| names.given(&song.id).cloned());
+        self.catalog.reorder(|song| names.shown(song).cloned());
     }
 
     /// The catalogued song with this ID, if any.
     pub(super) fn song(&self, id: &SongId) -> Option<&Song> {
         self.catalog.search("").find(|song| &song.id == id)
+    }
+
+    /// Every catalogued song, in title order.
+    pub(super) fn songs(&self) -> impl Iterator<Item = &Song> {
+        self.catalog.search("")
+    }
+
+    /// What `YouTube` reported for the song, when it is a download with details.
+    pub(super) fn youtube(&self, song: &Song) -> Option<&YoutubeDetails> {
+        song.video_id().and_then(|video| self.youtube.get(video))
     }
 
     pub(super) fn song_ids(&self) -> impl Iterator<Item = &SongId> {
@@ -329,14 +339,18 @@ fn page_songs<'a>(
             LibrarySong {
                 song_id: song.id.as_str().to_owned(),
                 title: song.title.clone(),
-                parsed: parsed_title(&song.title, youtube, known.names.given(&song.id)),
+                parsed: parsed_title(
+                    &song.title,
+                    youtube,
+                    (known.names.given(&song.id), known.names.parsed(song)),
+                ),
                 youtube: youtube.map(wire_youtube),
                 added: known.added.get(&song.id).copied(),
                 plays: known.plays.count(&song.id),
                 last_sung: known.plays.last_sung(&song.id),
                 letter: karaoke_library::title_letter(
                     &song.title,
-                    known.names.given(&song.id).map(|name| name.title.as_str()),
+                    known.names.shown(song).map(|name| name.title.as_str()),
                 ),
                 quality: known.qualities.get(&song.id),
             }
@@ -345,12 +359,16 @@ fn page_songs<'a>(
 }
 
 /// A host's name first, then `YouTube`'s own artist and track when it lists
-/// both, otherwise the rules' guess. Cheap enough to run for each page, so it
-/// needs no cache and always follows a rename.
+/// both, then the local title parser's split, otherwise the rules' guess.
+/// Cheap enough to run for each page, so it needs no cache and always
+/// follows a rename.
 fn parsed_title(
     title: &str,
     youtube: Option<&YoutubeDetails>,
-    given: Option<&karaoke_library::GivenName>,
+    (given, parsed): (
+        Option<&karaoke_library::GivenName>,
+        Option<&karaoke_library::GivenName>,
+    ),
 ) -> WireTitleParts {
     let found = given
         .map(|name| (name.artist.as_deref(), name.title.as_str()))
@@ -359,15 +377,23 @@ fn parsed_title(
                 .and_then(YoutubeDetails::song)
                 .map(|(artist, track)| (Some(artist), track))
         });
-    let parts = found.map_or_else(
-        || title_parts(title),
-        |(artist, track)| TitleParts {
-            artist: artist.map(str::to_owned),
-            script: title_parts(track).script,
-            title: track.to_owned(),
-            sure: true,
-        },
-    );
+    let guessed = || {
+        parsed.map_or_else(
+            || title_parts(title),
+            |name| TitleParts {
+                artist: name.artist.clone(),
+                script: title_parts(&name.title).script,
+                title: name.title.clone(),
+                sure: false,
+            },
+        )
+    };
+    let parts = found.map_or_else(guessed, |(artist, track)| TitleParts {
+        artist: artist.map(str::to_owned),
+        script: title_parts(track).script,
+        title: track.to_owned(),
+        sure: true,
+    });
     WireTitleParts {
         artist: parts.artist,
         title: parts.title,

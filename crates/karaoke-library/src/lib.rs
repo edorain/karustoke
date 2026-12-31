@@ -10,7 +10,7 @@ mod tests;
 
 pub use catalog::{Catalog, GivenName, title_letter};
 pub use filesystem::{FileMediaStore, SongRename, SubtitleCandidate, YoutubeRecord};
-pub use title::{Script, TitleParts, title_parts};
+pub use title::{Script, TitleParts, checked_split, title_parts};
 pub use youtube::{DETAILS_FOLDER, YoutubeDetails};
 
 use std::{io, path::PathBuf};

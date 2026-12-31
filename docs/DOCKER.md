@@ -180,6 +180,20 @@ The [phone and TV walkthrough](manual-checks.md#phase-2-instrumental-preparation
 
 The worker starts preparing the library on startup and gives the current and queued songs first chance at the next open slot. To set a different FLAC storage budget, specify `KARAOKE_SEPARATOR_CACHE_BYTES` in `.env`. The default is 2 GiB. Allow up to 1 GiB more for the helper’s temporary PCM files while a job runs. The cache retains ready tracks when the limit is reached. Host **Rescan** retries failed songs and checks whether space has opened. The first scan after a model or settings change retires the previous model's cached results.
 
+## Split hard titles with a local model
+
+Some video titles follow no pattern the title rules know, so the Songs page shows them with no artist. To have a local model split those titles, add the address of an Ollama server to `.env`, then run `./install.sh` or `docker compose up -d` again:
+
+```bash
+KARAOKE_OLLAMA_URL=http://omanja:11434
+# Optional; qwen3:8b is used when this is left out.
+KARAOKE_OLLAMA_MODEL=qwen3:8b
+```
+
+The karaoke service shares the host network, so an Ollama server on the same machine is also reachable at `http://127.0.0.1:11434`. Pull the model on that server first with `ollama pull qwen3:8b`. The parser is off when `KARAOKE_OLLAMA_URL` is unset or empty.
+
+It asks about one title at a time, only for titles the rules left unsure and that neither a host's Edit nor `YouTube` named, and only while no download runs or waits and no instrumental is being made. Each request asks Ollama to unload the model when it answers, so the GPU is free for vocal separation. An answer shows only when its artist and song name are both written in the title, so the model cannot invent or translate a name; a host's Edit still wins. Answers are kept in `.karaoke-parsed-titles-v1` in the song library, and an unreachable server pauses the parser for 15 minutes. Look for `local title parser` in the logs.
+
 ## Logs
 
 `docker compose logs --since 10m --tail 200 karaoke guest-socket guest-publish` shows recent activity from the server and both relay services. The startup banner goes to stdout and the server's `tracing` events go to stderr. Compose includes both streams. In listener events, `origin` is the browser address and `bind_address` is the socket the server opened. The guest bind address of `127.0.0.1:18787` is the internal relay target.

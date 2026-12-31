@@ -1,5 +1,10 @@
 # Status
 
+## Local title parser (2026-12-31)
+
+- Asked by the human on 2026-12-30 ("Can we consider a local AI model to be part of parser?") and built after "Build all" on 2026-12-31; their Ollama runs at `http://omanja:11434`. LIB21: off unless `KARAOKE_OLLAMA_URL` is set; Compose passes it and `KARAOKE_OLLAMA_MODEL` from `.env`; DOCKER.md says how.
+- VERIFIED. New tests: the request body, reading an answer, the check that keeps only names written in the title, the setting's defaults and refusals, the actor asking only about unsure titles while idle and dropping invented answers, and a curl round trip to a stand-in HTTP server. Formatting, clippy and the workspace tests pass locally. UNVERIFIED. A real answer from Ollama and how many titles it splits well; whether `qwen3:8b` honours `think: false` on the human's Ollama version.
+
 ## Letter headings and Not sung in a while (2026-12-31)
 
 - Asked by the human on 2026-12-31 ("Build all" for the Songs redesign's leftovers). LIB19: sticky A to Z headings over the song list, Chinese under pinyin. LIB20: last sung times kept in `.karaoke-last-sung-v1`, and a Not sung in a while row for songs left for 30 days.
