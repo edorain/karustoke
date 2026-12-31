@@ -668,6 +668,7 @@ fn reconcile(
         ready: ready.iter().cloned().collect(),
         failed: BTreeSet::new(),
         available: true,
+        full: false,
     });
 }
 
@@ -712,6 +713,7 @@ fn full_cache_keeps_ready_songs_and_waits_for_reconciliation_after_host_rescan()
         ready: BTreeSet::from([a]),
         failed: BTreeSet::new(),
         available: true,
+        full: false,
     });
     fake.assert_idle();
     reconcile(&mut session, &mut updates, &[]);
