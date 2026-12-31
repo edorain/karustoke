@@ -1,6 +1,6 @@
 services:
   karaoke:
-    image: &instrumental-image karaoke:instrumentals-roformer
+    image: karaoke:instrumentals-roformer
     build:
       target: instrumentals-roformer
     gpus: all
@@ -21,9 +21,3 @@ services:
         read_only: true
         bind:
           create_host_path: false
-
-  guest-socket:
-    image: *instrumental-image
-
-  guest-publish:
-    image: *instrumental-image

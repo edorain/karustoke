@@ -114,7 +114,6 @@ for name in guest_port host_port; do
     [[ $value =~ ^[0-9]{1,5}$ ]] && ((10#$value >= 1 && 10#$value <= 65535)) ||
         fail "Invalid Compose configuration: KARAOKE_${name^^} must be a port from 1 to 65535."
 done
-((10#$host_port != 18787)) || fail 'Invalid Compose configuration: port 18787 is reserved for the internal relay.'
 
 absolute_path() {
     local value=$1
@@ -378,7 +377,8 @@ if [[ $preset != 4 ]]; then
     "${docker_cmd[@]}" compose run --rm --no-deps --entrypoint "/usr/local/bin/$separator" karaoke --check ||
         fail 'Instrumental readiness check failed. Rerun ./install.sh to retry or select another preset.'
 fi
-"${docker_cmd[@]}" compose up -d --no-build || fail 'Startup failed. Inspect docker compose logs karaoke, then retry.'
+# Remove the guest relay containers an earlier layout left, which would hold the LAN port.
+"${docker_cmd[@]}" compose up -d --no-build --remove-orphans || fail 'Startup failed. Inspect docker compose logs karaoke, then retry.'
 guest_origin=http://${selected[KARAOKE_LAN_IP]}:$guest_port
 host_origin=http://127.0.0.1:$host_port
 # The server can take a moment to initialize, especially with instrumental assets.
