@@ -71,9 +71,10 @@ const OLLAMA_TIMEOUT: Knob = knob("KARAOKE_OLLAMA_TIMEOUT_SECS", 180, (10, 3600)
 const NEW_DAYS: Knob = knob("KARAOKE_NEW_DAYS", 7, (1, 365), 1);
 const NOT_SUNG_DAYS: Knob = knob("KARAOKE_NOT_SUNG_DAYS", 30, (1, 3650), 1);
 const FAVOURITE_PLAYS: Knob = knob("KARAOKE_FAVOURITE_PLAYS", 2, (1, 1000), 1);
+const LIBRARY_LIMIT: Knob = knob("KARAOKE_LIBRARY_LIMIT_GB", 0, (0, 1_000_000), 1);
 
 /// Every setting, in the order `deploy/docker/example.env` lists them.
-pub(crate) const KNOBS: [&Knob; 21] = [
+pub(crate) const KNOBS: [&Knob; 22] = [
     &LYRICS_OFFSET_LIMIT,
     &VIDEO_OFFSET_LIMIT,
     &PITCH_LIMIT,
@@ -95,6 +96,7 @@ pub(crate) const KNOBS: [&Knob; 21] = [
     &NEW_DAYS,
     &NOT_SUNG_DAYS,
     &FAVOURITE_PLAYS,
+    &LIBRARY_LIMIT,
 ];
 
 /// The settings' text as read from the configuration file and environment.
@@ -187,6 +189,8 @@ pub(crate) struct Settings {
     pub(crate) not_sung_days: u32,
     /// Plays before a song shows in Favourites.
     pub(crate) favourite_plays: u32,
+    /// Size the song library may reach, in gigabytes (10^9 bytes); 0 means no limit.
+    pub(crate) library_limit_gb: u32,
 }
 
 impl Default for Settings {
@@ -229,7 +233,14 @@ impl Settings {
             new_days: number(&NEW_DAYS),
             not_sung_days: number(&NOT_SUNG_DAYS),
             favourite_plays: number(&FAVOURITE_PLAYS),
+            library_limit_gb: number(&LIBRARY_LIMIT),
         }
+    }
+
+    /// The library's size limit in bytes, when the host set one.
+    pub(crate) fn library_limit_bytes(&self) -> Option<u64> {
+        Some(u64::from(self.library_limit_gb).saturating_mul(1_000_000_000))
+            .filter(|bytes| *bytes > 0)
     }
 
     /// Whether a tuning change stays inside the host's limits. Loops and track

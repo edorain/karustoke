@@ -182,6 +182,7 @@ export function createSessionClient({
     onTuning = () => {},
     onSubtitles = () => {},
     onLoudness = () => {},
+    onLibrarySpace = () => {},
     onBuild = () => {},
     onUpdated = () => {},
     onEnded = () => {},
@@ -342,6 +343,9 @@ export function createSessionClient({
                 case "normalization_settings":
                 case "normalization":
                     if (ready) onLoudness(frame);
+                    break;
+                case "library_space":
+                    if (ready) onLibrarySpace(frame);
                     break;
                 case "seek_range":
                 case "seek_failed":

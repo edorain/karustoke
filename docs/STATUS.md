@@ -1,5 +1,12 @@
 # Status
 
+## Library size limit: the host picks which least-sung songs to delete (2026-12-31)
+
+- Asked by the human on 2026-12-31 ("Ask first", after asking whether least-sung songs could be deleted so the library cannot grow without limit). LIB10.
+- Implemented. New setting `KARAOKE_LIBRARY_LIMIT_GB` (default 0, no limit; in compose.yaml and example.env). The library worker sends each song file's size after every scan (downloads trigger one). The actor sends hosts a `library_space` frame on connect and whenever the size, the catalog or the sung order changes, with up to 50 least-sung songs while over. Host Library shows a short section with just enough of them to get under, leaving out playing and queued songs, each with Delete through the existing confirmation. The copy says a deleted song must be downloaded again and YouTube may block it.
+- VERIFIED. New tests: the frame's wire shape; the actor's order, hosts-only delivery, back under after a delete and no repeat for an unchanged size; nothing without a limit; and the phone's choice of songs and size text. Settings tests cover compose.yaml and example.env. Formatting, clippy, `cargo test --workspace` (the known karaoke-jobs cache test still fails under `cargo test`, on main too), docs and the node tests pass locally.
+- UNVERIFIED. Physical phones and Omanja. Sizes count the MP4s only, not subtitles or cached lyrics.
+
 ## Instrumental cache full: queued songs take the place of the ones sung longest ago (2026-12-31)
 
 - Decided by the human on 2026-12-31 ("Agree" to removing the instrumentals sung least recently, never the playing or queued songs). VOC09 revised.

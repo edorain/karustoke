@@ -113,6 +113,7 @@ impl Session {
         tracing::debug!(song_id = song.as_str(), "song counted as sung");
         self.plays.record(token, &song);
         self.plays.record_singer(singer);
+        self.refresh_library_space();
         self.count_streak(entry, singer);
     }
 }

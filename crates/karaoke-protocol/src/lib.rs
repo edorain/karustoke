@@ -48,7 +48,8 @@ pub use library::{
 };
 pub use server::{
     ErrorCode, ServerMessage, WireAudioMode, WireDownloadCopy, WireDownloadJob, WireDownloadStatus,
-    WireInstrumentalStatus, WireLoudness, WireRejection, WireRole, decode_server, encode_server,
+    WireInstrumentalStatus, WireLoudness, WireRejection, WireRole, WireSpareSong, decode_server,
+    encode_server,
 };
 pub use token::{InvalidToken, SessionToken};
 pub use view::{EntryView, PlaybackView, PublicState, SingerView, WireEvent, WireFailure};

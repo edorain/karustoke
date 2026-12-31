@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
-import { audioSwitch, autoSwitched, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, formatSize, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, spareSongs, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, sungDate, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
@@ -497,6 +497,23 @@ test("a full instrumental cache says which songs wait to be queued and which hav
         { status: "no_room", count: 2 },
         { status: "failed", count: 1 },
     ]);
+});
+
+test("past the library limit the host is offered just enough least-sung songs, never queued ones (LIB10)", () => {
+    const songs = [
+        { song_id: "never.mp4", size_bytes: 30 },
+        { song_id: "queued.mp4", size_bytes: 50 },
+        { song_id: "old.mp4", size_bytes: 20 },
+        { song_id: "recent.mp4", size_bytes: 40 },
+    ];
+    assert.equal(spareSongs({ used_bytes: 90, limit_bytes: 100, songs: [] }, new Set()), null, "within the limit");
+    assert.equal(spareSongs(null, new Set()), null);
+    assert.deepEqual(spareSongs({ used_bytes: 140, limit_bytes: 100, songs }, new Set(["queued.mp4"])).map(song => song.song_id),
+        ["never.mp4", "old.mp4"], "30 + 20 brings 140 under 100 once the queued song is left out");
+    assert.deepEqual(spareSongs({ used_bytes: 140, limit_bytes: 100, songs: [songs[1]] }, new Set(["queued.mp4"])), [],
+        "over the limit with nothing to offer");
+    assert.equal(formatSize(850e6), "850 MB");
+    assert.equal(formatSize(52.34e9), "52.3 GB");
 });
 
 test("the Original and Instrumental switch is a disabled landmark while nothing can change", () => {
