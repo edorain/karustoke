@@ -1,17 +1,21 @@
 //! Validated units for independent pitch and tempo adjustment.
 
-/// Pitch shift in whole semitones, between -6 and +6.
+/// Pitch shift in whole semitones, at most an octave either way.
+///
+/// The host's configured range, ±6 unless changed, is checked by the server.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Semitones(i8);
 
 impl Semitones {
     /// No pitch shift.
     pub const NEUTRAL: Self = Self(0);
+    /// The widest shift any configuration may allow.
+    pub const LIMIT: i8 = 12;
 
-    /// Validates the approved pitch range.
+    /// Validates a shift within an octave.
     #[must_use]
     pub const fn new(value: i8) -> Option<Self> {
-        if value >= -6 && value <= 6 {
+        if value >= -Self::LIMIT && value <= Self::LIMIT {
             Some(Self(value))
         } else {
             None
@@ -25,18 +29,24 @@ impl Semitones {
     }
 }
 
-/// Playback tempo as a whole percentage, between 75 and 125.
+/// Playback tempo as a whole percentage, between half and double speed.
+///
+/// The host's configured range, 75 to 125 unless changed, is checked by the server.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Tempo(u8);
 
 impl Tempo {
     /// Original playback speed.
     pub const NORMAL: Self = Self(100);
+    /// The slowest tempo any configuration may allow.
+    pub const SLOWEST: u8 = 50;
+    /// The fastest tempo any configuration may allow.
+    pub const FASTEST: u8 = 200;
 
-    /// Validates the approved tempo range.
+    /// Validates a tempo between half and double speed.
     #[must_use]
     pub const fn new(percent: u8) -> Option<Self> {
-        if percent >= 75 && percent <= 125 {
+        if percent >= Self::SLOWEST && percent <= Self::FASTEST {
             Some(Self(percent))
         } else {
             None
@@ -106,18 +116,25 @@ impl PracticeLoop {
     }
 }
 
-/// Signed video timing relative to audio, in 50 ms increments.
+/// Signed video timing relative to audio, in 50 ms increments, at most 30 s either way.
+///
+/// The host's configured range, ±2 s unless changed, is checked by the server.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct VideoOffset(i16);
 
 impl VideoOffset {
     /// Original audio/video timing.
     pub const NEUTRAL: Self = Self(0);
+    /// The widest offset any configuration may allow, in milliseconds.
+    pub const LIMIT_MS: i16 = 30_000;
 
-    /// Validates the approved range and step size.
+    /// Validates the step size and the widest range.
     #[must_use]
     pub const fn new(milliseconds: i16) -> Option<Self> {
-        if milliseconds >= -2000 && milliseconds <= 2000 && milliseconds % 50 == 0 {
+        if milliseconds >= -Self::LIMIT_MS
+            && milliseconds <= Self::LIMIT_MS
+            && milliseconds % 50 == 0
+        {
             Some(Self(milliseconds))
         } else {
             None
@@ -149,18 +166,26 @@ impl SubtitleChoice {
     }
 }
 
-/// Signed lyric timing in 50 ms increments, independent of video timing.
+/// Signed lyric timing in 50 ms increments, independent of video timing, at most 30 s
+/// either way.
+///
+/// The host's configured range, ±15 s unless changed, is checked by the server.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct LyricOffset(i16);
 
 impl LyricOffset {
     /// Original subtitle timing.
     pub const NEUTRAL: Self = Self(0);
+    /// The widest offset any configuration may allow, in milliseconds.
+    pub const LIMIT_MS: i16 = 30_000;
 
-    /// Validates a signed offset between -15000 and +15000 ms.
+    /// Validates the step size and the widest range.
     #[must_use]
     pub const fn new(milliseconds: i16) -> Option<Self> {
-        if milliseconds >= -15000 && milliseconds <= 15000 && milliseconds % 50 == 0 {
+        if milliseconds >= -Self::LIMIT_MS
+            && milliseconds <= Self::LIMIT_MS
+            && milliseconds % 50 == 0
+        {
             Some(Self(milliseconds))
         } else {
             None

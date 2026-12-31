@@ -72,6 +72,9 @@ mod singers_tests;
 mod song_details;
 #[cfg(test)]
 mod song_details_tests;
+mod streaks;
+#[cfg(test)]
+mod streaks_tests;
 #[cfg(test)]
 mod subtitle_tests;
 mod subtitles;
@@ -285,6 +288,7 @@ pub(crate) struct Session {
     normalization: normalization::Normalization,
     qualities: quality::Qualities,
     plays: plays::Plays,
+    streaks: streaks::Streaks,
     names: song_details::Names,
     title_parser: parsed_titles::TitleParser,
     player: Option<watch::Sender<Desired>>,
@@ -325,6 +329,7 @@ impl Session {
             normalization: normalization::Normalization::default(),
             qualities: quality::Qualities::default(),
             plays: plays::Plays::default(),
+            streaks: streaks::Streaks::default(),
             names: song_details::Names::default(),
             title_parser: parsed_titles::TitleParser::default(),
             player: None,
@@ -452,6 +457,9 @@ impl Session {
             }
         }
         if let Some(frame) = self.seek_snapshot() {
+            outbound.try_send(frame).ok()?;
+        }
+        if let Some(frame) = self.streak_snapshot() {
             outbound.try_send(frame).ok()?;
         }
         for frame in self.waveform_snapshot() {
@@ -676,7 +684,7 @@ impl Session {
         if matches!(intent, Intent::SetJoinQr { .. }) && self.join_qr.is_none() {
             return Outcome::Rejected(WireRejection::InvalidCommand);
         }
-        let command = match Command::try_from(intent.clone()) {
+        let command = match Command::try_from(intent.clone()).and_then(tuning::admit) {
             Ok(command) => command,
             Err(reason) => return Outcome::Rejected(reason),
         };
@@ -848,9 +856,7 @@ impl Session {
             false
         });
         if load_changed {
-            self.publish_audio();
-            self.publish_tuning();
-            self.update_normalization();
+            self.publish_load();
         }
         if catalog_changed {
             self.prune_tuning();
@@ -858,6 +864,14 @@ impl Session {
             self.reconcile_loudness();
         }
         self.schedule_instrumental();
+    }
+
+    /// Tells phones what belongs to the song that now loads, or that nothing does.
+    fn publish_load(&mut self) {
+        self.publish_audio();
+        self.publish_tuning();
+        self.update_normalization();
+        self.publish_streak();
     }
 
     fn forget_removed(&mut self, events: &[Event]) {
@@ -872,6 +886,7 @@ impl Session {
             let Event::SingerRemoved(singer) = event else {
                 continue;
             };
+            self.streaks.forget(*singer);
             self.tokens.retain(|_, owner| owner != singer);
             self.receipts.remove(singer);
             let removed: Vec<ConnectionId> = self
@@ -1052,6 +1067,8 @@ pub(crate) struct TvChannels {
     pub(crate) join_qr: Option<watch::Sender<bool>>,
     pub(crate) notices: Option<mpsc::Sender<crate::tv_notices::TvMessage>>,
     pub(crate) lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
+    /// Whether songs show singer streaks (`KARAOKE_STREAK_ENABLED`).
+    pub(crate) streaks: bool,
 }
 
 impl Session {
@@ -1090,6 +1107,7 @@ pub(crate) async fn run_with_workers(
     }
     session.notices.sender = workers.screen.notices;
     session.lyric_style = workers.screen.lyric_style;
+    session.streaks.enabled = workers.screen.streaks;
     session.lyrics.workers = workers.lyrics;
     session.seek.worker = seeks;
     session.tuning.worker = tuning;

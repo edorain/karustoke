@@ -2,13 +2,14 @@ use std::{fs, path::Path};
 
 use crate::{DownloadOptions, DownloadQuality};
 
-use super::{YtDlp, file_name};
+use super::{DownloadSettings, YtDlp, file_name};
 
 #[test]
 fn selected_download_options_map_to_fixed_formats_and_creator_caption_arguments() {
     let adapter = YtDlp {
         root: "unused".into(),
         binary: "yt-dlp".to_owned(),
+        settings: DownloadSettings::default(),
     };
     for (quality, format) in [
         (
@@ -79,6 +80,7 @@ fn downloads_pace_their_requests_to_youtube() {
     let adapter = YtDlp {
         root: "unused".into(),
         binary: "yt-dlp".to_owned(),
+        settings: DownloadSettings::default(),
     };
     let command = adapter.command(
         Path::new("payload.mp4"),
@@ -101,6 +103,7 @@ fn downloads_ask_for_youtube_details_before_the_title() {
     let adapter = YtDlp {
         root: "unused".into(),
         binary: "yt-dlp".to_owned(),
+        settings: DownloadSettings::default(),
     };
     let command = adapter.command(
         Path::new("work/payload.mp4"),
@@ -137,6 +140,7 @@ fn downloads_ask_for_a_jpeg_cover_before_the_payload_output() {
     let adapter = YtDlp {
         root: "unused".into(),
         binary: "yt-dlp".to_owned(),
+        settings: DownloadSettings::default(),
     };
     let command = adapter.command(
         Path::new("work/payload.mp4"),
@@ -167,6 +171,7 @@ fn a_details_fetch_skips_the_download_and_keeps_the_same_line() {
     let adapter = YtDlp {
         root: "unused".into(),
         binary: "yt-dlp".to_owned(),
+        settings: DownloadSettings::default(),
     };
     let command = adapter.details_command(
         Path::new("work/title"),

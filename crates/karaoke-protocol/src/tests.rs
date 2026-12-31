@@ -212,3 +212,30 @@ fn profile_picture_wire_contract() {
     };
     assert_snapshot!(serde_json::to_string(&event).unwrap(), @r#"{"type":"singer_changed","singer":{"client_id":1,"name":"Otter","picture":2}}"#);
 }
+
+#[test]
+fn streak_frames_are_strict() {
+    use crate::{WireStreak, WireStreakKind};
+    let frame = ServerMessage::Streak {
+        protocol_version: VERSION,
+        streak: Some(WireStreak {
+            play_token: 9,
+            singer_id: 3,
+            kind: WireStreakKind::Run,
+            number: 3,
+            hot: true,
+            also_run: None,
+            grows_from: Some(2),
+        }),
+    };
+    let text = encode_server(&frame).unwrap();
+    assert_snapshot!(text, @r#"{"type":"streak","protocol_version":1,"streak":{"play_token":9,"singer_id":3,"kind":"run","number":3,"hot":true,"grows_from":2}}"#);
+    assert_eq!(decode_server(&text).unwrap(), frame);
+    assert!(decode_server(&text.replace("\"run\"", "\"combo\"")).is_err());
+    assert!(decode_server(&text.replace("\"hot\":true", "\"hot\":true,\"flame\":1")).is_err());
+    let none = ServerMessage::Streak {
+        protocol_version: VERSION,
+        streak: None,
+    };
+    assert_snapshot!(encode_server(&none).unwrap(), @r#"{"type":"streak","protocol_version":1,"streak":null}"#);
+}

@@ -39,6 +39,41 @@ pub trait Downloader {
 pub struct YtDlp {
     root: PathBuf,
     binary: String,
+    settings: DownloadSettings,
+}
+
+/// The pacing and limits of downloads that a host can change.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DownloadSettings {
+    /// Seconds between page requests to `YouTube`.
+    pub request_pause_secs: u32,
+    /// Fewest seconds of the random wait before each download.
+    pub pause_min_secs: u32,
+    /// Most seconds of the random wait before each download.
+    pub pause_max_secs: u32,
+    /// Tallest video, in pixels, that a Best copy fetches.
+    pub max_height: u32,
+    /// Largest download kept, in mebibytes.
+    pub max_size_mb: u32,
+}
+
+impl Default for DownloadSettings {
+    fn default() -> Self {
+        Self {
+            request_pause_secs: 1,
+            pause_min_secs: 3,
+            pause_max_secs: 8,
+            max_height: 1080,
+            max_size_mb: 512,
+        }
+    }
+}
+
+impl DownloadSettings {
+    /// The largest download kept, in bytes.
+    fn max_bytes(self) -> u64 {
+        u64::from(self.max_size_mb).saturating_mul(1 << 20_u32)
+    }
 }
 
 impl YtDlp {
@@ -63,10 +98,21 @@ impl YtDlp {
                         .is_ok_and(|value| value.trim() == VERSION)
             })
         }) {
-            return Some(Self { root, binary });
+            return Some(Self {
+                root,
+                binary,
+                settings: DownloadSettings::default(),
+            });
         }
         tracing::warn!(expected_version = VERSION, "download tool unavailable");
         None
+    }
+
+    /// Uses the host's pacing and limits in place of the defaults.
+    #[must_use]
+    pub const fn with_settings(mut self, settings: DownloadSettings) -> Self {
+        self.settings = settings;
+        self
     }
 
     fn acquire(&self, transfer: &Transfer<'_>) -> Result<SongId, JobStatus> {
@@ -88,7 +134,7 @@ impl YtDlp {
         let mut command = self.command(&payload, &title, &url, transfer.options);
         transfer.process(&mut command)?;
         let metadata = fs::symlink_metadata(&payload).map_err(|error| transfer.failed(&error))?;
-        if !metadata.is_file() || metadata.len() > (512 << 20_u32) {
+        if !metadata.is_file() || metadata.len() > self.settings.max_bytes() {
             tracing::warn!(
                 job_id = transfer.work.id.get(),
                 "download size or file type is invalid"
@@ -131,41 +177,39 @@ impl YtDlp {
         // single file with both exists only at low resolution. Take the best
         // audio as served and the best video within the height, preferring
         // H.264 so playback decodes cheaply, and join them without re-encoding.
-        let format = match options.quality {
-            DownloadQuality::Best => {
-                "bv[height<=1080][vcodec^=avc1]+ba/bv[height<=1080]+ba/b[height<=1080]"
-            }
-            DownloadQuality::UpTo360p => {
-                "bv[height<=360][vcodec^=avc1]+ba/bv[height<=360]+ba/b[height<=360]"
-            }
-            DownloadQuality::UpTo720p => {
-                "bv[height<=720][vcodec^=avc1]+ba/bv[height<=720]+ba/b[height<=720]"
-            }
+        let height = match options.quality {
+            DownloadQuality::Best => self.settings.max_height,
+            DownloadQuality::UpTo360p => 360,
+            DownloadQuality::UpTo720p => 720,
         };
+        let format = format!(
+            "bv[height<={height}][vcodec^=avc1]+ba/bv[height<={height}]+ba/b[height<={height}]"
+        );
+        let settings = self.settings;
         let mut command = Command::new(&self.binary);
-        command.args([
-            "--ignore-config",
-            "--no-playlist",
-            "--js-runtimes",
-            "node",
-            "--no-part",
-            "--no-mtime",
-            // Space out requests to YouTube: a second between page requests and
-            // a short random pause before each download, so back-to-back songs
-            // look less like a bot and are less likely to trip its rate limit.
-            "--sleep-requests",
-            "1",
-            "--sleep-interval",
-            "3",
-            "--max-sleep-interval",
-            "8",
-            "--max-filesize",
-            "512M",
-            "--format",
-            format,
-            "--merge-output-format",
-            "mp4",
-        ]);
+        command
+            .args([
+                "--ignore-config",
+                "--no-playlist",
+                "--js-runtimes",
+                "node",
+                "--no-part",
+                "--no-mtime",
+                // Space out requests to YouTube: a pause between page requests and
+                // a short random wait before each download, so back-to-back songs
+                // look less like a bot and are less likely to trip its rate limit.
+                "--sleep-requests",
+            ])
+            .arg(settings.request_pause_secs.to_string())
+            .arg("--sleep-interval")
+            .arg(settings.pause_min_secs.to_string())
+            .arg("--max-sleep-interval")
+            .arg(settings.pause_max_secs.to_string())
+            .arg("--max-filesize")
+            .arg(format!("{}M", settings.max_size_mb))
+            .arg("--format")
+            .arg(format)
+            .args(["--merge-output-format", "mp4"]);
         if options.captions {
             command.args([
                 "--embed-subs",
@@ -229,7 +273,9 @@ impl YtDlp {
                 "--js-runtimes",
                 "node",
                 "--sleep-requests",
-                "1",
+            ])
+            .arg(self.settings.request_pause_secs.to_string())
+            .args([
                 "--skip-download",
                 "--write-thumbnail",
                 "--convert-thumbnails",
@@ -377,6 +423,13 @@ impl<'a> Transfer<'a> {
             options,
             replace: None,
         })
+    }
+
+    /// Gives the transfer this long from now in place of the default ten minutes.
+    #[must_use]
+    pub fn lasting(mut self, limit: Duration) -> Option<Self> {
+        self.deadline = Instant::now().checked_add(limit)?;
+        Some(self)
     }
 
     /// Installs the copy over an existing library song, keeping its name, so its

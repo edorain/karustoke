@@ -50,6 +50,17 @@ VERIFIED in filesystem and server tests for S03. The blocking worker publishes s
 | System administration (reserved) | Host only when implemented | Deny |
 | End session (S06) | Physical TV or loopback Host listener only | Deny |
 
+## Phase 3 singer streaks
+
+Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks proposal](https://claude.ai/artifact/GJmqYmh8vUeNDSGsvNcsag).
+
+- **STK01** A song counts towards its singer's streaks once playback passes its halfway point, the rule that counts it as sung. A request counts once, however often it is restarted, undone after a skip or seeked back past halfway.
+- **STK02** A run is the singer's counted songs one after another. Another singer's counted song ends it. A song skipped before halfway or one that fails neither counts nor ends a run. A pause with an empty queue does not end it.
+- **STK03** Songs tonight count each singer's counted songs since the server started. Renaming keeps a singer's run and count. A singer the host removes loses both, and joining again starts at zero. A song counts for whoever sings it when it plays, including a song the host added for someone or moved to another singer. Each request has one singer.
+- **STK04** As a song starts, it earns a streak from the run and count it would make: 2 in a row or more (Campfire), 3 in a row or more (Wildfire, ticking up from the previous number), every 5th song tonight (Campfire on the 5th, 15th and so on) and every 10th (Wildfire). When both apply, the song count leads and the run is shown with it. A broken run shows nothing.
+- **STK05** Every phone hears the current song's streak, or none, as each song starts and on joining. The Now Playing line adds it beside the singer: "Mei on the mic · 2 in a row" or "· 5 songs tonight".
+- **STK06** `KARAOKE_STREAK_ENABLED=false` turns streaks off for the whole server; they are on when it is unset.
+
 ## Queue and playback
 
 - **Q01 CHANGE** Append each intentional request with a fresh EntryId and the authenticated singer. Allow duplicate singer/song pairs. If idle, promote the head immediately. Render the current entry, next pending entry and full ordered pending list from the same revision.
@@ -324,7 +335,7 @@ NEW ([D27](06-DECISIONS-FOR-THE-HUMAN.md)). Picked by the human on 2026-12-31 fr
 - **LYR-TAP03** The sheet lists every line with the current one kept in the middle, gliding as lines change and when the timing moves. A tap on a line says that it starts now: the phone sends the line and the song position it shows, counted on from the server's last report at the current tempo. The server takes 150 ms off a tap made while playing, rounds to 50 ms and applies the result through the SUB05 lyric timing path, so it is shared, confirmed by the player and remembered per song and track.
 - **LYR-TAP04** While paused, a tap takes nothing off, so pausing where a line starts gives the exact timing. The sheet keeps −5s and Play or Pause beside the timing readout, and a Nudge row with −1 s, −50 ms, +50 ms, +1 s and Reset timing.
 - **LYR-TAP05** A tap within 1.5 s of a timing set by earlier taps on the same load and track averages with up to the last three of them. Any other tap replaces the timing. After a tap the sheet shows the new timing with Undo for eight seconds.
-- **LYR-TAP06** Both roles may tap ([D22](adr/0016-guest-host-parity.md)). The server refuses a tap for a track that is not selected, a line that does not exist, a position more than 2 s from its own, or a timing beyond ±15 s, which the phone reports as lyrics that may be for another version of the song.
+- **LYR-TAP06** Both roles may tap ([D22](adr/0016-guest-host-parity.md)). The server refuses a tap for a track that is not selected, a line that does not exist, a position more than 2 s from its own, or a timing beyond the host's limit (±15 s unless `KARAOKE_LYRICS_OFFSET_LIMIT_MS` changes it), which the phone reports as lyrics that may be for another version of the song.
 - **Acceptance.** Core tests for reading each format and for the tap maths, rounding, averaging and limits. Protocol snapshots for the tap and the lines. Actor tests for broadcasting lines once and on reconnect, empty lines for an embedded track, stale lines, taps while playing and paused, agreeing and distant taps, and each refusal. Phone unit tests for rows, the playing row, the range check and the clock.
 
 ## Phase 3 About, goodbye and build details

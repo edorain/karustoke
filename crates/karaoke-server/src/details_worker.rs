@@ -18,10 +18,6 @@ use tokio_util::sync::CancellationToken;
 
 use crate::actor::{DetailsMessage, DetailsTurn, Message};
 
-/// Time between fetches, and before the first one after start.
-pub(crate) const PAUSE: Duration = Duration::from_hours(1);
-/// Time to wait after `YouTube` turned a fetch or a download away.
-pub(crate) const BLOCKED_PAUSE: Duration = Duration::from_hours(6);
 /// Time between asks while a host's refresh waits for downloads to finish,
 /// and the least time between two fetches when a host asks for one.
 pub(crate) const SHORT_PAUSE: Duration = Duration::from_secs(30);
@@ -32,16 +28,20 @@ pub(crate) fn run(
     shutdown: &CancellationToken,
     (runtime, wake): (&Handle, &Arc<Notify>),
 ) {
-    let mut pause = PAUSE;
+    // The time between fetches, also before the first one after start, and the
+    // time to wait after YouTube turned a fetch or a download away.
+    let settings = crate::settings::get();
+    let (refresh, blocked_pause) = (settings.details_refresh, settings.details_blocked_pause);
+    let (mut pause, mut blocked) = (refresh, false);
     // A host's refresh wakes the worker early, but never during a block's pause
     // and never sooner than the short pause after the last fetch.
     while wait(
         pause,
-        (pause != BLOCKED_PAUSE).then_some(wake.as_ref()),
+        (!blocked).then_some(wake.as_ref()),
         shutdown,
         runtime,
     ) {
-        pause = PAUSE;
+        (pause, blocked) = (refresh, false);
         let (reply, answer) = oneshot::channel();
         if actor
             .blocking_send(Message::Details(DetailsMessage::Next(reply)))
@@ -53,7 +53,7 @@ pub(crate) fn run(
             Ok(DetailsTurn::Fetch(video)) => video,
             Ok(DetailsTurn::BackOff) => {
                 tracing::info!("a download was blocked; pausing details fetches");
-                pause = BLOCKED_PAUSE;
+                (pause, blocked) = (blocked_pause, true);
                 continue;
             }
             Ok(DetailsTurn::Soon) => {
@@ -75,7 +75,7 @@ pub(crate) fn run(
                 video = work.video.as_str(),
                 "details fetch blocked; pausing"
             );
-            pause = BLOCKED_PAUSE;
+            (pause, blocked) = (blocked_pause, true);
         } else if let Err(status) = result {
             tracing::debug!(video = work.video.as_str(), ?status, "details fetch failed");
         }

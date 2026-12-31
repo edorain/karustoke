@@ -158,6 +158,20 @@ test("join QR preference is shared, restored on reconnect, and cleared by idle",
     assert.equal(states.at(-1).model.state.join_qr, false);
 });
 
+test("a song's streak reaches the state and clears when the room goes idle", () => {
+    const { sockets, states } = testClient("saved");
+    sockets[0].open();
+    sockets[0].receive(welcome());
+    sockets[0].receive(snapshot(3, [first]));
+    const streak = { play_token: 2, singer_id: 9, kind: "run", number: 2, hot: false };
+    sockets[0].receive({ type: "streak", protocol_version: 1, streak });
+    assert.deepEqual(states.at(-1).model.state.streak, streak);
+    sockets[0].receive(batch(4, { type: "playback_idle" }));
+    assert.equal(states.at(-1).model.state.streak, null);
+    sockets[0].receive({ type: "streak", protocol_version: 1, streak: null });
+    assert.equal(states.at(-1).model.state.streak, null);
+});
+
 test("reconnect sends the saved token and last revision, then replaces state after a gap", () => {
     const { sockets, scheduled, states } = testClient("saved");
     sockets[0].open();

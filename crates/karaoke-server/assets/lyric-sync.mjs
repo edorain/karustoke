@@ -5,12 +5,13 @@
 import { describeOffset } from "./format.mjs";
 import { motionAllowed } from "./motion.mjs";
 import { element } from "./sheets.mjs";
+import { SETTINGS } from "./settings.mjs";
 
 /** A break of this length between two cues shows as a music row. */
 export const GAP_MS = 4000;
-/** The phone takes this off a playing tap, as the server does, to check the ±15 s limit. */
+/** The phone takes this off a playing tap, as the server does, to check the host's limit (±15 s unless changed). */
 export const REACTION_MS = 150;
-const LIMIT_MS = 15000;
+const LIMIT_MS = SETTINGS.lyricOffsetLimitMs;
 const LINE_MS = 4000;
 const AHEAD_MS = 5000;
 const STEPS = [["−1 s", -1000, "Move lyrics earlier by 1 s"], ["−50 ms", -50, "Move lyrics earlier by 50 ms"],
@@ -42,7 +43,7 @@ export function rowAt(rows, fileMs) {
     return found;
 }
 
-/** The timing a tap alone implies, or null when it needs more than ±15 s. */
+/** The timing a tap alone implies, or null when it needs more than the host's limit. */
 export function tapEstimate(positionMs, lineStartMs, paused) {
     const estimate = positionMs - (paused ? 0 : REACTION_MS) - lineStartMs;
     return Math.abs(estimate) <= LIMIT_MS + 24 ? estimate : null;

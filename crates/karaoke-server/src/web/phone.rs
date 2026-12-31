@@ -165,6 +165,14 @@ pub(super) fn layers_script() -> Response {
     asset("text/javascript; charset=utf-8", LAYERS_SCRIPT.into())
 }
 
+/// The host's limits for the phone pages, made from the server's configuration.
+pub(super) fn settings_script() -> Response {
+    asset(
+        "text/javascript; charset=utf-8",
+        crate::settings::get().phone_module().into(),
+    )
+}
+
 pub(super) fn brand_file(content_type: &'static str, body: &'static [u8]) -> Response {
     asset(content_type, body.into())
 }

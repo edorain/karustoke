@@ -449,6 +449,13 @@ pub enum ServerMessage {
         /// Stream details.
         quality: WireMediaQuality,
     },
+    /// The streak the current song earns for its singer, or none.
+    Streak {
+        /// Protocol version.
+        protocol_version: ProtocolVersion,
+        /// The streak, absent when the song earns none or nothing plays.
+        streak: Option<crate::WireStreak>,
+    },
     /// Shared join QR availability and current playback preference.
     JoinQr {
         /// Protocol version.

@@ -422,6 +422,8 @@ const chinese = {
     "Not sung in a while": "好久没唱",
     "Last sung {date}": "上次唱于 {date}",
     "Sung {count} times": "唱过 {count} 次",
+    "{count} in a row": "连唱 {count} 首",
+    "{count} songs tonight": "今晚第 {count} 首",
     "Sung once": "唱过 1 次",
     "Filter songs": "筛选歌曲",
     "Karaoke night": "卡拉OK之夜",

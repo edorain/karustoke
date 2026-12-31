@@ -13,6 +13,7 @@ pub mod normalization_settings;
 pub mod play_counts;
 pub mod player_worker;
 pub mod separator_worker;
+pub mod settings;
 pub mod song_names;
 pub mod title_worker;
 pub mod tv_notices;
@@ -75,7 +76,9 @@ enum RunError {
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), RunError> {
     tracing_subscriber::fmt().with_writer(io::stderr).init();
-    run(Config::load()?).await
+    let config = Config::load()?;
+    settings::install(config.settings.clone());
+    run(config).await
 }
 
 async fn bind(address: SocketAddr) -> Result<TcpListener, RunError> {
@@ -254,7 +257,7 @@ async fn checked_downloader(config: &Config) -> Option<Arc<YtDlp>> {
     let (root, binary) = config.library_root.as_ref().zip(config.yt_dlp.as_ref())?;
     YtDlp::check(root.into(), binary.clone())
         .await
-        .map(Arc::new)
+        .map(|downloader| Arc::new(downloader.with_settings(config.settings.download)))
 }
 
 async fn checked_separator(config: &Config) -> Option<Separator> {
@@ -274,7 +277,7 @@ async fn checked_separator(config: &Config) -> Option<Separator> {
     )
     .await
     {
-        Ok(separator) => Some(separator),
+        Ok(separator) => Some(separator.with_time_limit(config.settings.separator_timeout)),
         Err(error) => {
             tracing::warn!(%error, "vocal separator unavailable");
             None
@@ -414,13 +417,14 @@ async fn start_library_actor(
             )
         })
         .unzip();
-    let (normalization, screen, lyrics) = start_player_worker(
+    let (normalization, mut screen, lyrics) = start_player_worker(
         workers,
         (store, audio),
         (config.mpv.clone(), join_url, lyric_style),
         (desired, seek_requests, tuning_requests),
         (tx, shutdown.clone()),
     );
+    screen.streaks = config.streaks;
     workers.spawn(async move {
         actor::run_with_workers(
             rx,
@@ -562,6 +566,7 @@ fn start_player_worker(
         join_qr,
         notices: Some(notices),
         lyric_style,
+        streaks: false,
     };
     ((analyzer, normalization), screen, lyrics)
 }
