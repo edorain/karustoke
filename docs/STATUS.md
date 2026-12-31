@@ -1,5 +1,11 @@
 # Status
 
+## Tap-to-sync lyric timing (2026-12-31)
+
+- Asked by the human on 2026-12-31 and picked from the [Tap to sync lyrics proposal](https://claude.ai/artifact/16UFqgCPfWPscYVBdECXgv) the same day (D27, LYR-TAP01 to LYR-TAP06). The server reads the selected local track's timed lines (LRC, SRT, VTT, ASS, SSA) at load and sends them to phones. Lyric timing gains a live five-line preview and a Sync by tapping sheet; a tap on a line says it starts now, and the server turns it into the existing shared lyric timing (150 ms off a playing tap, none when paused, rounded to 50 ms, averaged with agreeing taps, within ±15 s). New intent `sync_lyric_line`, new server frame `lyric_lines`, new phone module `lyric-sync.mjs`.
+- Tests: core reading of each format, tap maths, rounding, averaging and limits; protocol snapshots for the tap and the lines; actor tests for broadcasting, reconnect, embedded tracks, stale lines, taps and refusals; phone unit tests for rows, the playing row, the range check and the clock.
+- UNVERIFIED. The 150 ms allowance by ear on the TV, how often the server reports the song position and so how smooth the fill bar is on a physical phone, the sheet in a real browser (no new browser test yet), and lyric timing beside a video timing change. Tracks inside the video show no lines.
+
 ## Local title parser (2026-12-31)
 
 - Asked by the human on 2026-12-30 ("Can we consider a local AI model to be part of parser?") and built after "Build all" on 2026-12-31; their Ollama runs at `http://omanja:11434`. LIB21: off unless `KARAOKE_OLLAMA_URL` is set; Compose passes it and `KARAOKE_OLLAMA_MODEL` from `.env`; DOCKER.md says how.
