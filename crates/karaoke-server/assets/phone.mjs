@@ -4,6 +4,7 @@ import { createToast } from "./toast.mjs";
 import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
+import { createLyricSync } from "./lyric-sync.mjs";
 import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
@@ -238,6 +239,8 @@ let resettingTuning = null;
 let confirmedLoop = null;
 let confirmedSubtitles = null;
 let confirmedLyrics = null;
+// LYR-TAP01: the selected track's timed lines, for the preview and Sync by tapping.
+let lyricLines = null;
 let lyricRetrieval = null;
 let lyricQueryToken = null;
 let lyricParts = [];
@@ -276,6 +279,28 @@ function renderNormalizationSettings() {
 }
 normalizationReset?.addEventListener("click", () => dispatch({type: "reset_normalization"}));
 const lyricStyle = createLyricStyleControl(pick("lyric-style-group"), style => dispatch({ type: "set_lyric_style", ...style }));
+const lyricSync = createLyricSync({
+    t,
+    dispatch,
+    preview: pick("lyric-preview"),
+    open: pick("open-lyric-sync"),
+    seekBack: position => seekTo(position - 5000),
+    togglePause: () => dispatch({ type: view?.playback.type === "paused" ? "resume" : "pause" }),
+});
+
+// Keeps the lyric preview and the Sync by tapping sheet in step with the song.
+function syncLyrics() {
+    const token = confirmedSubtitles?.play_token ?? null;
+    lyricSync.update({
+        lines: lyricLines,
+        timing: lyricsEditable ? confirmedLyrics : null,
+        token,
+        track: confirmedSubtitles?.selected ?? 0,
+        editable: lyricsEditable && live && !subtitleSelect.disabled,
+        playback: playable() ? view.playback : null,
+        tempo: confirmedTuning?.play_token === token ? confirmedTuning?.tempo_percent : 100,
+    });
+}
 
 let loudness = null;
 // Host-only stream details of library songs, filled from library pages and live updates.
@@ -579,6 +604,7 @@ function paintWave(position, shown, duration) {
 }
 
 function renderSeek() {
+    syncLyrics();
     const ranged = playable() && Boolean(seekRange);
     seek.disabled = !ranged;
     seekBack.disabled = !ranged;
@@ -734,6 +760,7 @@ function render(model, identity) {
         confirmedLoop = null;
         confirmedSubtitles = null;
         confirmedLyrics = null;
+        lyricLines = null;
         lyricRetrieval = null;
         lyricQueryToken = null;
     }
@@ -835,6 +862,7 @@ function renderSubtitles() {
     }
     lyricReset.disabled = !lyricsActive || subtitleSelect.disabled || offset === 0;
     write(lyricOffset, describeOffset(offset, t));
+    syncLyrics();
     if (!active) {
         // Disabled with no stale tracks from an earlier song.
         if (subtitleSelect.options.length) subtitleSelect.replaceChildren();
@@ -1821,6 +1849,7 @@ const session = createSessionClient({
         }
         if (frame.type === "lyrics") lyricRetrieval = frame;
         else if (frame.type === "lyric_timing") confirmedLyrics = frame;
+        else if (frame.type === "lyric_lines") lyricLines = frame;
         else confirmedSubtitles = frame;
         renderSubtitles();
     },
