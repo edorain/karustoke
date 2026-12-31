@@ -293,17 +293,19 @@ async fn start_actor(
     }
 }
 
-/// What the room keeps about songs: how often each was sung and the names a
-/// host gave them.
+/// What the room keeps about songs: how often and when each was last sung, and
+/// the names a host gave them.
 async fn start_song_records(
     workers: &mut JoinSet<io::Result<()>>,
     store: &FileMediaStore,
 ) -> (
     Option<play_counts::Persistence>,
+    Option<play_counts::LastSungPersistence>,
     Option<song_names::Persistence>,
 ) {
     (
         play_counts::start(workers, store).await,
+        play_counts::start_last_sung(workers, store).await,
         song_names::start(workers, store).await,
     )
 }
@@ -317,13 +319,12 @@ async fn start_library_actor(
 ) {
     let (actor_shutdown, volume) = (shutdown.clone(), config.volume);
     let (playback, desired) = watch::channel(player_worker::Desired::default());
-    let (seeks, seek_requests) = mpsc::channel(8);
-    let (tuning, tuning_requests) = mpsc::channel(8);
+    let ((seeks, seek_requests), (tuning, tuning_requests)) = (mpsc::channel(8), mpsc::channel(8));
     let video_timing = start_video_timing(workers, &store).await;
     let subtitle_settings = start_subtitle_settings(workers, &store).await;
     let normalization_settings = normalization_settings::start(workers, &store).await;
     let lyric_style = lyric_style::start(workers, &store).await;
-    let (play_counts, song_names) = start_song_records(workers, &store).await;
+    let (play_counts, last_sung, song_names) = start_song_records(workers, &store).await;
     // Workers independently open paths relative to this configured root.
     let (generation, seen) = watch::channel(0);
     let library = start_library_worker(workers, shutdown, &tx, &store, seen);
@@ -364,6 +365,7 @@ async fn start_library_actor(
                 video_timing,
                 subtitle_settings,
                 play_counts,
+                last_sung,
                 song_names,
                 screen,
                 lyrics: Some(lyrics),

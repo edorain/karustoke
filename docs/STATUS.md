@@ -1,5 +1,11 @@
 # Status
 
+## Letter headings and Not sung in a while (2026-12-31)
+
+- Asked by the human on 2026-12-31 ("Build all" for the Songs redesign's leftovers). LIB19: sticky A to Z headings over the song list, Chinese under pinyin. LIB20: last sung times kept in `.karaoke-last-sung-v1`, and a Not sung in a while row for songs left for 30 days.
+- Of the five leftovers named on 2026-12-31, downloads in New this week and YouTube search on no match were already built on 2026-12-30 (LIB and YouTube search work, PRs 42 and 45).
+- VERIFIED. New tests: letters for Latin, accented, Chinese, Japanese, digits and a host's name; last sung times encode and come from the injected clock; the feed row's 30-day cut, order and minimum. Formatting, clippy, server, library, protocol and node tests pass locally. UNVERIFIED. The Chromium suite (CI only), including the new heading check; the row needs 30 days of real singing.
+
 ## TV idle screen: Campfire flame and the wordmark (2026-12-31)
 
 - The human chose "Add Campfire" on 2026-12-31: his Open flame Campfire animation on the TV idle screen, and his wordmark in place of the TV font's name. libass overlays can't play an animation, so the flame is baked into the idle glow loops. `make-campfire-sheet.py` packs his animated WebP (183 frames at 25 a second, a 7.32-second loop) into `campfire-sheet.png` (76 px cells, so the mark is 44 px tall at 1280x720), and `make-idle-glow.py` overlays it at the spot the earlier libass mark used. The loops are now 29.28 seconds (the flame four times; the glow's motions still complete whole cycles) at 25 frames a second, and 1280x720 so the flame stays sharp; the glow is still drawn at 640x360 and scaled up. Medium is still the default width, and G still switches thin, medium, wide.

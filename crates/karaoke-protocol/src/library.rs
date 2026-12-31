@@ -91,6 +91,13 @@ pub struct LibrarySong {
     /// How often the room has sung the song, once it has.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plays: Option<u32>,
+    /// When the room last sang the song, in seconds since the Unix epoch, once
+    /// it has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_sung: Option<i64>,
+    /// The heading the song files under in title order: A to Z, Chinese by
+    /// the pinyin of its first character, or # for anything else.
+    pub letter: String,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,

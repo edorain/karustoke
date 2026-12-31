@@ -1423,8 +1423,23 @@ function refreshQuality(song) {
     refreshRowTools(song);
 }
 
+// A sticky letter heads each run of songs that share one in title order.
+function letterHeading(letter) {
+    const heading = document.createElement("li");
+    heading.className = "letter-heading";
+    heading.dataset.letterHeading = letter;
+    heading.setAttribute("aria-hidden", "true");
+    heading.textContent = letter;
+    return heading;
+}
+
+function songRows() {
+    return songs.querySelectorAll(".row");
+}
+
 function renderLibrary(page, offset) {
-    const entries = page.songs.map(song => {
+    let lastLetter = offset === 0 ? null : songs.lastElementChild?.dataset.letter ?? null;
+    const entries = page.songs.flatMap(song => {
         songTitles.set(song.song_id, song.title);
         if (song.quality) qualities.set(song.song_id, song.quality);
         const add = button("+", { type: "add_to_queue", song_id: song.song_id }, t("Add {title}", { title: song.title }), "add-song add round-add");
@@ -1434,6 +1449,7 @@ function renderLibrary(page, offset) {
         librarySongs.set(song.song_id, song);
         const item = row(songTitle(song), songArtist(song), actions, song.song_id);
         item.dataset.songId = song.song_id;
+        item.dataset.letter = song.letter;
         if (isHost()) {
             const text = item.querySelector(".row-text");
             const quality = document.createElement("small");
@@ -1451,7 +1467,9 @@ function renderLibrary(page, offset) {
             syncRowTools(tools);
             text.append(countsLine(song), quality, details, tools);
         }
-        return item;
+        if (song.letter === lastLetter) return [item];
+        lastLetter = song.letter;
+        return [letterHeading(song.letter), item];
     });
     if (offset === 0) songs.replaceChildren(...entries);
     else songs.append(...entries);
@@ -1459,13 +1477,13 @@ function renderLibrary(page, offset) {
     libraryRevision = page.catalog_revision;
     nextOffset = page.next_offset;
     more.hidden = nextOffset === null;
-    librarySummary.hidden = songs.children.length === 0;
+    librarySummary.hidden = songRows().length === 0;
     writeLibraryCount();
     if (page.status === "failed") write(libraryStatus, t("The latest scan failed. Previous results are still available."));
     else if (page.status === "starting") write(libraryStatus, t("Scanning the library…"));
     else if (page.status === "not_configured") write(libraryStatus, t("The host has yet to set a song folder."));
     else if (page.warning_count) write(libraryStatus, t("{count} paths skipped during the scan.", { count: page.warning_count }));
-    else write(libraryStatus, songs.children.length ? "" : search.value.trim() ? t("No library match") : t("No songs found."));
+    else write(libraryStatus, songRows().length ? "" : search.value.trim() ? t("No library match") : t("No songs found."));
 }
 
 
@@ -1526,15 +1544,21 @@ function deleteButton(song) {
 
 // Chips narrow the full list too, so rows they leave out are set aside, not removed.
 function applyFeedFilter() {
-    for (const item of songs.children) {
+    for (const item of songRows()) {
         const song = librarySongs.get(item.dataset.songId);
         item.toggleAttribute("data-feed-hidden", Boolean(song) && !feedFilter(song));
+    }
+    // A letter with no song left under it goes too.
+    for (const heading of songs.querySelectorAll(".letter-heading")) {
+        let next = heading.nextElementSibling;
+        while (next?.hasAttribute("data-feed-hidden")) next = next.nextElementSibling;
+        heading.toggleAttribute("data-feed-hidden", !next?.classList.contains("row"));
     }
     writeLibraryCount();
 }
 
 function writeLibraryCount() {
-    const shown = Array.from(songs.children).filter(item => !item.hasAttribute("data-feed-hidden")).length;
+    const shown = Array.from(songRows()).filter(item => !item.hasAttribute("data-feed-hidden")).length;
     write(libraryCount, t("{count} songs", { count: shown }) + (nextOffset === null ? "" : "+"));
 }
 
@@ -1648,7 +1672,7 @@ const youtubeView = createYoutube({
     },
     isLive: () => live,
     downloadsAvailable: () => downloadsAvailable,
-    libraryHasResults: () => songs.children.length > 0,
+    libraryHasResults: () => songRows().length > 0,
     authorizationHeaders: () => session.authorizationHeaders(),
     resultRow: ({ title, url }) => row(title, "YouTube", [
         button(t("Download & queue"), { type: "download_and_queue", url }, t("Download {title} and add it to the queue", { title }), "add"),

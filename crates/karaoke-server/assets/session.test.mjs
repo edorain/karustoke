@@ -4,7 +4,7 @@ import test from "node:test";
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
 import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
-import { artistGroups, compactViews, feedRows, initials, matchesFilter, tone } from "./feed.mjs";
+import { artistGroups, compactViews, feedRows, initials, matchesFilter, sungDate, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
 import { createYoutube } from "./youtube.mjs";
 import { queueTarget, singerChoices, waitingCount } from "./singers.mjs";
@@ -405,6 +405,20 @@ test("the feed shows tonight's songs and room favourites once there are enough",
     assert.deepEqual(rows[3].items.map(song => song.plays), [5, 4, 3, 2, 2], "most sung first");
     const few = feedRows(feedSongs.map(song => ({ ...song, plays: 3 })).slice(0, 4), { now });
     assert(!few.some(row => row.id === "favourites"), "four favourites make no row");
+});
+
+test("the feed brings back songs nobody has sung in 30 days, most sung first", () => {
+    const day = 24 * 60 * 60;
+    const sung = feedSongs.map((song, index) => ({ ...song, plays: [1, 4, 2, 6, 3][index], last_sung: now - [40, 31, 45, 29, 60][index] * day }));
+    const rows = feedRows(sung, { now });
+    const awhile = rows.find(row => row.id === "awhile");
+    assert.equal(rows.at(-1), awhile, "the last row");
+    assert.deepEqual(awhile.items.map(song => song.plays), [4, 3, 2, 1], "sung 29 days ago is left out");
+    const two = feedRows(sung.slice(0, 2), { now });
+    assert(!two.some(row => row.id === "awhile"), "two songs make no row");
+    const unknown = feedRows(feedSongs.map(song => ({ ...song, plays: 2 })), { now });
+    assert(!unknown.some(row => row.id === "awhile"), "songs with no last time are left out");
+    assert.equal(sungDate(Date.UTC(2026, 10, 2, 12) / 1000, "en"), "Nov 2");
 });
 
 test("Instrumental can be tapped while it is being made, which arms it for the room (VOC04)", () => {

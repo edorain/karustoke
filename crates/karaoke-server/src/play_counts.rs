@@ -1,5 +1,5 @@
-//! Keeps how often the room has sung each song, for the Songs page's
-//! history rows.
+//! Keeps how often the room has sung each song, and when it last did, for the
+//! Songs page's history rows.
 //!
 //! A song counts once per load when playback passes its halfway point. Counts
 //! are keyed by the `YouTube` video ID for downloads, which a host rename
@@ -13,8 +13,14 @@ use std::{
 use karaoke_library::FileMediaStore;
 use tokio::{sync::watch, task::JoinSet};
 
-pub(crate) type Counts = BTreeMap<String, u32>;
+pub(crate) type Records<T> = BTreeMap<String, T>;
+pub(crate) type Counts = Records<u32>;
 pub(crate) type Persistence = (Counts, watch::Sender<Counts>);
+/// When each song was last sung, in seconds since the Unix epoch.
+pub(crate) type LastSung = Records<i64>;
+/// Reads today's time in seconds since the Unix epoch.
+pub(crate) type WallClock = fn() -> Option<i64>;
+pub(crate) type LastSungPersistence = (LastSung, watch::Sender<LastSung>);
 
 const KEY_LIMIT: usize = 4096;
 
@@ -25,26 +31,26 @@ pub(crate) fn key(song: &karaoke_core::SongId) -> String {
         .unwrap_or_else(|| format!("f:{}", song.as_str()))
 }
 
-fn encode(counts: &Counts) -> Vec<u8> {
+fn encode_records<T: std::fmt::Display>(records: &Records<T>) -> Vec<u8> {
     let mut bytes = Vec::new();
-    for (key, count) in counts {
-        bytes.extend(format!("{count} {}\n", key.len()).into_bytes());
+    for (key, value) in records {
+        bytes.extend(format!("{value} {}\n", key.len()).into_bytes());
         bytes.extend(key.as_bytes());
     }
     bytes
 }
 
-fn decode(bytes: &[u8]) -> io::Result<Counts> {
+fn decode_records<T: std::str::FromStr>(bytes: &[u8]) -> io::Result<Records<T>> {
     let mut reader = Cursor::new(bytes);
-    let mut counts = Counts::new();
+    let mut records = Records::new();
     let mut header = String::new();
     while reader.read_line(&mut header)? != 0 {
         let mut fields = header.split_ascii_whitespace();
-        let count = fields.next().and_then(|count| count.parse().ok());
+        let value = fields.next().and_then(|value| value.parse().ok());
         let length = fields
             .next()
             .and_then(|length| length.parse::<usize>().ok());
-        let (Some(count), Some(length), None) = (count, length, fields.next()) else {
+        let (Some(value), Some(length), None) = (value, length, fields.next()) else {
             return Err(io::ErrorKind::InvalidData.into());
         };
         if length > KEY_LIMIT {
@@ -52,47 +58,117 @@ fn decode(bytes: &[u8]) -> io::Result<Counts> {
         }
         let mut key = vec![0; length];
         reader.read_exact(&mut key)?;
-        counts.insert(String::from_utf8(key).map_err(io::Error::other)?, count);
+        records.insert(String::from_utf8(key).map_err(io::Error::other)?, value);
         header.clear();
     }
-    Ok(counts)
+    Ok(records)
 }
 
-fn load(store: &FileMediaStore) -> Counts {
-    match store.read_play_counts().and_then(|bytes| decode(&bytes)) {
-        Ok(counts) => counts,
-        Err(error) => {
-            tracing::warn!(%error, "could not read play counts");
-            Counts::new()
+#[cfg(test)]
+fn encode(counts: &Counts) -> Vec<u8> {
+    encode_records(counts)
+}
+
+#[cfg(test)]
+fn decode(bytes: &[u8]) -> io::Result<Counts> {
+    decode_records(bytes)
+}
+
+/// The server's one wall clock, for when a song was last sung.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the one real clock, injected into the actor for last sung times"
+)]
+pub(crate) fn unix_now() -> Option<i64> {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|elapsed| i64::try_from(elapsed.as_secs()).ok())
+}
+
+/// Which of the two files a record lives in.
+#[derive(Clone, Copy)]
+enum Kind {
+    Counts,
+    LastSung,
+}
+
+impl Kind {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Counts => "play counts",
+            Self::LastSung => "last sung times",
         }
     }
+
+    fn read(self, store: &FileMediaStore) -> io::Result<Vec<u8>> {
+        match self {
+            Self::Counts => store.read_play_counts(),
+            Self::LastSung => store.read_last_sung(),
+        }
+    }
+
+    fn write(self, store: &FileMediaStore, bytes: &[u8]) -> io::Result<()> {
+        match self {
+            Self::Counts => store.write_play_counts(bytes),
+            Self::LastSung => store.write_last_sung(bytes),
+        }
+    }
+}
+
+async fn start_records<T>(
+    workers: &mut JoinSet<io::Result<()>>,
+    store: &FileMediaStore,
+    kind: Kind,
+) -> Option<(Records<T>, watch::Sender<Records<T>>)>
+where
+    T: std::fmt::Display + std::str::FromStr + Clone + Send + Sync + 'static,
+{
+    let source = store.clone();
+    let loaded = tokio::task::spawn_blocking(move || {
+        kind.read(&source)
+            .and_then(|bytes| decode_records::<T>(&bytes))
+    })
+    .await;
+    let records = match loaded {
+        Ok(Ok(records)) => records,
+        Ok(Err(error)) => {
+            tracing::warn!(%error, "could not read {}", kind.label());
+            Records::new()
+        }
+        Err(error) => {
+            tracing::warn!(%error, "could not load {}", kind.label());
+            return None;
+        }
+    };
+    let (sender, mut saved) = watch::channel(records.clone());
+    let store = store.clone();
+    let runtime = tokio::runtime::Handle::current();
+    workers.spawn_blocking(move || {
+        while runtime.block_on(saved.changed()).is_ok() {
+            let records = saved.borrow_and_update().clone();
+            if let Err(error) = kind.write(&store, &encode_records(&records)) {
+                tracing::warn!(%error, "could not save {}", kind.label());
+            }
+        }
+        Ok(())
+    });
+    Some((records, sender))
 }
 
 pub(crate) async fn start(
     workers: &mut JoinSet<io::Result<()>>,
     store: &FileMediaStore,
 ) -> Option<Persistence> {
-    let source = store.clone();
-    let counts = match tokio::task::spawn_blocking(move || load(&source)).await {
-        Ok(counts) => counts,
-        Err(error) => {
-            tracing::warn!(%error, "could not load play counts");
-            return None;
-        }
-    };
-    let (sender, mut saved) = watch::channel(counts.clone());
-    let store = store.clone();
-    let runtime = tokio::runtime::Handle::current();
-    workers.spawn_blocking(move || {
-        while runtime.block_on(saved.changed()).is_ok() {
-            let counts = saved.borrow_and_update().clone();
-            if let Err(error) = store.write_play_counts(&encode(&counts)) {
-                tracing::warn!(%error, "could not save play counts");
-            }
-        }
-        Ok(())
-    });
-    Some((counts, sender))
+    start_records(workers, store, Kind::Counts).await
+}
+
+/// Loads when each song was last sung and saves each change.
+pub(crate) async fn start_last_sung(
+    workers: &mut JoinSet<io::Result<()>>,
+    store: &FileMediaStore,
+) -> Option<LastSungPersistence> {
+    start_records(workers, store, Kind::LastSung).await
 }
 
 #[cfg(test)]
@@ -115,6 +191,20 @@ mod tests {
         );
         assert!(decode(b"x 1\na").is_err(), "a bad count is refused");
         assert!(decode(b"1 9\nshort").is_err(), "a cut key is refused");
+    }
+
+    #[test]
+    fn last_sung_times_survive_encoding() {
+        let times = super::LastSung::from([("v:abcdefghij0".to_owned(), 1_767_139_200)]);
+        assert_eq!(
+            super::decode_records(&super::encode_records(&times)).unwrap(),
+            times,
+            "round trip"
+        );
+        assert!(
+            super::decode_records::<i64>(b"soon 1\na").is_err(),
+            "a bad time is refused"
+        );
     }
 
     #[test]

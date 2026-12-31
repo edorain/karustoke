@@ -333,6 +333,11 @@ fn page_songs<'a>(
                 youtube: youtube.map(wire_youtube),
                 added: known.added.get(&song.id).copied(),
                 plays: known.plays.count(&song.id),
+                last_sung: known.plays.last_sung(&song.id),
+                letter: karaoke_library::title_letter(
+                    &song.title,
+                    known.names.given(&song.id).map(|name| name.title.as_str()),
+                ),
                 quality: known.qualities.get(&song.id),
             }
         })

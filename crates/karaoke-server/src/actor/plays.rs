@@ -4,7 +4,7 @@ use karaoke_core::{PlayToken, SongId};
 use tokio::sync::watch;
 
 use super::Session;
-use crate::play_counts::{Counts, key};
+use crate::play_counts::{Counts, LastSung, key};
 
 const TONIGHT_LIMIT: usize = 50;
 
@@ -16,12 +16,31 @@ pub(super) struct Plays {
     /// The load already counted, so seeking back does not count it again.
     counted: Option<PlayToken>,
     persistence: Option<watch::Sender<Counts>>,
+    last_sung: LastSung,
+    last_sung_persistence: Option<watch::Sender<LastSung>>,
+    /// Today's time in seconds since the Unix epoch, when the server has one.
+    clock: Option<crate::play_counts::WallClock>,
 }
 
 impl Plays {
     pub(super) fn configure(&mut self, counts: Counts, persistence: watch::Sender<Counts>) {
         self.counts = counts;
         self.persistence = Some(persistence);
+    }
+
+    pub(super) fn configure_last_sung(
+        &mut self,
+        (times, persistence): crate::play_counts::LastSungPersistence,
+        clock: crate::play_counts::WallClock,
+    ) {
+        self.last_sung = times;
+        self.last_sung_persistence = Some(persistence);
+        self.clock = Some(clock);
+    }
+
+    /// When the room last sang the song, in seconds since the Unix epoch.
+    pub(super) fn last_sung(&self, song: &SongId) -> Option<i64> {
+        self.last_sung.get(&key(song)).copied()
     }
 
     pub(super) fn count(&self, song: &SongId) -> Option<u32> {
@@ -45,6 +64,12 @@ impl Plays {
         if let Some(persistence) = &self.persistence {
             persistence.send_replace(self.counts.clone());
         }
+        if let Some(now) = self.clock.and_then(|clock| clock()) {
+            self.last_sung.insert(key(song), now);
+            if let Some(persistence) = &self.last_sung_persistence {
+                persistence.send_replace(self.last_sung.clone());
+            }
+        }
     }
 }
 
@@ -66,5 +91,34 @@ impl Session {
         let song = current.entry.song.clone();
         tracing::debug!(song_id = song.as_str(), "song counted as sung");
         self.plays.record(token, &song);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use karaoke_core::{PlayToken, SongId};
+    use tokio::sync::watch;
+
+    use super::Plays;
+    use crate::play_counts::LastSung;
+
+    #[test]
+    fn a_counted_song_keeps_when_it_was_sung() {
+        let song = SongId::new("Song [abcdefghij0].mp4".to_owned()).expect("valid library path");
+        let mut plays = Plays::default();
+        let (saved, times) = watch::channel(LastSung::new());
+        plays.configure_last_sung((LastSung::new(), saved), || Some(1_767_139_200));
+        assert_eq!(plays.last_sung(&song), None, "never sung");
+        plays.record(PlayToken::new(1), &song);
+        assert_eq!(
+            plays.last_sung(&song),
+            Some(1_767_139_200),
+            "the clock's time"
+        );
+        assert_eq!(
+            times.borrow().get("v:abcdefghij0"),
+            Some(&1_767_139_200),
+            "saved by video ID"
+        );
     }
 }
