@@ -113,7 +113,7 @@ fn the_host_sees_what_the_parser_did_and_which_names_are_its_guesses() {
         (0, 0, 2),
         "two unsure titles wait"
     );
-    for _ in 0..2 {
+    for _ in 0_u8..2 {
         let ask = next(&mut session).expect("a title waits");
         answer(&mut session, ask);
     }
