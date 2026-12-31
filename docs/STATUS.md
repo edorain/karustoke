@@ -1,5 +1,10 @@
 # Status
 
+## Open flame: Pilot light as a picture (2026-12-31)
+
+- The human sent an updated set of the logo files on 2026-12-31 ("Here's updated version of the files"). The marks, icons and lockups are byte for byte the same; the Pilot light and Campfire animations are now animated WebP pictures (480 px, transparent, looping) in place of the SVG animations, and the flame script gained moods. The Now Playing tile now plays `flame-pilot-light.webp`; the SVG is removed. The picture leaves room above the mark for the flame, so the tile draws it at 50 px, centred and raised 4 px, which puts its mark where the 37 px still mark stands.
+- VERIFIED. The brand file test now knows the WebP type (`test-change:` commit) and passes. UNVERIFIED. The tile on a physical phone; the browser test runs in CI.
+
 ## Open flame logo in the app (2026-12-31)
 
 - The human designed the Open flame logo and sent its files on 2026-12-31 ("These should be the logo files"), as his answer to bringing it into the app. His files are in `crates/karaoke-server/assets/brand`: the tab icon (`favicon.svg`, `icon-32.png`), the home screen icons (`icon-180.png` for iOS, `icon-192.png` and `icon-512.png` through a new `manifest.webmanifest`) and the Pilot light animation (`flame-pilot-light.svg`, unchanged). `mark.svg` and `wordmark.svg` are the two halves of his small lockup, each cropped to its own shape, so the phone header can still drop the name on narrow phones. All are served under `/assets/brand/` on both listeners.
