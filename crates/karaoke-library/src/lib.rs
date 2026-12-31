@@ -8,7 +8,7 @@ mod youtube;
 #[cfg(test)]
 mod tests;
 
-pub use catalog::{Catalog, GivenName};
+pub use catalog::{Catalog, GivenName, title_letter};
 pub use filesystem::{FileMediaStore, SongRename, SubtitleCandidate, YoutubeRecord};
 pub use title::{Script, TitleParts, title_parts};
 pub use youtube::{DETAILS_FOLDER, YoutubeDetails};

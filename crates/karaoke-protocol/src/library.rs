@@ -91,6 +91,13 @@ pub struct LibrarySong {
     /// How often the room has sung the song, once it has.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plays: Option<u32>,
+    /// When the room last sang the song, in seconds since the Unix epoch, once
+    /// it has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_sung: Option<i64>,
+    /// The heading the song files under in title order: A to Z, Chinese by
+    /// the pinyin of its first character, or # for anything else.
+    pub letter: String,
     /// Stream details of the song file, once the server has read them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<WireMediaQuality>,
@@ -234,14 +241,16 @@ mod tests {
             youtube: None,
             added: None,
             plays: None,
+            last_sung: None,
+            letter: "A".into(),
             quality: None,
         };
-        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false}}"#);
+        insta::assert_snapshot!(serde_json::to_string(&unknown).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"letter":"A"}"#);
         let known = LibrarySong {
             quality: Some(quality()),
             ..unknown
         };
-        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
+        insta::assert_snapshot!(serde_json::to_string(&known).unwrap(), @r#"{"song_id":"a.mp4","title":"a","parsed":{"title":"a","script":"latin","sure":false},"letter":"A","quality":{"video":{"codec":"h264","width":854,"height":480},"audio":{"codec":"opus","kbps":null}}}"#);
     }
 
     #[test]

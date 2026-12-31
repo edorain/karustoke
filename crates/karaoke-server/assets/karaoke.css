@@ -400,6 +400,7 @@ body:not([data-role=host]) [data-host]{display:none!important}
 #foreground-content:has(.feed-page-open)>:is(header,#connection){display:none}
 .feed-page-head{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:6px}
 #songs li[data-feed-hidden]{display:none}
+#songs .letter-heading{position:sticky;top:0;z-index:1;background:var(--paper);color:var(--muted);font-size:13px;font-weight:750;letter-spacing:.08em;padding:8px 0 4px;border-bottom:1px solid var(--rule);list-style:none}
 /* UI08: the motion pass (docs/design/phone-motion.html). Only position, scale and opacity move; with
    reduced motion nothing slides or loops, and the states still show. */
 #pitch,#tempo{display:inline-block}

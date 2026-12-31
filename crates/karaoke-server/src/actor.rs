@@ -924,6 +924,7 @@ pub(crate) async fn run_with_library(
             video_timing: None,
             subtitle_settings: None,
             play_counts: None,
+            last_sung: None,
             song_names: None,
             screen: TvChannels::default(),
             lyrics: None,
@@ -970,6 +971,7 @@ pub(crate) struct LibraryWorkers {
     pub(crate) video_timing: Option<crate::player_worker::remembered::persistence::Persistence>,
     pub(crate) subtitle_settings: Option<crate::player_worker::remembered::subtitles::Persistence>,
     pub(crate) play_counts: Option<crate::play_counts::Persistence>,
+    pub(crate) last_sung: Option<crate::play_counts::LastSungPersistence>,
     pub(crate) song_names: Option<crate::song_names::Persistence>,
     pub(crate) screen: TvChannels,
     pub(crate) lyrics: Option<LyricsWorkers>,
@@ -1020,6 +1022,11 @@ pub(crate) async fn run_with_workers(
     }
     if let Some((counts, sender)) = workers.play_counts {
         session.plays.configure(counts, sender);
+    }
+    if let Some(last_sung) = workers.last_sung {
+        session
+            .plays
+            .configure_last_sung(last_sung, crate::play_counts::unix_now);
     }
     if let Some((worker, player)) = workers.normalization {
         session.normalization.worker = Some(worker);

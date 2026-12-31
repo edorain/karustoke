@@ -125,6 +125,22 @@ fn title_order(title: &str, given: Option<&str>) -> String {
     format!("{}\u{0}{}", sort_key(&name), sort_key(title))
 }
 
+/// The heading a song files under in title order: the first letter of its
+/// sort key, A to Z, so Chinese files under the pinyin of its first
+/// character, or # for a digit, a sign or another script.
+#[must_use]
+pub fn title_letter(title: &str, given: Option<&str>) -> String {
+    let order = title_order(title, given);
+    order
+        .nfd()
+        .next()
+        .filter(char::is_ascii_alphabetic)
+        .map_or_else(
+            || "#".to_owned(),
+            |letter| letter.to_ascii_uppercase().to_string(),
+        )
+}
+
 fn sort_key(text: &str) -> String {
     let mut transliterated = String::new();
     for character in text.chars() {

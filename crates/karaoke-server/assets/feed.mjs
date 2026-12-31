@@ -7,6 +7,8 @@ const WEEK = 7 * 24 * 60 * 60;
 const RECENT_LIMIT = 10;
 const POPULAR_MINIMUM = 3;
 const FAVOURITE_MINIMUM = 5;
+const AWHILE = 30 * 24 * 60 * 60;
+const AWHILE_MINIMUM = 3;
 
 /** The song title to show: the server's parsed guess, else the display title. */
 export function songTitle(song) {
@@ -78,12 +80,21 @@ export function feedRows(songs, { now, lastAdded = null, filter = null, ready = 
     if (favourites.length >= FAVOURITE_MINIMUM) rows.push({ id: "favourites", items: favourites });
     const popular = shown.filter(song => Number.isFinite(song.youtube?.views)).sort((left, right) => right.youtube.views - left.youtube.views);
     if (popular.length >= POPULAR_MINIMUM) rows.push({ id: "popular", items: popular });
+    // Songs the room once sang but has left for 30 days, most sung first.
+    const resting = shown.filter(song => Number.isFinite(song.last_sung) && song.last_sung < now - AWHILE)
+        .sort((left, right) => (right.plays ?? 0) - (left.plays ?? 0) || left.last_sung - right.last_sung);
+    if (resting.length >= AWHILE_MINIMUM) rows.push({ id: "awhile", items: resting });
     return rows;
 }
 
 /** A compact view count such as 2.1B or 640K. */
 export function compactViews(views, locale) {
     return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(views);
+}
+
+/** A day such as "Nov 2" for when a song was last sung. */
+export function sungDate(seconds, locale) {
+    return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(new Date(seconds * 1000));
 }
 
 /** Two letters or characters for a song without a cover. */
@@ -130,6 +141,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         tonight: () => t("Sung tonight"),
         favourites: () => t("Room favourites"),
         popular: () => t("Popular on YouTube"),
+        awhile: () => t("Not sung in a while"),
     };
 
     function element(tag, className, text) {
@@ -225,6 +237,7 @@ export function createFeed({ t, root, page, coverHeaders, add, onFilter, ready, 
         if (row.id === "artists") return shown.map(artistTile);
         if (row.id === "popular") return shown.map(song => card(song, false, t("{views} views", { views: compactViews(song.youtube.views) })));
         if (row.id === "favourites") return shown.map(song => card(song, false, t("Sung {count} times", { count: song.plays })));
+        if (row.id === "awhile") return shown.map(song => card(song, false, t("Last sung {date}", { date: sungDate(song.last_sung) })));
         return shown.map(song => card(song, row.id === "new" || row.id === "recent"));
     }
 

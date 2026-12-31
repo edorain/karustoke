@@ -689,3 +689,31 @@ fn a_name_given_by_the_host_moves_a_song_in_the_order() {
     );
     assert_eq!(catalog.search("someone").count(), 1, "and the given artist");
 }
+
+#[test]
+fn songs_file_under_the_letter_their_order_uses() {
+    use crate::title_letter;
+    assert_eq!(
+        title_letter("Damien Rice - Delicate", None),
+        "D",
+        "the song name, not the artist"
+    );
+    assert_eq!(
+        title_letter("周杰伦 - 晴天", None),
+        "Q",
+        "Chinese by pinyin"
+    );
+    assert_eq!(title_letter("élan", None), "E", "accents fold away");
+    assert_eq!(title_letter("22", None), "#", "digits");
+    assert_eq!(
+        title_letter("夜に駆ける", None),
+        "Y",
+        "kanji read as pinyin like the order"
+    );
+    assert_eq!(title_letter("さくら", None), "#", "kana");
+    assert_eq!(
+        title_letter("Old name", Some("Zebra")),
+        "Z",
+        "a host's name"
+    );
+}

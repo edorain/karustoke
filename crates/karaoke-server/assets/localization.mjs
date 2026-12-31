@@ -363,6 +363,8 @@ const chinese = {
     "Back": "返回",
     "Sung tonight": "今晚唱过",
     "Room favourites": "大家最爱",
+    "Not sung in a while": "好久没唱",
+    "Last sung {date}": "上次唱于 {date}",
     "Sung {count} times": "唱过 {count} 次",
     "Sung once": "唱过 1 次",
     "Filter songs": "筛选歌曲",
