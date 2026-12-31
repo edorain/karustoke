@@ -30,9 +30,17 @@ pub(crate) struct Config {
     pub(crate) separator: Option<SeparatorConfig>,
     pub(crate) yt_dlp: Option<String>,
     pub(crate) ollama: Option<OllamaConfig>,
+    pub(crate) room: RoomFeatures,
+    pub(crate) settings: crate::settings::Settings,
+}
+
+/// The party features the server can switch off.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct RoomFeatures {
     /// Whether songs show singer streaks on the TV and phones.
     pub(crate) streaks: bool,
-    pub(crate) settings: crate::settings::Settings,
+    /// Whether guests can cheer to light the TV glow.
+    pub(crate) reactions: bool,
 }
 
 /// An Ollama server that splits titles the rules cannot, when the host set one.
@@ -76,6 +84,8 @@ pub(crate) enum ConfigError {
     StartupQr,
     #[error("KARAOKE_STREAK_ENABLED must be true or false")]
     Streaks,
+    #[error("KARAOKE_REACTIONS_ENABLED must be true or false")]
+    Reactions,
     #[error("KARAOKE_LIBRARY_ROOT must be a nonempty path")]
     LibraryRoot,
     #[error("KARAOKE_MPV_BIN must be a nonempty executable name or path")]
@@ -124,6 +134,7 @@ struct Raw {
     debug_state: Option<String>,
     startup_qr: Option<String>,
     streaks: Option<String>,
+    reactions: Option<String>,
     library_root: Option<String>,
     mpv_executable: Option<String>,
     mpv_headless: Option<String>,
@@ -182,6 +193,7 @@ impl Raw {
             "KARAOKE_DEBUG_STATE" => Some(&mut self.debug_state),
             "KARAOKE_STARTUP_QR" => Some(&mut self.startup_qr),
             "KARAOKE_STREAK_ENABLED" => Some(&mut self.streaks),
+            "KARAOKE_REACTIONS_ENABLED" => Some(&mut self.reactions),
             "KARAOKE_LIBRARY_ROOT" => Some(&mut self.library_root),
             "KARAOKE_MPV_BIN" => Some(&mut self.mpv_executable),
             "KARAOKE_MPV_HEADLESS" => Some(&mut self.mpv_headless),
@@ -207,6 +219,7 @@ impl Raw {
             "KARAOKE_DEBUG_STATE",
             "KARAOKE_STARTUP_QR",
             "KARAOKE_STREAK_ENABLED",
+            "KARAOKE_REACTIONS_ENABLED",
             "KARAOKE_LIBRARY_ROOT",
             "KARAOKE_MPV_BIN",
             "KARAOKE_MPV_HEADLESS",
@@ -234,7 +247,15 @@ impl Raw {
         Ok(())
     }
 
+    fn room(&self) -> Result<RoomFeatures, ConfigError> {
+        Ok(RoomFeatures {
+            streaks: switch(self.streaks.as_deref(), ConfigError::Streaks)?,
+            reactions: switch(self.reactions.as_deref(), ConfigError::Reactions)?,
+        })
+    }
+
     fn validate(self) -> Result<Config, ConfigError> {
+        let room = self.room()?;
         let guest = endpoint(
             self.guest_bind,
             self.guest_origin,
@@ -256,7 +277,6 @@ impl Raw {
             Some(_) => return Err(ConfigError::DebugFlag),
         };
         let startup_qr = startup_qr(self.startup_qr.as_deref())?;
-        let streaks = streaks(self.streaks.as_deref())?;
         if self.library_root.as_ref().is_some_and(String::is_empty) {
             return Err(ConfigError::LibraryRoot);
         }
@@ -282,7 +302,7 @@ impl Raw {
             host,
             debug_state,
             startup_qr,
-            streaks,
+            room,
             library_root: self.library_root,
             yt_dlp: self.yt_dlp,
             ollama: ollama_config(self.ollama_url, self.ollama_model)?,
@@ -298,12 +318,12 @@ impl Raw {
     }
 }
 
-/// Streaks show unless the server switches them off.
-fn streaks(value: Option<&str>) -> Result<bool, ConfigError> {
+/// A feature that is on unless the server switches it off, such as streaks and reactions.
+fn switch(value: Option<&str>, refused: ConfigError) -> Result<bool, ConfigError> {
     match value {
         None | Some("true") => Ok(true),
         Some("false") => Ok(false),
-        Some(_) => Err(ConfigError::Streaks),
+        Some(_) => Err(refused),
     }
 }
 
@@ -476,20 +496,38 @@ mod tests {
     #[test]
     fn streaks_are_on_unless_switched_off() {
         let validated = |text: &str| Raw::parse(text).expect("entry").validate();
-        assert!(Raw::default().validate().expect("defaults").streaks);
+        assert!(Raw::default().validate().expect("defaults").room.streaks);
         assert!(
             validated("KARAOKE_STREAK_ENABLED=true")
                 .expect("on")
+                .room
                 .streaks
         );
         assert!(
             !validated("KARAOKE_STREAK_ENABLED=false")
                 .expect("off")
+                .room
                 .streaks
         );
         assert!(matches!(
             validated("KARAOKE_STREAK_ENABLED=no"),
             Err(ConfigError::Streaks)
+        ));
+    }
+
+    #[test]
+    fn reactions_are_on_unless_switched_off() {
+        let validated = |text: &str| Raw::parse(text).expect("entry").validate();
+        assert!(Raw::default().validate().expect("defaults").room.reactions);
+        assert!(
+            !validated("KARAOKE_REACTIONS_ENABLED=false")
+                .expect("off")
+                .room
+                .reactions
+        );
+        assert!(matches!(
+            validated("KARAOKE_REACTIONS_ENABLED=off"),
+            Err(ConfigError::Reactions)
         ));
     }
 

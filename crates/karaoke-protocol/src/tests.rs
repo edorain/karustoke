@@ -239,3 +239,23 @@ fn streak_frames_are_strict() {
     };
     assert_snapshot!(encode_server(&none).unwrap(), @r#"{"type":"streak","protocol_version":1,"streak":null}"#);
 }
+
+#[test]
+fn cheers_and_the_reactions_switch_are_strict() {
+    let cheer = Intent::Cheer {
+        play_token: 7,
+        taps: 3,
+    };
+    let text = serde_json::to_string(&cheer).unwrap();
+    assert_snapshot!(text, @r#"{"type":"cheer","play_token":7,"taps":3}"#);
+    assert_eq!(serde_json::from_str::<Intent>(&text).unwrap(), cheer);
+    assert!(serde_json::from_str::<Intent>(&text.replace('}', ",\"level\":3}")).is_err());
+    assert!(!cheer.requires_host(), "every guest can cheer");
+    let frame = ServerMessage::Reactions {
+        protocol_version: VERSION,
+        enabled: true,
+    };
+    let text = encode_server(&frame).unwrap();
+    assert_snapshot!(text, @r#"{"type":"reactions","protocol_version":1,"enabled":true}"#);
+    assert_eq!(decode_server(&text).unwrap(), frame);
+}
