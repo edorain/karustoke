@@ -1,6 +1,6 @@
 use std::{fs, os::unix::fs::PermissionsExt};
 
-use super::{DownloadWork, Downloader, JobStatus, Transfer, YtDlp};
+use super::{DownloadSettings, DownloadWork, Downloader, JobStatus, Transfer, YtDlp};
 use crate::{JobId, VideoId};
 use tokio::runtime::Handle;
 use tokio_util::sync::CancellationToken;
@@ -32,6 +32,7 @@ exit 2
     let adapter = YtDlp {
         root: root.clone(),
         binary: binary.to_str().expect("UTF-8 fixture path").to_owned(),
+        settings: DownloadSettings::default(),
     };
     let result = tokio::task::spawn_blocking(move || {
         let work = DownloadWork {
@@ -72,6 +73,7 @@ async fn run_fixture(script: &str) -> Result<karaoke_core::SongId, JobStatus> {
     let adapter = YtDlp {
         root,
         binary: binary.to_str().expect("UTF-8 fixture path").to_owned(),
+        settings: DownloadSettings::default(),
     };
     tokio::task::spawn_blocking(move || {
         let work = DownloadWork {
@@ -238,6 +240,7 @@ async fn a_replacing_download_keeps_the_old_name_and_overwrites_it() {
     let adapter = YtDlp {
         root: root.clone(),
         binary: copying_fixture(fixture.path(), &media),
+        settings: DownloadSettings::default(),
     };
     let song = karaoke_core::SongId::new("Old Song [abcdefghij0].mp4".to_owned()).expect("song");
     let result = tokio::task::spawn_blocking(move || {

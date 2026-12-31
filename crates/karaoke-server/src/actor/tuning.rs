@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
 use karaoke_core::{
-    PitchTempoChange, PlayToken, Playback, PracticeLoop, Semitones, SongId, Tempo, VideoOffset,
+    Command, PitchTempoChange, PlayToken, Playback, PracticeLoop, Semitones, SongId, Tempo,
+    VideoOffset,
 };
 use karaoke_protocol::{ServerMessage, VERSION, WireLoop, WireRejection};
 use tokio::sync::mpsc;
@@ -64,6 +65,24 @@ impl Tuning {
             });
         }
     }
+}
+
+/// The wire accepts the widest tuning any host may allow; this holds a change to
+/// the host's own limits.
+pub(super) fn within_limits(change: PitchTempoChange) -> Result<(), WireRejection> {
+    if crate::settings::get().allows(change) {
+        Ok(())
+    } else {
+        Err(WireRejection::InvalidCommand)
+    }
+}
+
+/// Holds a decoded tuning command to the host's limits. Other commands pass.
+pub(super) fn admit(command: Command) -> Result<Command, WireRejection> {
+    if let Command::Tune(_, change) = command {
+        within_limits(change)?;
+    }
+    Ok(command)
 }
 
 impl Session {

@@ -53,7 +53,12 @@ fn every_module_that_the_phone_script_imports_is_served() {
         .collect();
     for module in imported {
         let path = format!("/assets/{module}");
-        let served = ["/assets/session.mjs", "/assets/localization.mjs"].contains(&path.as_str())
+        let served = [
+            "/assets/session.mjs",
+            "/assets/localization.mjs",
+            "/assets/settings.mjs",
+        ]
+        .contains(&path.as_str())
             || super::phone::PHONE_MODULES
                 .iter()
                 .any(|(served, _)| *served == path);

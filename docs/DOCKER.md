@@ -194,6 +194,17 @@ The karaoke service shares the host network, so an Ollama server on the same mac
 
 It asks about one title at a time, only for titles the rules left unsure and that neither a host's Edit nor `YouTube` named, and only while no download runs or waits and no instrumental is being made. Each request asks Ollama to unload the model when it answers, so the GPU is free for vocal separation. An answer shows only when its artist and song name are both written in the title, so the model cannot invent or translate a name; a host's Edit still wins. Answers are kept in `.karaoke-parsed-titles-v1` in the song library, and an unreachable server pauses the parser for 15 minutes. Look for `local title parser` in the logs. The host Library shows what it has done, marks its guesses "AI guess", and has Pause AI titles; Edit has Ask the AI again for one song.
 
+## Change limits and timings
+
+The server has a few limits and timings a host may want to change, such as how far guests can move the lyrics, the tempo range, the pause between YouTube requests or how long the TV shows a notice. `deploy/docker/example.env` lists every one with its default, commented out. To change one, copy its line into `.env`, remove the `#` and set the value, then run `docker compose up -d` again:
+
+```bash
+# Let guests move lyrics up to 30 seconds either way.
+KARAOKE_LYRICS_OFFSET_LIMIT_MS=30000
+```
+
+Every value is a whole number. A setting left out of `.env`, or left empty, keeps its default. An out-of-range value stops the server at startup with a message naming the setting and its range; the widest limits are ±30 s for lyric and video timing, ±12 semitones and 50 to 200 percent tempo. The phone pages read the host's limits from the server, so their buttons stop where the server does.
+
 ## Logs
 
 `docker compose logs --since 10m --tail 200 karaoke guest-socket guest-publish` shows recent activity from the server and both relay services. The startup banner goes to stdout and the server's `tracing` events go to stderr. Compose includes both streams. In listener events, `origin` is the browser address and `bind_address` is the socket the server opened. The guest bind address of `127.0.0.1:18787` is the internal relay target.

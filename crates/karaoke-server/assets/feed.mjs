@@ -1,13 +1,16 @@
 // The Songs home feed: rows of cards above the full list (layout A, LIB15).
 // The model below is pure so the node tests can check it; createFeed draws it.
 import { fadeIn, slideIn } from "./motion.mjs";
+import { SETTINGS } from "./settings.mjs";
 
 export const RAIL_LIMIT = 12;
-const WEEK = 7 * 24 * 60 * 60;
+const DAY = 24 * 60 * 60;
+// New this week and Not sung in a while, a week and a month unless the host changed them.
+const WEEK = SETTINGS.newDays * DAY;
 const RECENT_LIMIT = 10;
 const POPULAR_MINIMUM = 3;
 const FAVOURITE_MINIMUM = 5;
-const AWHILE = 30 * 24 * 60 * 60;
+const AWHILE = SETTINGS.notSungDays * DAY;
 const AWHILE_MINIMUM = 3;
 
 /** The song title to show: the server's parsed guess, else the display title. */
@@ -76,11 +79,11 @@ export function feedRows(songs, { now, lastAdded = null, filter = null, ready = 
         const items = [...sameArtist, ...sameScript];
         if (items.length) rows.push({ id: "more", title: songTitle(last), items });
     }
-    const favourites = shown.filter(song => song.plays >= 2).sort((left, right) => right.plays - left.plays);
+    const favourites = shown.filter(song => song.plays >= SETTINGS.favouritePlays).sort((left, right) => right.plays - left.plays);
     if (favourites.length >= FAVOURITE_MINIMUM) rows.push({ id: "favourites", items: favourites });
     const popular = shown.filter(song => Number.isFinite(song.youtube?.views)).sort((left, right) => right.youtube.views - left.youtube.views);
     if (popular.length >= POPULAR_MINIMUM) rows.push({ id: "popular", items: popular });
-    // Songs the room once sang but has left for 30 days, most sung first.
+    // Songs the room once sang but has left for a while (30 days by default), most sung first.
     const resting = shown.filter(song => Number.isFinite(song.last_sung) && song.last_sung < now - AWHILE)
         .sort((left, right) => (right.plays ?? 0) - (left.plays ?? 0) || left.last_sung - right.last_sung);
     if (resting.length >= AWHILE_MINIMUM) rows.push({ id: "awhile", items: resting });

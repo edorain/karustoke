@@ -34,7 +34,8 @@ impl LyricTap {
     ///
     /// `earlier` holds the estimates that produced `current`, or nothing when the
     /// timing came from elsewhere. Returns the new timing, rounded to 50 ms, and the
-    /// estimates it rests on, or `None` when the tap needs more than ±15 s.
+    /// estimates it rests on, or `None` when the tap needs more than ±30 s. The server
+    /// also checks the host's configured limit, ±15 s unless changed.
     #[must_use]
     pub fn apply(self, current: LyricOffset, earlier: &[i64]) -> Option<(LyricOffset, Vec<i64>)> {
         let estimate = self.estimate()?;
@@ -153,21 +154,26 @@ mod tests {
     }
 
     #[test]
-    fn a_tap_beyond_fifteen_seconds_changes_nothing() {
+    fn a_tap_beyond_thirty_seconds_changes_nothing() {
         assert_eq!(
-            tap(70_000, 50_000, true).apply(LyricOffset::NEUTRAL, &[]),
+            tap(90_000, 50_000, true).apply(LyricOffset::NEUTRAL, &[]),
             None,
-            "20 s later is out of range"
+            "40 s later is past the widest limit"
         );
         assert_eq!(
-            tap(1_000, 30_000, true).apply(LyricOffset::NEUTRAL, &[]),
+            tap(1_000, 32_000, true).apply(LyricOffset::NEUTRAL, &[]),
             None,
-            "29 s earlier is out of range"
+            "31 s earlier is past the widest limit"
+        );
+        assert_eq!(
+            tap(40_020, 10_000, true).apply(LyricOffset::NEUTRAL, &[]),
+            Some((offset(30_000), vec![30_020])),
+            "a tap that rounds onto the widest limit is kept"
         );
         assert_eq!(
             tap(25_020, 10_000, true).apply(LyricOffset::NEUTRAL, &[]),
             Some((offset(15000), vec![15020])),
-            "a tap that rounds onto the limit is kept"
+            "the server holds this to the host's limit, 15 s by default"
         );
     }
 }
