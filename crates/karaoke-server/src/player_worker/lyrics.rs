@@ -137,6 +137,18 @@ pub(super) fn service(
             offset: LyricOffset::NEUTRAL,
         }
     };
+    if let Some((track, _)) = &installed.track {
+        // The saved file is the LRC text that was just installed (LYR-TAP01).
+        let lines = karaoke_core::timed_lines(karaoke_core::LyricFormat::Lrc, &request.item.text);
+        if actor
+            .blocking_send(crate::actor::Message::Subtitles(
+                crate::actor::SubtitleMessage::Lines(request.token, track.id, lines),
+            ))
+            .is_err()
+        {
+            return false;
+        }
+    }
     actor
         .blocking_send(crate::actor::Message::LyricsInstalled(installed))
         .is_ok()
