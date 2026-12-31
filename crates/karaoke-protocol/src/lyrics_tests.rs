@@ -58,6 +58,7 @@ fn lyric_lookup_frames_are_strict_and_private_result_metadata_has_no_lyric_text(
             artist: "Singer".into(),
             album: "Album".into(),
             duration_ms: 121_000,
+            first_line: String::new(),
         }],
     };
     let json = encode_server(&result).unwrap();
