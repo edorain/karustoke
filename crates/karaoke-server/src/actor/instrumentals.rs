@@ -14,6 +14,8 @@ pub(super) struct Instrumentals {
     running: Option<Running>,
     statuses: BTreeMap<SongId, WireInstrumentalStatus>,
     background: Option<Background>,
+    /// Preparation stopped because the cache budget is used up.
+    full: bool,
 }
 
 struct Background {
@@ -61,6 +63,17 @@ impl Instrumentals {
                 .map(|(song, &status)| (song.as_str().to_owned(), status))
                 .collect(),
         })
+    }
+
+    /// The statuses for a new connection, then whether preparation has stopped for lack of
+    /// space. Nothing is said about space while there is room, which is what clients assume.
+    pub(super) fn connection_frames(&self) -> impl Iterator<Item = ServerMessage> {
+        let full =
+            (self.worker.is_some() && self.full).then_some(ServerMessage::InstrumentalCacheFull {
+                protocol_version: VERSION,
+                full: true,
+            });
+        self.snapshot().into_iter().chain(full)
     }
 }
 
@@ -142,6 +155,7 @@ impl Session {
         self.instrumentals.statuses = statuses;
         background.available = result.available;
         self.broadcast_instrumental_snapshot();
+        self.set_cache_full(result.full);
         self.switch_to_preferred_audio();
         self.schedule_instrumental();
         self.schedule_loudness();
@@ -221,6 +235,7 @@ impl Session {
                     }
                     self.instrumentals.statuses.remove(&song);
                     self.broadcast_instrumental_snapshot();
+                    self.set_cache_full(true);
                 }
             }
             if let Some(background) = &mut self.instrumentals.background {
@@ -265,6 +280,20 @@ impl Session {
         if previous_count != self.instrumentals.statuses.len() {
             self.broadcast_instrumental_snapshot();
         }
+    }
+
+    fn set_cache_full(&mut self, full: bool) {
+        if self.instrumentals.full == full {
+            return;
+        }
+        self.instrumentals.full = full;
+        if full {
+            warn!("instrumental preparation stopped because the cache is full");
+        }
+        self.broadcast_feature(&ServerMessage::InstrumentalCacheFull {
+            protocol_version: VERSION,
+            full,
+        });
     }
 
     fn broadcast_instrumental_snapshot(&mut self) {

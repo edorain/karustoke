@@ -485,7 +485,7 @@ impl Session {
         for status in self.downloads.latest(singer) {
             outbound.try_send(status).ok()?;
         }
-        if let Some(frame) = self.instrumentals.snapshot() {
+        for frame in self.instrumentals.connection_frames() {
             outbound.try_send(frame).ok()?;
         }
         if let Some(frame) = self.audio_snapshot() {

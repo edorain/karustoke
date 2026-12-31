@@ -350,6 +350,7 @@ export function createSessionClient({
                     break;
                 case "instrumentals":
                 case "instrumental_changed":
+                case "instrumental_cache_full":
                     if (!ready) throw new Error("Instrumental update before snapshot");
                     onInstrumental(frame);
                     break;

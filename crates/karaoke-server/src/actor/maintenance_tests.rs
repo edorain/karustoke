@@ -75,6 +75,7 @@ fn failed_a() -> (Session, mpsc::Receiver<SongId>) {
         ready: BTreeSet::new(),
         failed: BTreeSet::new(),
         available: true,
+        full: false,
     });
     assert_eq!(jobs.try_recv().unwrap(), song("A.mp4"));
     session.instrumental_finished(song("A.mp4"), Preparation::Failed);

@@ -25,6 +25,8 @@ const PREPARATION_LIMIT: Duration = Duration::from_secs(600);
 const HELPER_CHECK_LIMIT: Duration = Duration::from_secs(20);
 const CHECK_LIMIT: Duration = Duration::from_secs(3);
 const AUDIO_SIZE_LIMIT: u64 = 512 << 20;
+/// How much of the end of a failed command's standard error goes into its error.
+const STDERR_TAIL: usize = 2048;
 
 /// Adapter for an opt-in local helper that accepts an opened MP4 on stdin and emits FLAC on stdout.
 #[derive(Debug)]
@@ -95,6 +97,12 @@ impl Separator {
             version.mtime_nsec(),
         );
         self.cache.path(&source)
+    }
+
+    /// The FLAC storage budget in bytes.
+    #[must_use]
+    pub const fn budget(&self) -> u64 {
+        self.cache.budget()
     }
 
     /// Checks identity and both timestamps before a new result is published.
@@ -232,8 +240,12 @@ async fn run_command(
     deadline: Duration,
     output: Option<(File, u64)>,
 ) -> io::Result<u64> {
-    command.stderr(Stdio::null());
+    command.stderr(Stdio::piped());
     let mut child = command.process_group(0).kill_on_drop(true).spawn()?;
+    let stderr = child
+        .stderr
+        .take()
+        .map(|pipe| tokio::spawn(stderr_tail(pipe)));
     let group = child
         .id()
         .and_then(|id| i32::try_from(id).ok())
@@ -256,7 +268,40 @@ async fn run_command(
     if let Err(error) = child.kill().await {
         tracing::warn!(%error, "separator subprocess cleanup failed");
     }
-    Err(error)
+    Err(with_stderr(error, stderr).await)
+}
+
+/// Keeps only the last bytes of a command's standard error while it runs.
+async fn stderr_tail(mut pipe: tokio::process::ChildStderr) -> Vec<u8> {
+    let mut tail = Vec::new();
+    let mut chunk = [0_u8; 4096];
+    while let Ok(read @ 1..) = pipe.read(&mut chunk).await {
+        tail.extend_from_slice(chunk.get(..read).unwrap_or_default());
+        let excess = tail.len().saturating_sub(STDERR_TAIL);
+        tail.drain(..excess);
+    }
+    tail
+}
+
+/// Adds what the command last printed to standard error, keeping the error's kind.
+async fn with_stderr(
+    error: io::Error,
+    stderr: Option<tokio::task::JoinHandle<Vec<u8>>>,
+) -> io::Error {
+    if error.kind() == io::ErrorKind::Interrupted {
+        return error;
+    }
+    let Some(task) = stderr else { return error };
+    let Ok(Ok(tail)) = timeout(Duration::from_secs(1), task).await else {
+        return error;
+    };
+    let text = String::from_utf8_lossy(&tail);
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.is_empty() {
+        error
+    } else {
+        io::Error::new(error.kind(), format!("{error}; stderr: {text}"))
+    }
 }
 
 #[cfg(test)]
@@ -278,6 +323,37 @@ mod tests {
         .await;
         assert_eq!(result.unwrap_err().kind(), io::ErrorKind::StorageFull);
         assert_eq!(inspection.metadata().unwrap().len(), 4);
+    }
+
+    #[tokio::test]
+    async fn a_failed_command_reports_the_end_of_its_standard_error() {
+        let mut command = Command::new("sh");
+        command
+            .args(["-c", "printf 'model missing\\n' >&2; exit 3"])
+            .stdout(Stdio::null());
+        let error = run_command(&mut command, &CancellationToken::new(), CHECK_LIMIT, None)
+            .await
+            .unwrap_err();
+        let message = error.to_string();
+        assert!(message.contains("exited with"), "{message}");
+        assert!(message.ends_with("stderr: model missing"), "{message}");
+    }
+
+    #[tokio::test]
+    async fn only_the_end_of_long_standard_error_is_kept() {
+        let mut command = Command::new("sh");
+        command
+            .args([
+                "-c",
+                "head -c 100000 /dev/zero | tr '\\0' a >&2; printf ' last' >&2; exit 1",
+            ])
+            .stdout(Stdio::null());
+        let error = run_command(&mut command, &CancellationToken::new(), CHECK_LIMIT, None)
+            .await
+            .unwrap_err();
+        let message = error.to_string();
+        assert!(message.ends_with(" last"), "{message}");
+        assert!(message.len() < STDERR_TAIL + 200, "{}", message.len());
     }
 
     #[test]

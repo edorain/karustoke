@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
-import { audioSwitch, autoSwitched, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, sungDate, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
@@ -477,6 +477,25 @@ test("Instrumental can be tapped while it is being made, which arms it for the r
     const failed = state("failed", selection("original", "original"));
     assert.deepEqual([failed.instrumentalDisabled, failed.armed, failed.note], [true, false, "failed"]);
     assert.equal(state("", selection("original", "original")).instrumentalDisabled, true);
+});
+
+test("a full instrumental cache shows on every song still without an instrumental (VOC09)", () => {
+    const statuses = new Map([["a.mp4", "ready"], ["b.mp4", "failed"]]);
+    assert.equal(instrumentalStatus(statuses, "c.mp4", false), "waiting");
+    assert.equal(instrumentalStatus(statuses, "c.mp4", true), "no_space");
+    assert.equal(instrumentalStatus(statuses, "a.mp4", true), "ready", "ready songs keep their instrumental");
+    assert.equal(instrumentalStatus(statuses, "b.mp4", true), "failed");
+
+    const sel = { mode: "original", preference: "instrumental", switching: false, play_token: 2 };
+    const full = audioSwitch({ connected: true, loaded: true, status: "no_space", selection: sel });
+    assert.deepEqual([full.instrumentalDisabled, full.armed, full.note], [true, false, "no_space"],
+        "Instrumental stays as a disabled landmark that says why, and is not armed for a wait that never ends");
+
+    assert.deepEqual(separatorCounts(["no_space", "waiting", "failed", "no_space"]), [
+        { status: "waiting", count: 1 },
+        { status: "no_space", count: 2 },
+        { status: "failed", count: 1 },
+    ]);
 });
 
 test("the Original and Instrumental switch is a disabled landmark while nothing can change", () => {

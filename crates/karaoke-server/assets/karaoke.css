@@ -24,6 +24,8 @@ header,.between{justify-content:space-between}
 .brand .mark{display:block;height:30px;width:auto}
 .brand .brand-name{display:block;height:20px;width:auto}
 .accent{color:var(--coral)}
+.instrumental-space{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.instrumental-space .hint{margin:0;flex:1 1 220px}
 /* The join code switch and the singer's own button share the right of the header. */
 .header-actions{display:flex;align-items:center;gap:8px;min-width:0}
 #profile{padding:4px 11px 4px 4px;background:var(--soft);display:flex;align-items:center;gap:7px;font-size:14px;border-radius:28px;min-width:0}

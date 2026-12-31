@@ -97,6 +97,10 @@ impl Cache {
         Ok(())
     }
 
+    pub(super) const fn budget(&self) -> u64 {
+        self.budget
+    }
+
     pub(super) fn stage(&self) -> io::Result<TempDir> {
         Builder::new().prefix("staging-").tempdir_in(&self.path)
     }
