@@ -192,6 +192,12 @@ pub struct PreparedAudio {
 }
 
 impl PreparedAudio {
+    /// The size of the validated audio in bytes.
+    #[must_use]
+    pub const fn size(&self) -> u64 {
+        self.size
+    }
+
     /// Publishes validated audio at its destination on the same filesystem.
     ///
     /// # Errors

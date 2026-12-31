@@ -1,4 +1,7 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    sync::Arc,
+};
 
 use karaoke_core::SongId;
 use karaoke_protocol::{ServerMessage, VERSION, WireInstrumentalStatus, WireRejection};
@@ -16,6 +19,8 @@ pub(super) struct Instrumentals {
     background: Option<Background>,
     /// Preparation stopped because the cache budget is used up.
     full: bool,
+    /// Where to tell the worker which ready instrumentals it may remove for the next job.
+    room: Option<watch::Sender<Arc<[SongId]>>>,
 }
 
 struct Background {
@@ -28,6 +33,8 @@ struct Background {
 struct Running {
     song: SongId,
     removed: bool,
+    /// The song is current or queued, so the worker may remove others to make room for it.
+    requested: bool,
 }
 
 impl Instrumentals {
@@ -80,6 +87,10 @@ impl Instrumentals {
 impl Session {
     pub(super) fn configure_separator(&mut self, worker: mpsc::Sender<SongId>) {
         self.instrumentals.worker = Some(worker);
+    }
+
+    pub(super) fn configure_room(&mut self, room: watch::Sender<Arc<[SongId]>>) {
+        self.instrumentals.room = Some(room);
     }
 
     pub(super) fn enable_background_preparation(
@@ -162,20 +173,95 @@ impl Session {
     }
 
     pub(super) fn schedule_instrumental(&mut self) {
+        if self.instrumentals.worker.is_none() || self.instrumentals.running.is_some() {
+            return;
+        }
+        let no_space = self
+            .instrumentals
+            .background
+            .as_ref()
+            .is_some_and(|background| !background.available);
+        // Derive priority from the latest state every time the slot opens.
+        let waiting = self.requested_without_status();
+        let requested = waiting.first().cloned();
+        // A song the room asked for may take the place of instrumentals sung longest ago.
+        // The library sweep only uses free space, so it never removes anything.
+        let spare: Arc<[SongId]> = requested.as_ref().map_or_else(
+            || Arc::from([]),
+            |song| self.spare_instrumentals(song).into(),
+        );
+        let is_requested = requested.is_some();
+        let next = if !no_space {
+            requested.or_else(|| {
+                let remaining = &mut self.instrumentals.background.as_mut()?.remaining;
+                let statuses = &self.instrumentals.statuses;
+                remaining
+                    .iter()
+                    .find(|song| !statuses.contains_key(*song))
+                    .cloned()
+            })
+        } else if !self.instrumentals.full {
+            // Until the cache has been checked, nothing is known about space.
+            None
+        } else if spare.is_empty() {
+            // Every ready instrumental belongs to a song the room is waiting for.
+            if self.instrumentals.room.is_some() {
+                for song in waiting {
+                    self.set_instrumental_status(song, WireInstrumentalStatus::NoRoom);
+                }
+            }
+            None
+        } else {
+            requested
+        };
+        let Some(song) = next else { return };
+        if let Some(room) = &self.instrumentals.room {
+            room.send_replace(if is_requested { spare } else { Arc::from([]) });
+        }
         let Some(worker) = &self.instrumentals.worker else {
             return;
         };
-        if self.instrumentals.running.is_some()
-            || self
-                .instrumentals
-                .background
-                .as_ref()
-                .is_some_and(|background| !background.available)
-        {
+        if let Err(error) = worker.try_send(song.clone()) {
+            warn!(song_id = song.as_str(), %error, "separator dispatch failed");
             return;
         }
-        // Derive priority from the latest state every time the slot opens.
-        let next = self
+        self.instrumentals.running = Some(Running {
+            song: song.clone(),
+            removed: false,
+            requested: is_requested,
+        });
+        self.set_instrumental_status(song, WireInstrumentalStatus::Preparing);
+    }
+
+    /// The current song, then queued songs in playback order, that have no status yet.
+    fn requested_without_status(&self) -> Vec<SongId> {
+        let mut seen = BTreeSet::new();
+        self.state
+            .current()
+            .map(|current| &current.entry.song)
+            .into_iter()
+            .chain(
+                self.state
+                    .pending()
+                    .iter()
+                    .filter_map(|entry| entry.song.as_ref()),
+            )
+            .filter(|song| {
+                self.state.has_song(song)
+                    && !self.instrumentals.statuses.contains_key(*song)
+                    && seen.insert(*song)
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// Ready instrumentals of songs that are neither playing nor queued, sung longest ago
+    /// first, then never sung, in library order. Empty unless the worker can remove files.
+    fn spare_instrumentals(&self, target: &SongId) -> Vec<SongId> {
+        if self.instrumentals.room.is_none() {
+            return Vec::new();
+        }
+        let requested: BTreeSet<&SongId> = self
             .state
             .current()
             .map(|current| &current.entry.song)
@@ -186,27 +272,34 @@ impl Session {
                     .iter()
                     .filter_map(|entry| entry.song.as_ref()),
             )
-            .find(|song| {
-                self.state.has_song(song) && !self.instrumentals.statuses.contains_key(song)
-            });
-        let next = next.cloned().or_else(|| {
-            let remaining = &mut self.instrumentals.background.as_mut()?.remaining;
-            let statuses = &self.instrumentals.statuses;
-            remaining
-                .iter()
-                .find(|song| !statuses.contains_key(*song))
-                .cloned()
-        });
-        let Some(song) = next else { return };
-        if let Err(error) = worker.try_send(song.clone()) {
-            warn!(song_id = song.as_str(), %error, "separator dispatch failed");
-            return;
+            .collect();
+        let mut spare: Vec<_> = self
+            .instrumentals
+            .statuses
+            .iter()
+            .filter(|(song, status)| {
+                **status == WireInstrumentalStatus::Ready
+                    && *song != target
+                    && !requested.contains(song)
+            })
+            .map(|(song, _)| (self.plays.last_sung(song).unwrap_or(i64::MIN), song.clone()))
+            .collect();
+        spare.sort();
+        spare.into_iter().map(|(_, song)| song).collect()
+    }
+
+    /// The worker removed these songs' instrumentals to make room. They wait to be queued.
+    pub(super) fn instrumentals_removed(&mut self, songs: &[SongId]) {
+        let mut changed = false;
+        for song in songs {
+            if self.instrumentals.statuses.get(song) == Some(&WireInstrumentalStatus::Ready) {
+                self.instrumentals.statuses.remove(song);
+                changed = true;
+            }
         }
-        self.instrumentals.running = Some(Running {
-            song: song.clone(),
-            removed: false,
-        });
-        self.set_instrumental_status(song, WireInstrumentalStatus::Preparing);
+        if changed {
+            self.broadcast_instrumental_snapshot();
+        }
     }
 
     pub(super) fn instrumental_finished(&mut self, song: SongId, outcome: Preparation) {
@@ -220,6 +313,7 @@ impl Session {
             return;
         };
         let publish = !running.removed;
+        let requested = running.requested;
         self.instrumentals.running = None;
         if publish {
             match outcome {
@@ -233,8 +327,13 @@ impl Session {
                     if let Some(background) = &mut self.instrumentals.background {
                         background.available = false;
                     }
-                    self.instrumentals.statuses.remove(&song);
-                    self.broadcast_instrumental_snapshot();
+                    if requested {
+                        // Nothing could be removed to fit it: say so on the song itself.
+                        self.set_instrumental_status(song, WireInstrumentalStatus::NoRoom);
+                    } else {
+                        self.instrumentals.statuses.remove(&song);
+                        self.broadcast_instrumental_snapshot();
+                    }
                     self.set_cache_full(true);
                 }
             }
@@ -267,7 +366,7 @@ impl Session {
             background.available = false;
             background.catalog.send_replace(Some(CatalogUpdate {
                 revision,
-                songs: std::sync::Arc::from(songs),
+                songs: Arc::from(songs),
                 retry: background.retry,
             }));
             // The separator re-checks its cache only after the job it is running. Until then,

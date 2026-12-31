@@ -28,6 +28,8 @@ mod phase1;
 #[cfg(test)]
 mod player_worker_tests;
 #[cfg(test)]
+mod separator_worker_tests;
+#[cfg(test)]
 mod smoke_tests;
 
 use std::{

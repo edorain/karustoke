@@ -189,6 +189,9 @@ pub enum WireInstrumentalStatus {
     Ready,
     /// The worker could not prepare the song.
     Failed,
+    /// The song was asked for, but the cache has no room for it even after removing the
+    /// instrumentals of songs that are neither playing nor queued.
+    NoRoom,
 }
 
 /// Host-visible analysis status for one audio variant.
