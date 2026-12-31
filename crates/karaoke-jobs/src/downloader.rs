@@ -77,6 +77,9 @@ impl DownloadSettings {
 }
 
 impl YtDlp {
+    /// The yt-dlp release this build requires, as the About screen names it.
+    pub const VERSION: &'static str = VERSION;
+
     /// Enables this adapter only when the executable reports the pinned version.
     pub async fn check(root: PathBuf, binary: String) -> Option<Self> {
         let version = timeout(

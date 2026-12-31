@@ -30,6 +30,9 @@ use crate::{
 mod audio;
 mod downloads;
 mod edits;
+mod goodbye;
+#[cfg(test)]
+mod goodbye_tests;
 #[cfg(test)]
 mod instrumental_tests;
 mod instrumentals;
@@ -401,6 +404,7 @@ impl Session {
             client_id: singer.get(),
             role,
             token: issued,
+            build: crate::build_info::BuildInfo::current().label(),
         });
         initial.next()?.send(ServerMessage::Snapshot {
             protocol_version: VERSION,

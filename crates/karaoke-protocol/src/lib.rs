@@ -1,5 +1,6 @@
 //! Versioned WebSocket messages for the home karaoke system.
 
+mod about;
 mod client;
 mod diagnostics;
 mod library;
@@ -35,6 +36,7 @@ mod video_timing_tests;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub use about::{About, encode_about};
 pub use client::{
     ClientMessage, DecodeError, Intent, WireDownloadQuality, decode_client, encode_client,
 };

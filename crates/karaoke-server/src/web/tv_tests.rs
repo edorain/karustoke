@@ -209,3 +209,15 @@ fn idle_tv_drawing_puts_words_left_and_a_large_qr_right() {
             .is_none()
     );
 }
+
+#[test]
+fn idle_tv_drawing_names_the_build_faintly_in_a_corner() {
+    let drawing = Display::new(&join_url("http://192.0.2.2:8787"))
+        .unwrap()
+        .idle_overlay()
+        .unwrap();
+    let stamp = drawing.lines().last().unwrap();
+    assert!(stamp.contains("\\an3\\pos(1250,700)"), "bottom right");
+    assert!(stamp.contains("\\1a&HA0&"), "faint");
+    assert!(stamp.ends_with(&crate::build_info::BuildInfo::current().label()));
+}

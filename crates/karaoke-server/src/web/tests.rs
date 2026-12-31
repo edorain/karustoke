@@ -460,3 +460,51 @@ fn both_pages_name_their_tab_icon_and_the_phone_page_its_home_screen_icons() {
     assert!(phone.contains(r#"<link rel="apple-touch-icon" href="/assets/brand/icon-180.png">"#));
     assert!(phone.contains(r#"<link rel="manifest" href="/assets/brand/manifest.webmanifest">"#));
 }
+
+#[tokio::test]
+async fn about_names_the_build_only_to_an_admitted_participant() {
+    use std::{collections::BTreeSet, sync::Arc};
+
+    use axum::{
+        body::to_bytes,
+        extract::{ConnectInfo, State},
+        http::StatusCode,
+    };
+    use tokio::task::JoinSet;
+
+    use super::about::{AboutListener, about};
+
+    let (actor, mailbox) = mpsc::channel(3);
+    let shutdown = CancellationToken::new();
+    let stop = shutdown.clone();
+    let mut workers = JoinSet::new();
+    workers.spawn(async move { crate::actor::run(mailbox, stop, BTreeSet::new()).await });
+    let facts = karaoke_protocol::About {
+        version: "0.1.0+87".to_owned(),
+        commit: Some("15f4519".to_owned()),
+        ..karaoke_protocol::About::default()
+    };
+    let state = AboutListener {
+        listener: guest_listener(actor.clone(), shutdown.clone()),
+        about: Arc::new(facts),
+    };
+    let mut headers = HeaderMap::new();
+    headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:8787"));
+    let peer = || ConnectInfo("127.0.0.1:44000".parse().expect("valid peer"));
+    let response = about(State(state.clone()), peer(), headers.clone()).await;
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "no token");
+    headers.insert(header::AUTHORIZATION, admitted_header(&actor).await);
+    let response = about(State(state), peer(), headers).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    let bytes = to_bytes(response.into_body(), 4096)
+        .await
+        .expect("small response");
+    let json = std::str::from_utf8(&bytes).expect("UTF-8 response");
+    assert!(
+        json.contains(r#""version":"0.1.0+87","commit":"15f4519""#),
+        "{json}"
+    );
+    shutdown.cancel();
+    workers.join_all().await;
+}

@@ -42,8 +42,9 @@ impl Area {
 }
 
 /// The exit card: a shade over the screen, a dark panel like the room notices, and one key
-/// to end the night (coral) beside one to keep it going.
-pub(super) fn prompt() -> String {
+/// to end the night (coral) beside one to keep it going. The server's build, when given, sits
+/// faintly in the bottom-right corner.
+pub(super) fn prompt(stamp: Option<&str>) -> String {
     let key = |area: Area, fill: &str, ink: &str, letter: &str, label: &str| {
         let (left, top) = (area.left, area.top);
         let middle = top + 30.0_f64;
@@ -64,12 +65,17 @@ pub(super) fn prompt() -> String {
         "{{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\1c&H100A0B&\\1a&H3C&}}m 0 0 l 1280 0 1280 720 0 720\n\
          {{\\an7\\pos(345,230)\\p1\\bord0\\shad0\\1c&H291A1E&}}{}\n\
          {{\\an7\\pos(385,262)\\b1\\fs44\\bord0\\shad0\\1c&HFFFFFF&}}End tonight's session?\n\
-         {{\\an7\\pos(385,322)\\fs24\\bord0\\shad0\\1c&HEED0D9&}}Phones will disconnect and the TV goes\\Nback to the desktop.\n\
+         {{\\an7\\pos(385,322)\\fs24\\bord0\\shad0\\1c&HEED0D9&}}Phones show a goodbye and the TV goes\\Nback to the desktop.\n\
          {}\n{}",
         rounded(590, 270, 28),
         key(END_KEY, "6880FF", "14142A", "Y", "End session"),
         key(KEEP_KEY, "443138", "FFFFFF", "N", "Keep going"),
-    )
+    ) + &stamp.map_or_else(String::new, build_stamp)
+}
+
+/// A faint line with the server's build, in the bottom-right corner of the 1280x720 overlay.
+pub(super) fn build_stamp(stamp: &str) -> String {
+    format!("\n{{\\an3\\pos(1250,700)\\fs17\\bord0\\shad0\\1c&HFFFFFF&\\1a&HA0&}}{stamp}")
 }
 
 /// The last thing the room sees. Over a song it covers the paused video; over the idle screen
@@ -247,7 +253,8 @@ impl Engine {
                 }
                 Action::ShowPrompt => {
                     self.exchange(json!(["keybind", "ENTER", "ignore"])).await?;
-                    self.exchange(overlay(&prompt())).await?;
+                    self.exchange(overlay(&prompt(self.stamp.as_deref())))
+                        .await?;
                 }
                 Action::HidePrompt => match self.window {
                     Controls::Idle => self.draw_exit_hint().await?,

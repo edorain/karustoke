@@ -1,6 +1,8 @@
 //! Counts a song once per load when playback passes its halfway point.
 
-use karaoke_core::{PlayToken, SongId};
+use std::collections::BTreeMap;
+
+use karaoke_core::{ClientId, PlayToken, SongId};
 use tokio::sync::watch;
 
 use super::Session;
@@ -20,6 +22,10 @@ pub(super) struct Plays {
     last_sung_persistence: Option<watch::Sender<LastSung>>,
     /// Today's time in seconds since the Unix epoch, when the server has one.
     clock: Option<crate::play_counts::WallClock>,
+    /// Songs sung since the server started, each time it counted, for the goodbye screen.
+    sung: u32,
+    /// The same, for each singer whose song it was.
+    sung_by: BTreeMap<ClientId, u32>,
 }
 
 impl Plays {
@@ -52,6 +58,17 @@ impl Plays {
 
     pub(super) fn tonight(&self) -> &[SongId] {
         &self.tonight
+    }
+
+    /// Songs sung since the server started, in all and by one singer.
+    pub(super) fn sung(&self, singer: ClientId) -> (u32, u32) {
+        (self.sung, self.sung_by.get(&singer).copied().unwrap_or(0))
+    }
+
+    fn record_singer(&mut self, singer: ClientId) {
+        self.sung = self.sung.saturating_add(1);
+        let count = self.sung_by.entry(singer).or_default();
+        *count = count.saturating_add(1);
     }
 
     fn record(&mut self, token: PlayToken, song: &SongId) {
@@ -95,6 +112,7 @@ impl Session {
         );
         tracing::debug!(song_id = song.as_str(), "song counted as sung");
         self.plays.record(token, &song);
+        self.plays.record_singer(singer);
         self.count_streak(entry, singer);
     }
 }

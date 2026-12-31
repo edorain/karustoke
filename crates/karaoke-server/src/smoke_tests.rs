@@ -168,3 +168,60 @@ async fn real_websocket_welcomes_snapshots_and_pongs() {
         "upgraded connections shut down"
     );
 }
+
+#[tokio::test]
+#[ignore = "requires permission to open loopback TCP sockets"]
+async fn real_websocket_names_the_build_and_says_goodbye_on_shutdown() {
+    let fixture = start().await;
+    let mut request = format!("ws://{}/ws", fixture.bind)
+        .into_client_request()
+        .expect("valid upgrade request");
+    request.headers_mut().insert(
+        "origin",
+        fixture.origin.parse().expect("valid origin header"),
+    );
+    let (mut client, _) = connect_async(request).await.expect("upgrade succeeds");
+    send(
+        &mut client,
+        &ClientMessage::Hello {
+            protocol_version: VERSION,
+            token: None,
+            invitation: Some(web::TEST_INVITATION),
+            last_revision: None,
+        },
+    )
+    .await;
+    let ServerMessage::Welcome { build, .. } = receive(&mut client).await else {
+        panic!("the guest is welcomed first");
+    };
+    assert_eq!(
+        build,
+        crate::build_info::BuildInfo::current().label(),
+        "the welcome names the server's build"
+    );
+    fixture.shutdown.cancel();
+    let goodbye = loop {
+        let message = receive(&mut client).await;
+        if let ServerMessage::SessionEnded { .. } = message {
+            break message;
+        }
+    };
+    assert!(
+        matches!(
+            goodbye,
+            ServerMessage::SessionEnded {
+                songs: 0,
+                singers: 1,
+                your_songs: 0,
+                ..
+            }
+        ),
+        "the phone hears the night is over before the socket closes"
+    );
+    assert!(
+        timeout(Duration::from_secs(3), fixture.tasks.join_all())
+            .await
+            .is_ok(),
+        "owned tasks shut down"
+    );
+}

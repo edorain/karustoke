@@ -515,3 +515,34 @@ dialog.lyric-sync[open]{display:flex}
  .lyric-row.tapped{animation:lyric-tapped .9s}
  @keyframes lyric-tapped{from{background:#5b3d34}}
 }
+/* About, the screenshot strip and the goodbye screen (about.mjs). The logo opens About, so its
+   button keeps the lockup's look. */
+#brand{padding:0;min-height:44px;border-radius:10px}
+.about-row{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;background:var(--panel);text-align:left;padding:10px 14px}
+.about-row small{font-weight:450}
+#about-sheet{overflow:auto}
+.about-top{display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0 14px;text-align:center}
+.about-flame{width:56px;height:56px}
+.about-name{height:22px;width:auto}
+#about-build,.goodbye-build{font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--muted);margin:0}
+.about-setup h3{margin:4px 0 8px;font-size:16px}
+.about-facts{display:grid;gap:4px;margin:0;background:var(--panel);border-radius:14px;padding:10px 12px;font-size:14px}
+.about-facts div{display:flex;justify-content:space-between;gap:12px}
+.about-facts dt{color:var(--muted);flex:none}
+.about-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.about-toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;font-weight:700}
+.about-toggle input{width:26px;height:26px;flex:none;accent-color:var(--gold)}
+.about-credits{color:var(--muted);font-size:13px;text-align:center}
+#screenshot-strip{position:fixed;inset:0 0 auto;z-index:60;pointer-events:none;display:flex;justify-content:space-between;gap:10px;padding:calc(3px + env(safe-area-inset-top)) 10px 3px;background:#000c;color:var(--muted);font:11px/1.4 ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden}
+#screenshot-strip[hidden]{display:none}
+#screenshot-strip b{color:var(--gold);font-weight:600}
+.goodbye{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#3a2230,var(--paper) 70%)}
+.goodbye[hidden]{display:none}
+.goodbye h2{font-size:30px;letter-spacing:-.05em}
+.goodbye p{color:var(--muted)}
+.goodbye-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,360px);margin:12px 0 0}
+.goodbye-stats div{display:flex;flex-direction:column-reverse;background:var(--panel);border-radius:14px;padding:8px 4px}
+.goodbye-stats dd{margin:0;font-size:24px;font-weight:850}
+.goodbye-stats dt{color:var(--muted);font-size:12px}
+.goodbye-own{color:var(--ink)!important;font-weight:700}
+.goodbye .primary,.goodbye .wide{max-width:360px}
