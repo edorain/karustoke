@@ -19,6 +19,12 @@ pub(super) struct Subtitles {
     pub(super) selected: SubtitleChoice,
     pub(super) offset: LyricOffset,
     pub(super) local: BTreeMap<u32, SourceVersion>,
+    /// Timed lines of local tracks of this load, by track ID (LYR-TAP01).
+    pub(super) lines: BTreeMap<u32, Vec<karaoke_core::TimedLine>>,
+    /// The taps behind the current lyric timing (LYR-TAP05).
+    pub(super) taps: Option<super::lyric_sync::Taps>,
+    /// The lines last broadcast, so that unchanged lines are not sent again.
+    pub(super) sent_lines: Option<(u64, u32, usize)>,
     remembered: Choices,
     persistence: Option<watch::Sender<Choices>>,
 }
@@ -46,6 +52,9 @@ impl Subtitles {
         self.selected = SubtitleChoice::default();
         self.offset = LyricOffset::NEUTRAL;
         self.local.clear();
+        self.lines.clear();
+        self.taps = None;
+        self.sent_lines = None;
     }
 
     fn available(&self, choice: SubtitleChoice) -> bool {
@@ -95,6 +104,7 @@ impl Session {
                 }
                 self.subtitle_loaded(token, selected, restored);
             }
+            SubtitleMessage::Lines(token, track, lines) => self.lines_read(token, track, lines),
         }
     }
 
@@ -299,5 +309,6 @@ impl Session {
         if let Some(frame) = self.lyric_snapshot() {
             self.broadcast_feature(&frame);
         }
+        self.publish_lyric_lines();
     }
 }

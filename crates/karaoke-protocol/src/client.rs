@@ -248,6 +248,17 @@ pub enum Intent {
         /// Signed lyric delay in milliseconds.
         offset_ms: i16,
     },
+    /// Sets the lyric timing from a tap saying that a line of the selected track starts now.
+    SyncLyricLine {
+        /// Current play generation.
+        play_token: u64,
+        /// Currently selected track.
+        track_id: u32,
+        /// Index of the tapped line in the track's lyric lines.
+        line: u32,
+        /// Song position the phone saw at the tap, in milliseconds.
+        position_ms: u64,
+    },
     /// Set the shared practice loop of the current load.
     SetPracticeLoop {
         /// Current play generation.
@@ -362,6 +373,7 @@ impl Intent {
             | Self::SetTempo { .. }
             | Self::SetVideoOffset { .. }
             | Self::SetLyricOffset { .. }
+            | Self::SyncLyricLine { .. }
             | Self::SetPracticeLoop { .. }
             | Self::ClearPracticeLoop { .. }
             | Self::SelectSubtitle { .. }
@@ -409,6 +421,7 @@ impl Intent {
             | Self::SetTempo { .. }
             | Self::SetVideoOffset { .. }
             | Self::SetLyricOffset { .. }
+            | Self::SyncLyricLine { .. }
             | Self::SetPracticeLoop { .. }
             | Self::ClearPracticeLoop { .. }
             | Self::SelectSubtitle { .. }
@@ -479,6 +492,7 @@ impl TryFrom<Intent> for Command {
             Intent::SetPitch { .. }
             | Intent::SetTempo { .. }
             | Intent::SetLyricOffset { .. }
+            | Intent::SyncLyricLine { .. }
             | Intent::SetVideoOffset { .. }
             | Intent::SelectSubtitle { .. } => return tuning_command(&intent),
             Intent::SetPracticeLoop { .. } | Intent::ClearPracticeLoop { .. } => {
@@ -538,6 +552,10 @@ fn loop_command(intent: &Intent) -> Result<Command, WireRejection> {
 
 fn tuning_command(intent: &Intent) -> Result<Command, WireRejection> {
     let invalid = WireRejection::InvalidCommand;
+    // A tap names a line, so its timing is worked out on the server (LYR-TAP03).
+    if let Intent::SyncLyricLine { play_token, .. } = *intent {
+        return Ok(Command::SyncLyrics(PlayToken::new(play_token)));
+    }
     let (token, change) = if let Intent::SetPitch {
         play_token,
         semitones,

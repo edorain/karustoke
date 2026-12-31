@@ -396,6 +396,19 @@ pub enum ServerMessage {
         /// Signed lyric delay in milliseconds.
         offset_ms: i16,
     },
+    /// Timed lines of the selected lyric track, for following along and tap-to-sync.
+    ///
+    /// Empty when the selected track's lines cannot be read, such as a track inside the video.
+    LyricLines {
+        /// Protocol version.
+        protocol_version: ProtocolVersion,
+        /// Current playback generation.
+        play_token: u64,
+        /// The selected subtitle track these lines belong to.
+        track_id: u32,
+        /// Lines in time order, before the lyric timing is applied.
+        lines: Vec<WireLyricLine>,
+    },
     /// Private notice that a playback tuning request failed.
     PitchTempoFailed {
         /// Protocol version.
@@ -584,6 +597,28 @@ pub struct WireLoop {
     pub start_ms: u32,
     /// Loop end.
     pub end_ms: u32,
+}
+
+/// One timed line of a lyric track.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WireLyricLine {
+    /// Start in the lyric file, in milliseconds.
+    pub start_ms: u32,
+    /// End in the lyric file, if the format gives one.
+    pub end_ms: Option<u32>,
+    /// The words, or empty for an instrumental break.
+    pub text: String,
+}
+
+impl From<&karaoke_core::TimedLine> for WireLyricLine {
+    fn from(line: &karaoke_core::TimedLine) -> Self {
+        Self {
+            start_ms: line.start_ms,
+            end_ms: line.end_ms,
+            text: line.text.clone(),
+        }
+    }
 }
 
 /// A subtitle track available on the current player load.

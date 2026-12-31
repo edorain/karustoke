@@ -12,7 +12,7 @@ const SESSION: &str = include_str!("../../assets/session.mjs");
 const LOCALIZATION: &str = include_str!("../../assets/localization.mjs");
 const LAYERS_SCRIPT: &str = include_str!("../../assets/layers.mjs");
 /// Modules that `phone.mjs` imports, served from `/assets/` under the same names.
-pub(super) const PHONE_MODULES: [(&str, &str); 11] = [
+pub(super) const PHONE_MODULES: [(&str, &str); 12] = [
     ("/assets/feed.mjs", include_str!("../../assets/feed.mjs")),
     (
         "/assets/motion.mjs",
@@ -50,6 +50,10 @@ pub(super) const PHONE_MODULES: [(&str, &str); 11] = [
     (
         "/assets/lyric-style.mjs",
         include_str!("../../assets/lyric-style.mjs"),
+    ),
+    (
+        "/assets/lyric-sync.mjs",
+        include_str!("../../assets/lyric-sync.mjs"),
     ),
 ];
 /// A brand file's path, its content type and its bytes.

@@ -8,6 +8,7 @@ import { artistGroups, compactViews, feedRows, initials, matchesFilter, sungDate
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
 import { createYoutube } from "./youtube.mjs";
 import { queueTarget, singerChoices, waitingCount } from "./singers.mjs";
+import { clockPosition, lyricRows, rowAt, tapEstimate } from "./lyric-sync.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
 const second = { entry_id: 2, song_id: "Café.mp4", title: "Café", singer_id: 9 };
@@ -615,4 +616,39 @@ test("a downloaded song's video comes from its name, with or without a copy suff
     assert.equal(songVideoId("folder/搁浅 [abc_ef-hij0 360p cc].mp4"), "abc_ef-hij0");
     assert.equal(songVideoId("Home Video.mp4"), null);
     assert.equal(songVideoId("Bracket [not an id].mp4"), null);
+});
+
+test("tap-to-sync rows add an intro, cue breaks and an end, and find the playing row", () => {
+    const rows = lyricRows([
+        { start_ms: 5000, end_ms: 7000, text: "One" },
+        { start_ms: 12000, end_ms: 14000, text: "Two" },
+        { start_ms: 14500, end_ms: null, text: "" },
+        { start_ms: 20000, end_ms: null, text: "Three" },
+    ]);
+    assert.deepEqual(rows.map(row => [row.kind, row.start, row.end, row.line]), [
+        ["intro", 0, 5000, null],
+        ["line", 5000, 7000, 0],
+        ["gap", 7000, 12000, null],
+        ["line", 12000, 14000, 1],
+        ["gap", 14500, 20000, null],
+        ["line", 20000, 24000, 3],
+        ["end", 24000, Infinity, null],
+    ], "a long cue break and an LRC break are music rows, and only words are tappable");
+    assert.equal(rowAt(rows, -800), 0, "before the first line the intro plays");
+    assert.equal(rowAt(rows, 6000), 1);
+    assert.equal(rowAt(rows, 9000), 2, "between cues the break plays");
+    assert.equal(rowAt(rows, 30000), 6, "after the last line the end shows");
+    assert.deepEqual(lyricRows([]), [], "no lines, no rows");
+});
+
+test("a tap mirrors the server's range check and the clock follows the tempo", () => {
+    assert.equal(tapEstimate(44450, 42000, false), 2300, "a playing tap allows for reaction time");
+    assert.equal(tapEstimate(12000, 10000, true), 2000, "a paused tap is exact");
+    assert.equal(tapEstimate(70000, 50000, true), null, "more than 15 s is refused");
+    assert.equal(tapEstimate(25020, 10000, true), 15020, "a tap that rounds onto the limit is kept");
+    const base = { position: 10000, at: 1000, playing: true };
+    assert.equal(clockPosition(base, 2000, 100), 11000);
+    assert.equal(clockPosition(base, 2000, 80), 10800, "a slower tempo counts slower");
+    assert.equal(clockPosition(base, 60000, 100), 15000, "the clock never runs far past a report");
+    assert.equal(clockPosition({ ...base, playing: false }, 9000), 10000, "paused stays put");
 });

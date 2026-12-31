@@ -1,6 +1,8 @@
-use std::{collections::BTreeMap, io};
+use std::{collections::BTreeMap, fs::File, io, os::unix::fs::FileExt as _, path::Path};
 
-use karaoke_core::{LyricOffset, PitchTempoChange, PlayToken, SongId};
+use karaoke_core::{
+    LyricFormat, LyricOffset, PitchTempoChange, PlayToken, SongId, TimedLine, timed_lines,
+};
 use karaoke_library::FileMediaStore;
 use karaoke_player::MpvPlayer;
 use karaoke_protocol::WireSubtitleTrack;
@@ -16,7 +18,8 @@ pub(super) fn restore(
     token: PlayToken,
     (store, song): (&FileMediaStore, &SongId),
 ) -> io::Result<()> {
-    let local = attach(player, store, song, token);
+    let (local, lines) = attach(player, store, song, token);
+    send_lines(actor, token, lines)?;
     let (tracks, default) = match player.subtitles() {
         Ok(value) => value,
         Err(error) => {
@@ -91,18 +94,69 @@ fn restore_offset(
     }
 }
 
+/// Sends the actor the lines read from each local track, before the track list (LYR-TAP01).
+fn send_lines(
+    actor: &mpsc::Sender<Message>,
+    token: PlayToken,
+    lines: Vec<(u32, Vec<TimedLine>)>,
+) -> io::Result<()> {
+    for (track, lines) in lines {
+        actor
+            .blocking_send(Message::Subtitles(SubtitleMessage::Lines(
+                token, track, lines,
+            )))
+            .map_err(io::Error::other)?;
+    }
+    Ok(())
+}
+
+/// The most bytes of a lyric file read for its lines, as for the player (SUB02).
+const LINES_LIMIT: usize = 1_048_576;
+
+/// Reads the timed lines of a local lyric file without moving its shared cursor (LYR-TAP01).
+fn lines_of(name: &str, file: &File) -> io::Result<Vec<TimedLine>> {
+    let Some(format) = Path::new(name)
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .and_then(LyricFormat::from_extension)
+    else {
+        return Ok(Vec::new());
+    };
+    let mut bytes = Vec::new();
+    let mut chunk = vec![0_u8; 65_536];
+    while bytes.len() <= LINES_LIMIT {
+        let read = file.read_at(
+            &mut chunk,
+            u64::try_from(bytes.len()).map_err(io::Error::other)?,
+        )?;
+        if read == 0 {
+            break;
+        }
+        bytes.extend_from_slice(chunk.get(..read).unwrap_or_default());
+    }
+    if bytes.len() > LINES_LIMIT {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let text = String::from_utf8(bytes)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+    Ok(timed_lines(format, &text))
+}
+
+type Attached = (BTreeMap<u32, SourceVersion>, Vec<(u32, Vec<TimedLine>)>);
+
 fn attach(
     player: &mut MpvPlayer,
     store: &FileMediaStore,
     song: &SongId,
     token: PlayToken,
-) -> BTreeMap<u32, SourceVersion> {
+) -> Attached {
     let mut local = BTreeMap::new();
+    let mut lines = Vec::new();
     let files = match store.local_subtitles(song) {
         Ok(files) => files,
         Err(error) => {
             warn!(play_token = token.get(), song_id = song.as_str(), %error, "could not inspect local subtitles");
-            return local;
+            return (local, lines);
         }
     };
     for candidate in files {
@@ -111,16 +165,23 @@ fn attach(
             let id = player
                 .add_local_subtitle(&name, &file)
                 .map_err(|error| io::Error::other(format!("{name}: {error}")))?;
-            Ok((id, version))
+            let read = lines_of(&name, &file).unwrap_or_else(|error| {
+                warn!(play_token = token.get(), %error, "could not read lyric lines");
+                Vec::new()
+            });
+            Ok((id, version, read))
         });
         match result {
-            Ok((id, version)) => {
+            Ok((id, version, read)) => {
                 local.insert(id, version);
+                if !read.is_empty() {
+                    lines.push((id, read));
+                }
             }
             Err(error) => {
                 warn!(play_token = token.get(), song_id = song.as_str(), %error, "skipping unusable local subtitle");
             }
         }
     }
-    local
+    (local, lines)
 }

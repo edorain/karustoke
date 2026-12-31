@@ -220,6 +220,8 @@ pub enum Command {
     Tune(PlayToken, crate::PitchTempoChange),
     /// Find or install synchronized lyrics for the active song.
     RetrieveLyrics(PlayToken),
+    /// Sets the lyric timing from a tap on the line being sung in a loaded generation.
+    SyncLyrics(PlayToken),
     /// Requests a host-only change of the session loudness leveling preference.
     SetNormalization,
     /// Requests a host-only change of the TV lyric style.

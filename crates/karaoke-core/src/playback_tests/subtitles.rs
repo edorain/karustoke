@@ -113,3 +113,32 @@ fn lyric_retrieval_allows_both_roles_only_during_the_current_active_load() {
         );
     }
 }
+
+#[test]
+fn lyric_tap_sync_allows_both_roles_only_during_the_current_active_load() {
+    let loading = enqueue(&idle(), 1);
+    let generation = token(&loading);
+    let playing = loaded(&loading);
+    let paused = command(&playing, Command::Pause, Role::Guest);
+    for role in [Role::Host, Role::Guest] {
+        for state in [&playing, &paused] {
+            let applied = apply(state, Command::SyncLyrics(generation), &context(role, 2)).unwrap();
+            assert_eq!(&applied.state, state, "a tap changes no queue state");
+            assert_eq!(applied.events, Vec::new(), "a tap emits no queue events");
+            assert_eq!(
+                apply(
+                    state,
+                    Command::SyncLyrics(PlayToken::new(0)),
+                    &context(role, 2)
+                ),
+                Err(Rejection::StalePlayback),
+                "a tap for an old load is stale"
+            );
+        }
+        assert_eq!(
+            apply(&loading, Command::SyncLyrics(generation), &context(role, 2)),
+            Err(Rejection::InvalidPlaybackState),
+            "a tap while loading is refused"
+        );
+    }
+}
