@@ -199,3 +199,9 @@ export function spareSongs(space, queued) {
     }
     return songs;
 }
+
+// When a lyrics search finds nothing, one-tap searches for each word that was on, alone (at most three).
+export function lyricRetryChoices(parts) {
+    const on = parts.flatMap((part, index) => part.on ? [index] : []);
+    return on.length < 2 ? [] : on.slice(0, 3).map(index => ({ index, text: parts[index].text }));
+}

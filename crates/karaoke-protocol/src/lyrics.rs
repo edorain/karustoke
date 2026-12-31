@@ -15,6 +15,10 @@ pub struct LyricCandidate {
     pub album: String,
     /// Recording length in milliseconds.
     pub duration_ms: u64,
+    /// The recording's first sung line, at most 120 characters, so similar recordings can be told
+    /// apart before one is chosen. Empty when unknown.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub first_line: String,
 }
 
 /// Private lookup and installation progress.
@@ -107,10 +111,33 @@ impl ProviderRecord {
                         .as_millis(),
                 )
                 .ok()?,
+                first_line: first_line(&text),
             },
             text,
         })
     }
+}
+
+/// The first timed line with words, without its timestamps, cut to 120 characters.
+fn first_line(text: &str) -> String {
+    text.trim_start_matches('\u{feff}')
+        .lines()
+        .find_map(|line| {
+            let mut rest = line.trim();
+            let mut timed = false;
+            while let Some((stamp, after)) =
+                rest.strip_prefix('[').and_then(|part| part.split_once(']'))
+            {
+                if !valid_timestamp(stamp) {
+                    break;
+                }
+                timed = true;
+                rest = after.trim_start();
+            }
+            let words = rest.trim();
+            (timed && !words.is_empty()).then_some(words)
+        })
+        .map_or_default(|words| words.chars().take(120).collect())
 }
 
 /// Checks that LRC contains valid timestamped lyric text within the local track limit.

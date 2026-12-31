@@ -6,6 +6,8 @@ import { describeOffset } from "./format.mjs";
 import { motionAllowed } from "./motion.mjs";
 import { element } from "./sheets.mjs";
 
+/** One tap moving the lyrics further than this suggests the lyrics are for another version. */
+export const BIG_MOVE_MS = 15000;
 /** A break of this length between two cues shows as a music row. */
 export const GAP_MS = 4000;
 /** The phone takes this off a playing tap, as the server does, to check the limit. */
@@ -64,7 +66,7 @@ export function clockPosition(base, now, tempoPercent = 100) {
     return base.position + Math.min(AHEAD_MS, Math.max(0, now - base.at)) * tempoPercent / 100;
 }
 
-export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePause, limit = () => UNKNOWN_LENGTH_LIMIT_MS }) {
+export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePause, findOther = () => {}, limit = () => UNKNOWN_LENGTH_LIMIT_MS }) {
     let lines = null;
     let timing = null;
     let track = 0;
@@ -90,6 +92,12 @@ export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePa
     head.append(element("h2", { id: "lyric-sync-heading" }, t("Sync by tapping")),
         element("button", { type: "button", class: "close", "aria-label": t("Close"), "data-close": "" }, "✕"));
     const hint = element("p", { class: "hint", id: "lyric-sync-hint" });
+    // Wrong lyrics are fixed by finding others, not by timing, so the way back is always here.
+    const other = element("button", { type: "button", class: "soft lyric-sync-other", id: "lyric-sync-other" }, t("Find other lyrics"));
+    other.addEventListener("click", () => {
+        dialog.close();
+        findOther();
+    });
     const list = element("div", { class: "lyric-sync-list", id: "lyric-sync-list", role: "list", "aria-label": t("Lyrics") });
     const back = element("button", { type: "button", class: "lyric-sync-back", id: "lyric-sync-back" }, t("Back to now"));
     back.hidden = true;
@@ -123,7 +131,7 @@ export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePa
     foot.append(rewind, pause, readout, nudgeToggle);
     const dock = element("div", { class: "lyric-sync-dock" });
     dock.append(float, nudge, foot);
-    dialog.append(head, hint, list, dock);
+    dialog.append(head, hint, other, list, dock);
     document.body.append(dialog);
 
     function setOffset(offset) {
@@ -314,7 +322,12 @@ export function createLyricSync({ t, dispatch, preview, open, seekBack, togglePa
             if (changedTiming && pendingTap && next.timing && pendingTap.token === next.token && pendingTap.track === next.track) {
                 undo = pendingTap;
                 const moved = next.timing.offset_ms - pendingTap.offset;
-                showToast(moved === 0 ? t("Timing already matches") : t("Lyrics now {offset}", { offset: describeOffset(next.timing.offset_ms, t) }), true);
+                // Timing may now go as far as the song's length, so a big jump from one tap is the hint
+                // that the lyrics belong to another version.
+                const message = moved === 0 ? t("Timing already matches")
+                    : Math.abs(moved) > BIG_MOVE_MS ? t("Big move: these lyrics may be for another version")
+                        : t("Lyrics now {offset}", { offset: describeOffset(next.timing.offset_ms, t) });
+                showToast(message, true);
                 pendingTap = null;
             }
             timing = next.timing;

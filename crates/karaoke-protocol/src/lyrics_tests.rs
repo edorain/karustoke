@@ -58,9 +58,24 @@ fn lyric_lookup_frames_are_strict_and_private_result_metadata_has_no_lyric_text(
             artist: "Singer".into(),
             album: "Album".into(),
             duration_ms: 121_000,
+            first_line: String::new(),
         }],
     };
     let json = encode_server(&result).unwrap();
     insta::assert_snapshot!(json, @r#"{"type":"lyrics","protocol_version":1,"play_token":7,"status":"results","duration_ms":120000,"candidates":[{"id":42,"title":"歌詞","artist":"Singer","album":"Album","duration_ms":121000}]}"#);
     assert_eq!(decode_server(&json).unwrap(), result);
+}
+
+#[test]
+fn lrclib_results_carry_each_recording_first_sung_line() {
+    let long = "長".repeat(130);
+    let response = format!(
+        r#"[
+      {{"id":1,"trackName":"Song","artistName":"Singer","albumName":"Album","duration":120,"instrumental":false,"syncedLyrics":"[ar:Singer]\n[00:01.00]\n[00:02.00][00:40.00]  First words  \n[00:05.00] Second"}},
+      {{"id":2,"trackName":"Song","artistName":"Singer","albumName":"Live","duration":121,"instrumental":false,"syncedLyrics":"[00:01.00] {long}"}}
+    ]"#
+    );
+    let candidates = decode_lyric_candidates(response.as_bytes()).unwrap();
+    assert_eq!(candidates[0].candidate.first_line, "First words");
+    assert_eq!(candidates[1].candidate.first_line.chars().count(), 120);
 }

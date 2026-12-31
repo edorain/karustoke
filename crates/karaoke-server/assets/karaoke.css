@@ -204,6 +204,10 @@ dialog input[type=search],dialog input[type=text],dialog select{width:100%}
 .lyric-search-summary small{margin:0}
 .lyric-search-summary strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lyric-search-summary button{flex:none;min-height:38px;padding:6px 12px}
+.candidate-line{margin:2px 0 0;color:var(--ink);font-style:italic;font-weight:450;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyric-retry{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.lyric-retry button{min-height:40px;padding:7px 14px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.lyric-sync-other{min-height:38px;padding:6px 12px;margin:0 0 8px}
 .lyric-candidate{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:14px;cursor:pointer}
 .lyric-candidate:has(input:checked){border-color:var(--gold);background:#ffdf8314}
 .lyric-candidate:has(input:focus-visible){outline:3px solid #c9abff;outline-offset:2px}

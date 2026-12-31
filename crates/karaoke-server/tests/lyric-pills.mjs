@@ -13,6 +13,12 @@ export async function checkLyricPills(client) {
     await showControls(client, 2);
     await client.tap("#find-lyrics-empty");
     await client.wait(`document.querySelector('#lyrics-dialog').open && ${pills}.length > 0`, "the title's pills");
+    // Opening searches by itself (the human's 2026-12-31 pick). Wait for that search to end, and
+    // open the search again if results folded it away.
+    await client.wait("!document.querySelector('#lyric-query').disabled", "the search made on opening finishes", 20000);
+    if (await client.js("document.querySelector('#lyric-search-summary').getClientRects().length > 0")) {
+        await client.tap("#lyric-search-edit");
+    }
     const title = await client.js("document.querySelector('#current-title').textContent");
     assert.equal(await client.js(query), await client.js(pressedText), "the search starts from the pills that are on");
     assert(await client.js(`${query}.length > 0 && ${query}.length <= 128`), `a search for ${title}`);
