@@ -12,13 +12,14 @@ const SESSION: &str = include_str!("../../assets/session.mjs");
 const LOCALIZATION: &str = include_str!("../../assets/localization.mjs");
 const LAYERS_SCRIPT: &str = include_str!("../../assets/layers.mjs");
 /// Modules that `phone.mjs` imports, served from `/assets/` under the same names.
-pub(super) const PHONE_MODULES: [(&str, &str); 12] = [
+pub(super) const PHONE_MODULES: [(&str, &str); 13] = [
     ("/assets/feed.mjs", include_str!("../../assets/feed.mjs")),
     (
         "/assets/motion.mjs",
         include_str!("../../assets/motion.mjs"),
     ),
     ("/assets/toast.mjs", include_str!("../../assets/toast.mjs")),
+    ("/assets/about.mjs", include_str!("../../assets/about.mjs")),
     (
         "/assets/queue-drag.mjs",
         include_str!("../../assets/queue-drag.mjs"),
@@ -162,6 +163,14 @@ pub(super) fn localization_script() -> Response {
 
 pub(super) fn layers_script() -> Response {
     asset("text/javascript; charset=utf-8", LAYERS_SCRIPT.into())
+}
+
+/// The host's limits for the phone pages, made from the server's configuration.
+pub(super) fn settings_script() -> Response {
+    asset(
+        "text/javascript; charset=utf-8",
+        crate::settings::get().phone_module().into(),
+    )
 }
 
 pub(super) fn brand_file(content_type: &'static str, body: &'static [u8]) -> Response {

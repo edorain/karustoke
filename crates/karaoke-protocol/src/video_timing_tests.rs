@@ -7,7 +7,9 @@ use crate::{
 
 #[test]
 fn video_timing_intent_is_strict_and_bounded() {
-    for offset_ms in [-2050, -2000, -50, 0, 1, 50, 2000, 2050] {
+    // The wire takes the widest timing any host may allow; the server holds it to
+    // the host's limit, ±2 s by default.
+    for offset_ms in [-30050, -30000, -2050, -50, 0, 1, 50, 2050, 30000, 30050] {
         let intent = Intent::SetVideoOffset {
             play_token: 7,
             offset_ms,
@@ -15,7 +17,7 @@ fn video_timing_intent_is_strict_and_bounded() {
         let result = Command::try_from(intent);
         assert_eq!(
             result.is_ok(),
-            (-2000..=2000).contains(&offset_ms) && offset_ms % 50 == 0
+            (-30000..=30000).contains(&offset_ms) && offset_ms % 50 == 0
         );
         if let Ok(command) = result {
             assert_eq!(

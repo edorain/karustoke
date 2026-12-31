@@ -33,6 +33,7 @@ pub(crate) fn run<D: Downloader>(
             cancel: task.cancel,
         };
         let result = Transfer::with_options(&work, shutdown, runtime, task.request.options)
+            .and_then(|transfer| transfer.lasting(crate::settings::get().download_timeout))
             .map(|transfer| transfer.replacing(task.replace.as_ref()))
             .ok_or(JobStatus::Failed)
             .and_then(|transfer| downloader.download(&transfer));

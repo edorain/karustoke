@@ -9,6 +9,7 @@ pub(super) async fn drive(
     shutdown: &CancellationToken,
     mut session: Session,
 ) {
+    let started = tokio::time::Instant::now();
     // mpsc::Receiver::recv and cancellation are both cancel safe.
     while let Some(message) = tokio::select! {
         biased;
@@ -17,6 +18,7 @@ pub(super) async fn drive(
     } {
         dispatch(&mut session, message);
     }
+    session.say_goodbye(started.elapsed());
     for (_, connection) in session.connections {
         connection.cancelled.cancel();
     }

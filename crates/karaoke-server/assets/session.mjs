@@ -153,6 +153,13 @@ function randomCommandId() {
     return (words[0] & 0x1fffff) * 0x100000000 + words[1];
 }
 
+// About a minute of retries: 0.5, 1, 2 and 4 seconds, then every 5 seconds.
+const LOST_AFTER_ATTEMPTS = 15;
+
+function count(value) {
+    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
 export function createSessionClient({
     socketPath = "/ws",
     makeSocket = () => browserSocket(socketPath),
@@ -175,6 +182,10 @@ export function createSessionClient({
     onTuning = () => {},
     onSubtitles = () => {},
     onLoudness = () => {},
+    onBuild = () => {},
+    onUpdated = () => {},
+    onEnded = () => {},
+    onLost = () => {},
 } = {}) {
     let socket = null;
     let ready = false;
@@ -185,6 +196,12 @@ export function createSessionClient({
     let rememberedToken = null;
     let authenticatedToken = null;
     let retryDelay = 500;
+    // The server build this page first met. Another build after a reconnect means the server
+    // was updated while this page stayed open.
+    let firstBuild = null;
+    // The night ended, or the server stopped answering: no more reconnecting until asked.
+    let stopped = false;
+    let failedAttempts = 0;
     const pending = new Map();
 
     function savedToken() {
@@ -211,10 +228,17 @@ export function createSessionClient({
     }
 
     function reconnect() {
-        if (!started || reconnectScheduled) return;
+        if (!started || reconnectScheduled || stopped) return;
         ready = false;
         identity = null;
         authenticatedToken = null;
+        failedAttempts += 1;
+        if (failedAttempts > LOST_AFTER_ATTEMPTS) {
+            stopped = true;
+            onStatus("Ended");
+            onLost();
+            return;
+        }
         reconnectScheduled = true;
         onStatus("Reconnecting");
         if (pending.size) {
@@ -240,6 +264,11 @@ export function createSessionClient({
                     }
                     identity = { clientId: frame.client_id, role: frame.role };
                     authenticatedToken = frame.token ?? submittedToken;
+                    if (typeof frame.build === "string") {
+                        firstBuild ??= frame.build;
+                        onBuild(frame.build);
+                        if (frame.build !== firstBuild) onUpdated(frame.build);
+                    }
                     if (frame.token) {
                         saveToken(frame.token);
                         onNewSession();
@@ -250,6 +279,7 @@ export function createSessionClient({
                     model = installSnapshot(frame);
                     if (!model) throw new Error("Invalid snapshot");
                     ready = true;
+                    failedAttempts = 0;
                     if (invitation) {
                         invitation = null;
                         onAdmitted();
@@ -342,6 +372,15 @@ export function createSessionClient({
                 }
                 case "pong":
                     break;
+                case "session_ended":
+                    stopped = true;
+                    onStatus("Ended");
+                    onEnded({
+                        songs: count(frame.songs), singers: count(frame.singers),
+                        minutes: count(frame.minutes), yourSongs: count(frame.your_songs),
+                    });
+                    connection.close();
+                    break;
                 case "error":
                     if (frame.code === "invalid_session") {
                         if (savedToken() === submittedToken) saveToken(null);
@@ -402,6 +441,15 @@ export function createSessionClient({
         },
         resync() {
             if (ready) socket.close();
+        },
+        // After the night ended or the server stopped answering: try once more, on request.
+        retry() {
+            if (!stopped) return;
+            stopped = false;
+            failedAttempts = 0;
+            retryDelay = 500;
+            onStatus("Connecting");
+            connect();
         },
         command(intent, expectedRevision = null) {
             if (!ready || !socket) return false;

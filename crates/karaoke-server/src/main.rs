@@ -1,6 +1,7 @@
 //! Composition root for the home karaoke system.
 
 pub mod actor;
+pub mod build_info;
 pub mod config;
 pub mod details_worker;
 pub mod download_worker;
@@ -12,6 +13,7 @@ pub mod normalization_settings;
 pub mod play_counts;
 pub mod player_worker;
 pub mod separator_worker;
+pub mod settings;
 pub mod song_names;
 pub mod title_worker;
 pub mod tv_notices;
@@ -75,7 +77,9 @@ enum RunError {
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), RunError> {
     tracing_subscriber::fmt().with_writer(io::stderr).init();
-    run(Config::load()?).await
+    let config = Config::load()?;
+    settings::install(config.settings.clone());
+    run(config).await
 }
 
 async fn bind(address: SocketAddr) -> Result<TcpListener, RunError> {
@@ -105,6 +109,11 @@ async fn run(config: Config) -> Result<(), RunError> {
     let mut workers = JoinSet::new();
     let downloader = checked_downloader(&config).await;
     let separator = checked_separator(&config).await;
+    let about = Arc::new(about_facts(
+        &config,
+        downloader.as_deref(),
+        separator.as_ref(),
+    ));
     start_actor(
         &mut workers,
         &shutdown,
@@ -131,13 +140,7 @@ async fn run(config: Config) -> Result<(), RunError> {
         };
         let web =
             web::router_with_youtube(web_listener.clone(), downloader.as_ref(), &search_permits);
-        let web = match config.library_root.as_deref() {
-            Some(root) => web.merge(web::art_router(
-                web_listener,
-                FileMediaStore::new(root.into()),
-            )),
-            None => web,
-        };
+        let web = with_pages(web, web_listener, config.library_root.as_deref(), &about);
         let web = match role {
             WireRole::Host => web.merge(tv_routes.clone()),
             WireRole::Guest => web,
@@ -203,11 +206,59 @@ async fn show_startup_qr(banner: Option<String>) {
     }
 }
 
+/// Adds the About facts and, with a library, its cover pictures.
+fn with_pages(
+    web: axum::Router,
+    listener: Listener,
+    library_root: Option<&str>,
+    about: &Arc<karaoke_protocol::About>,
+) -> axum::Router {
+    let web = web.merge(web::about_router(listener.clone(), Arc::clone(about)));
+    match library_root {
+        Some(root) => web.merge(web::art_router(listener, FileMediaStore::new(root.into()))),
+        None => web,
+    }
+}
+
+/// What the About screen shows, logged once so the server log says which build it was.
+fn about_facts(
+    config: &Config,
+    downloader: Option<&YtDlp>,
+    separator: Option<&Separator>,
+) -> karaoke_protocol::About {
+    let build = build_info::BuildInfo::current();
+    let setup = build_info::Setup {
+        separator: config
+            .separator
+            .as_ref()
+            .filter(|_| separator.is_some())
+            .map(|helper| {
+                (
+                    helper.executable.as_path(),
+                    helper.persistent.as_ref().map(|(_, key)| key.as_str()),
+                )
+            }),
+        downloader: downloader.map(|_| YtDlp::VERSION),
+        title_model: config.ollama.as_ref().map(|ollama| ollama.model.as_str()),
+        started_at: play_counts::unix_now(),
+    };
+    let about = build_info::about(&build, &setup);
+    tracing::info!(
+        build = %build.label(),
+        date = ?about.built,
+        instrumentals = ?about.instrumentals,
+        downloader = ?about.downloader,
+        title_parser = ?about.title_parser,
+        "karustoke started"
+    );
+    about
+}
+
 async fn checked_downloader(config: &Config) -> Option<Arc<YtDlp>> {
     let (root, binary) = config.library_root.as_ref().zip(config.yt_dlp.as_ref())?;
     YtDlp::check(root.into(), binary.clone())
         .await
-        .map(Arc::new)
+        .map(|downloader| Arc::new(downloader.with_settings(config.settings.download)))
 }
 
 async fn checked_separator(config: &Config) -> Option<Separator> {
@@ -227,7 +278,7 @@ async fn checked_separator(config: &Config) -> Option<Separator> {
     )
     .await
     {
-        Ok(separator) => Some(separator),
+        Ok(separator) => Some(separator.with_time_limit(config.settings.separator_timeout)),
         Err(error) => {
             tracing::warn!(%error, "vocal separator unavailable");
             None

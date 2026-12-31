@@ -1,8 +1,19 @@
+# Reads which commit the checkout is at, for the About screen. A build context without Git
+# history leaves both files empty, and the server calls itself a development build.
+FROM rust:1.100.1-trixie AS build-info
+RUN --mount=type=bind,target=/context \
+    { git --git-dir=/context/.git -c safe.directory='*' \
+        describe --tags --match 'v[0-9]*' --long --always --abbrev=7 2>/dev/null || true; } > /describe \
+    && { git --git-dir=/context/.git -c safe.directory='*' \
+        log -1 --format=%cs 2>/dev/null || true; } > /date
+
 FROM rust:1.100.1-trixie AS build
 WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
-RUN cargo build --locked --release -p karaoke-server
+COPY --from=build-info /describe /date /build-info/
+RUN KARAOKE_BUILD_DESCRIBE="$(cat /build-info/describe)" KARAOKE_BUILD_DATE="$(cat /build-info/date)" \
+    cargo build --locked --release -p karaoke-server
 RUN curl --fail --silent --show-error --location \
         https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp \
         --output /build/yt-dlp \

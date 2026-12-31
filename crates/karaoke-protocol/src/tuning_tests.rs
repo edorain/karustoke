@@ -61,13 +61,15 @@ fn confirmed_tuning_and_private_failure_frames_round_trip() {
 }
 
 #[test]
-fn every_wire_pitch_and_tempo_value_is_checked_against_the_approved_range() {
+fn every_wire_pitch_and_tempo_value_is_checked_against_the_widest_range() {
+    // The wire takes the widest values any host may allow. The server holds a
+    // change to the host's own limits, ±6 semitones and 75 to 125 percent by default.
     for semitones in i8::MIN..=i8::MAX {
         let result = Command::try_from(Intent::SetPitch {
             play_token: 1,
             semitones,
         });
-        assert_eq!(result.is_ok(), (-6..=6).contains(&semitones));
+        assert_eq!(result.is_ok(), (-12..=12).contains(&semitones));
         if result.is_err() {
             assert_eq!(result, Err(WireRejection::InvalidCommand));
         }
@@ -77,7 +79,7 @@ fn every_wire_pitch_and_tempo_value_is_checked_against_the_approved_range() {
             play_token: 1,
             percent,
         });
-        assert_eq!(result.is_ok(), (75..=125).contains(&percent));
+        assert_eq!(result.is_ok(), (50..=200).contains(&percent));
         if result.is_err() {
             assert_eq!(result, Err(WireRejection::InvalidCommand));
         }

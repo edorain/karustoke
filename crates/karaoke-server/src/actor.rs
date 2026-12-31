@@ -30,6 +30,9 @@ use crate::{
 mod audio;
 mod downloads;
 mod edits;
+mod goodbye;
+#[cfg(test)]
+mod goodbye_tests;
 #[cfg(test)]
 mod instrumental_tests;
 mod instrumentals;
@@ -401,6 +404,7 @@ impl Session {
             client_id: singer.get(),
             role,
             token: issued,
+            build: crate::build_info::BuildInfo::current().label(),
         });
         initial.next()?.send(ServerMessage::Snapshot {
             protocol_version: VERSION,
@@ -680,7 +684,7 @@ impl Session {
         if matches!(intent, Intent::SetJoinQr { .. }) && self.join_qr.is_none() {
             return Outcome::Rejected(WireRejection::InvalidCommand);
         }
-        let command = match Command::try_from(intent.clone()) {
+        let command = match Command::try_from(intent.clone()).and_then(tuning::admit) {
             Ok(command) => command,
             Err(reason) => return Outcome::Rejected(reason),
         };

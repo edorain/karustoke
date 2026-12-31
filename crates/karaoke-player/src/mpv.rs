@@ -91,6 +91,8 @@ pub struct MpvPlayer {
     engine: Option<Engine>,
     volume: Option<Volume>,
     lyric_style: LyricStyle,
+    /// The server's build, drawn faintly on the exit card.
+    stamp: Option<String>,
 }
 
 /// What the persistent window currently shows.
@@ -114,6 +116,23 @@ impl MpvPlayer {
             engine: None,
             volume: None,
             lyric_style: LyricStyle::DEFAULT,
+            stamp: None,
+        }
+    }
+
+    /// Names the server's build in a corner of the exit card, now and in any later window.
+    /// Only digits, letters, spaces and `+ . ·` are kept, so the text cannot style the card.
+    pub fn set_build_stamp(&mut self, stamp: &str) {
+        let kept: String = stamp
+            .chars()
+            .filter(|character| {
+                character.is_ascii_alphanumeric() || [' ', '+', '.', '·'].contains(character)
+            })
+            .take(64)
+            .collect();
+        self.stamp = Some(kept).filter(|text| !text.trim().is_empty());
+        if let Some(engine) = self.engine.as_mut() {
+            engine.stamp.clone_from(&self.stamp);
         }
     }
 
@@ -173,12 +192,13 @@ impl MpvPlayer {
             .is_some_and(|engine| matches!(engine.child.try_wait(), Ok(None)));
         if !alive {
             self.close_engine();
-            let engine = self.runtime.block_on(Engine::start(
+            let mut engine = self.runtime.block_on(Engine::start(
                 &self.options,
                 None,
                 PlayToken::new(0),
                 (self.volume, self.lyric_style),
             ))?;
+            engine.stamp.clone_from(&self.stamp);
             self.engine = Some(engine);
         }
         Ok(())
@@ -406,6 +426,8 @@ struct Engine {
     glow: GlowWidth,
     /// The join drawing last shown on the idle screen, kept to redraw it after a switch.
     idle_drawing: Option<String>,
+    /// The server's build, drawn faintly on the exit card.
+    stamp: Option<String>,
 }
 
 impl Engine {
@@ -439,6 +461,7 @@ impl Engine {
             media: None,
             glow: GlowWidth::default(),
             idle_drawing: None,
+            stamp: None,
         };
         let ready = async {
             if engine.output == MpvOutput::Fullscreen {
