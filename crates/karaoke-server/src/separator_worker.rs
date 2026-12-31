@@ -2,9 +2,9 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs::Metadata,
+    fs::{self, Metadata},
     io,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
     time::Duration,
 };
@@ -56,6 +56,7 @@ pub(crate) fn start(
 ) -> (SeparatorChannels, AudioInput) {
     let separator = Arc::new(separator);
     let (prepare, work) = mpsc::channel(1);
+    let (room, spare) = watch::channel(Arc::from([]));
     let (catalog, updates) = watch::channel(None);
     let (audio, requests) = mpsc::channel(1);
     let player = AudioInput::new(Arc::clone(&separator), requests);
@@ -65,6 +66,7 @@ pub(crate) fn start(
             store: &store,
             actor: &actor,
             shutdown: &shutdown,
+            spare: &spare,
             available: 0,
             failed: BTreeSet::new(),
             retry: 0,
@@ -75,6 +77,7 @@ pub(crate) fn start(
     (
         SeparatorChannels {
             prepare,
+            room,
             catalog,
             audio,
         },
@@ -87,6 +90,7 @@ struct Worker<'a> {
     store: &'a FileMediaStore,
     actor: &'a mpsc::Sender<Message>,
     shutdown: &'a CancellationToken,
+    spare: &'a watch::Receiver<Arc<[SongId]>>,
     available: u64,
     failed: BTreeSet<PathBuf>,
     retry: u64,
@@ -214,10 +218,12 @@ impl Worker<'_> {
             }
         };
         let path = self.separator.prepared_path(&version);
-        let result = runtime.block_on(self.prepare_with_retry(song, &version, &path));
+        // Read once per job: the actor sets it just before handing over the song.
+        let spare = self.spare.borrow().clone();
+        let result = runtime.block_on(self.prepare_with_retry(song, &version, &path, &spare));
         match result {
-            Ok(size) => {
-                self.available = self.available.saturating_sub(size);
+            Ok(available) => {
+                self.available = available;
                 // A retried song that now succeeds must not report its old failure.
                 self.failed.remove(&path);
                 Preparation::Ready
@@ -239,9 +245,10 @@ impl Worker<'_> {
         &self,
         song: &SongId,
         version: &Metadata,
-        path: &std::path::Path,
+        path: &Path,
+        spare: &[SongId],
     ) -> io::Result<u64> {
-        match self.prepare_once(song, version, path).await {
+        match self.prepare_once(song, version, path, spare).await {
             Err(error)
                 if matches!(
                     error.kind(),
@@ -251,37 +258,110 @@ impl Worker<'_> {
                 tracing::debug!(song_id = song.as_str(), %error, "retrying transient separator failure");
                 tokio::select! {
                     () = self.shutdown.cancelled() => Err(io::ErrorKind::Interrupted.into()),
-                    () = tokio::time::sleep(Duration::from_secs(2)) => self.prepare_once(song, version, path).await,
+                    () = tokio::time::sleep(Duration::from_secs(2)) => self.prepare_once(song, version, path, spare).await,
                 }
             }
             result => result,
         }
     }
 
+    /// Prepares and publishes one song. Returns the cache bytes still free afterwards.
     async fn prepare_once(
         &self,
         song: &SongId,
         version: &Metadata,
-        path: &std::path::Path,
+        path: &Path,
+        spare: &[SongId],
     ) -> io::Result<u64> {
         let source = self.store.open_song(song)?;
         if !Separator::same_source(version, &source.metadata()?) {
             return Err(io::Error::other("source changed before preparation"));
         }
         if path.try_exists()? {
-            return Ok(0);
+            return Ok(self.available);
         }
-        if self.available == 0 {
+        let spare = self.spare_files(spare, path);
+        let removable = spare
+            .iter()
+            .fold(0_u64, |total, (_, _, size)| total.saturating_add(*size));
+        let budget = self.available.saturating_add(removable);
+        if budget == 0 {
             return Err(io::ErrorKind::StorageFull.into());
         }
         let audio = self
             .separator
-            .prepare(source, self.available, self.shutdown)
+            .prepare(source, budget, self.shutdown)
             .await?;
         let current = self.store.open_song(song)?.metadata()?;
         if !Separator::same_source(version, &current) {
             return Err(io::Error::other("source changed during preparation"));
         }
-        audio.publish(path)
+        let available = self.make_room(song, spare, audio.size()).await;
+        if available < audio.size() {
+            return Err(io::ErrorKind::StorageFull.into());
+        }
+        let size = audio.publish(path)?;
+        Ok(available.saturating_sub(size))
+    }
+
+    /// The cached instrumentals of the given songs, with their sizes, leaving out the target.
+    fn spare_files(&self, songs: &[SongId], target: &Path) -> Vec<(SongId, PathBuf, u64)> {
+        songs
+            .iter()
+            .filter_map(|song| {
+                let version = self
+                    .store
+                    .open_song(song)
+                    .and_then(|source| source.metadata())
+                    .ok()?;
+                let path = self.separator.prepared_path(&version);
+                let metadata = fs::symlink_metadata(&path).ok()?;
+                (path != target && metadata.is_file()).then(|| (song.clone(), path, metadata.len()))
+            })
+            .collect()
+    }
+
+    /// Removes spare instrumentals, sung longest ago first, until `needed` bytes are free.
+    /// Tells the actor which songs lost theirs. Returns the bytes free afterwards.
+    async fn make_room(
+        &self,
+        song: &SongId,
+        spare: Vec<(SongId, PathBuf, u64)>,
+        needed: u64,
+    ) -> u64 {
+        let mut available = self.available;
+        let mut removed = Vec::new();
+        for (spare_song, path, size) in spare {
+            if available >= needed {
+                break;
+            }
+            match fs::remove_file(&path) {
+                Ok(()) => {
+                    available = available.saturating_add(size);
+                    removed.push(spare_song);
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    tracing::warn!(song_id = spare_song.as_str(), %error, "could not remove an instrumental to make room");
+                }
+            }
+        }
+        if !removed.is_empty() {
+            tracing::info!(
+                song_id = song.as_str(),
+                removed = removed.len(),
+                available_bytes = available,
+                "removed the instrumentals sung longest ago to make room"
+            );
+            if self
+                .actor
+                .send(Message::InstrumentalsRemoved(removed))
+                .await
+                .is_err()
+            {
+                tracing::debug!("actor stopped before hearing about removed instrumentals");
+            }
+        }
+        available
     }
 }

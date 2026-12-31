@@ -153,6 +153,8 @@ pub(crate) enum Message {
     SearchTitles(Vec<(karaoke_jobs::VideoId, String)>),
     InstrumentalFinished(SongId, Preparation),
     InstrumentalsReconciled(Reconciled),
+    /// The worker removed these songs' instrumentals to make room for the song it is preparing.
+    InstrumentalsRemoved(Vec<SongId>),
     BrowseLibrary {
         query: LibraryQuery,
         reply: oneshot::Sender<LibraryPage>,
@@ -1024,6 +1026,9 @@ pub(crate) struct DownloadChannels {
 
 pub(crate) struct SeparatorChannels {
     pub(crate) prepare: mpsc::Sender<SongId>,
+    /// Ready instrumentals the worker may remove to make room for the job it is given next,
+    /// sung longest ago first.
+    pub(crate) room: watch::Sender<std::sync::Arc<[SongId]>>,
     pub(crate) catalog: watch::Sender<Option<CatalogUpdate>>,
     pub(crate) audio: mpsc::Sender<AudioRequest>,
 }
@@ -1144,6 +1149,7 @@ pub(crate) async fn run_with_workers(
     }
     if let Some(separator) = workers.separator {
         session.configure_separator(separator.prepare);
+        session.configure_room(separator.room);
         session.enable_background_preparation(separator.catalog);
         session.configure_audio(separator.audio);
     }

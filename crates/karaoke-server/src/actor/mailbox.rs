@@ -71,6 +71,7 @@ pub(super) fn dispatch(session: &mut Session, message: Message) {
             session.instrumental_finished(song, ready);
         }
         Message::InstrumentalsReconciled(result) => session.instrumentals_reconciled(result),
+        Message::InstrumentalsRemoved(songs) => session.instrumentals_removed(&songs),
         Message::PlayerObserved(observation) => session.player_observed(observation),
         Message::StartupAudioLoaded(token, mode) => session.startup_audio_loaded(token, mode),
         Message::AudioFinished(token, mode, success) => {
