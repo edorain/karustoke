@@ -48,6 +48,9 @@ mod normalization;
 #[cfg(test)]
 mod notice_tests;
 mod notices;
+mod parsed_titles;
+#[cfg(test)]
+mod parsed_titles_tests;
 #[cfg(test)]
 mod player_tests;
 mod plays;
@@ -143,6 +146,23 @@ pub(crate) enum Message {
         reply: oneshot::Sender<LibraryPage>,
     },
     Details(DetailsMessage),
+    Titles(TitleMessage),
+}
+
+/// One title for the local title parser to split.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct TitleAsk {
+    pub(crate) song: SongId,
+    pub(crate) title: String,
+}
+
+/// Messages between the actor and the optional local title parser.
+pub(crate) enum TitleMessage {
+    /// The parser asks for a title the rules could not split, while the room is idle.
+    Next(oneshot::Sender<Option<TitleAsk>>),
+    /// The model's artist and title for one title, unchecked, or none when its
+    /// answer was not one.
+    Answered(TitleAsk, Option<(Option<String>, String)>),
 }
 
 /// The actor's answer when the details worker asks for work.
@@ -923,9 +943,7 @@ pub(crate) async fn run_with_library(
             normalization_settings: None,
             video_timing: None,
             subtitle_settings: None,
-            play_counts: None,
-            last_sung: None,
-            song_names: None,
+            records: SongRecords::default(),
             screen: TvChannels::default(),
             lyrics: None,
         },
@@ -970,11 +988,18 @@ pub(crate) struct LibraryWorkers {
     pub(crate) normalization_settings: Option<crate::normalization_settings::Persistence>,
     pub(crate) video_timing: Option<crate::player_worker::remembered::persistence::Persistence>,
     pub(crate) subtitle_settings: Option<crate::player_worker::remembered::subtitles::Persistence>,
+    pub(crate) records: SongRecords,
+    pub(crate) screen: TvChannels,
+    pub(crate) lyrics: Option<LyricsWorkers>,
+}
+
+/// What the room keeps about songs, each saved as it changes.
+#[derive(Default)]
+pub(crate) struct SongRecords {
     pub(crate) play_counts: Option<crate::play_counts::Persistence>,
     pub(crate) last_sung: Option<crate::play_counts::LastSungPersistence>,
     pub(crate) song_names: Option<crate::song_names::Persistence>,
-    pub(crate) screen: TvChannels,
-    pub(crate) lyrics: Option<LyricsWorkers>,
+    pub(crate) parsed_titles: Option<crate::song_names::Persistence>,
 }
 
 /// The actor's ways of changing what the TV draws over a song.
@@ -983,6 +1008,22 @@ pub(crate) struct TvChannels {
     pub(crate) join_qr: Option<watch::Sender<bool>>,
     pub(crate) notices: Option<mpsc::Sender<crate::tv_notices::TvMessage>>,
     pub(crate) lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
+}
+
+impl Session {
+    fn configure_records(&mut self, records: SongRecords) {
+        if let Some((names, sender)) = records.song_names {
+            self.names.configure(names, sender);
+        }
+        self.names.configure_parsed(records.parsed_titles);
+        if let Some((counts, sender)) = records.play_counts {
+            self.plays.configure(counts, sender);
+        }
+        if let Some(last_sung) = records.last_sung {
+            self.plays
+                .configure_last_sung(last_sung, crate::play_counts::unix_now);
+        }
+    }
 }
 
 pub(crate) async fn run_with_workers(
@@ -1017,17 +1058,7 @@ pub(crate) async fn run_with_workers(
         session.normalization.settings = settings;
         session.normalization.persistence = Some(sender);
     }
-    if let Some((names, sender)) = workers.song_names {
-        session.names.configure(names, sender);
-    }
-    if let Some((counts, sender)) = workers.play_counts {
-        session.plays.configure(counts, sender);
-    }
-    if let Some(last_sung) = workers.last_sung {
-        session
-            .plays
-            .configure_last_sung(last_sung, crate::play_counts::unix_now);
-    }
+    session.configure_records(workers.records);
     if let Some((worker, player)) = workers.normalization {
         session.normalization.worker = Some(worker);
         session.normalization.player = Some(player);

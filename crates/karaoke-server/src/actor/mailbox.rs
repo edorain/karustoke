@@ -85,5 +85,6 @@ pub(super) fn dispatch(session: &mut Session, message: Message) {
         Message::LyricsInstalled(result) => session.lyrics_installed(result),
         Message::BrowseLibrary { query, reply } => session.browse_reply(&query, reply),
         Message::Details(message) => session.details_message(message),
+        Message::Titles(message) => session.title_message(message),
     }
 }

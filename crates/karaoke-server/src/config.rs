@@ -29,7 +29,20 @@ pub(crate) struct Config {
     pub(crate) volume: Volume,
     pub(crate) separator: Option<SeparatorConfig>,
     pub(crate) yt_dlp: Option<String>,
+    pub(crate) ollama: Option<OllamaConfig>,
 }
+
+/// An Ollama server that splits titles the rules cannot, when the host set one.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct OllamaConfig {
+    /// Its address, such as `http://omanja:11434`, without a trailing slash.
+    pub(crate) url: String,
+    /// The model to ask, `qwen3:8b` unless the host named another.
+    pub(crate) model: String,
+}
+
+/// The model asked when the host names none.
+const OLLAMA_MODEL: &str = "qwen3:8b";
 
 #[derive(Debug)]
 pub(crate) struct SeparatorConfig {
@@ -78,6 +91,12 @@ pub(crate) enum ConfigError {
     SeparatorBudget,
     #[error("KARAOKE_VOLUME must be a whole percentage from zero to 100")]
     Volume,
+    #[error(
+        "KARAOKE_OLLAMA_URL must be an http:// or https:// address such as http://omanja:11434"
+    )]
+    OllamaUrl,
+    #[error("KARAOKE_OLLAMA_MODEL must be a model name such as qwen3:8b")]
+    OllamaModel,
 }
 
 #[derive(Default)]
@@ -98,6 +117,8 @@ struct Raw {
     separator_cache_dir: Option<String>,
     separator_cache_key: Option<String>,
     separator_cache_bytes: Option<String>,
+    ollama_url: Option<String>,
+    ollama_model: Option<String>,
 }
 
 impl Config {
@@ -152,6 +173,8 @@ impl Raw {
             "KARAOKE_SEPARATOR_CACHE_BYTES" => Some(&mut self.separator_cache_bytes),
             "KARAOKE_YT_DLP_BIN" => Some(&mut self.yt_dlp),
             "KARAOKE_VOLUME" => Some(&mut self.volume),
+            "KARAOKE_OLLAMA_URL" => Some(&mut self.ollama_url),
+            "KARAOKE_OLLAMA_MODEL" => Some(&mut self.ollama_model),
             _ => None,
         }
     }
@@ -174,6 +197,8 @@ impl Raw {
             "KARAOKE_SEPARATOR_CACHE_DIR",
             "KARAOKE_SEPARATOR_CACHE_KEY",
             "KARAOKE_SEPARATOR_CACHE_BYTES",
+            "KARAOKE_OLLAMA_URL",
+            "KARAOKE_OLLAMA_MODEL",
         ] {
             if let (Some(value), Some(slot)) = (env::var_os(key), self.slot(key)) {
                 *slot = Some(
@@ -207,11 +232,7 @@ impl Raw {
             Some("true") => cfg!(debug_assertions),
             Some(_) => return Err(ConfigError::DebugFlag),
         };
-        let startup_qr = match self.startup_qr.as_deref() {
-            None | Some("false") => false,
-            Some("true") => true,
-            Some(_) => return Err(ConfigError::StartupQr),
-        };
+        let startup_qr = startup_qr(self.startup_qr.as_deref())?;
         if self.library_root.as_ref().is_some_and(String::is_empty) {
             return Err(ConfigError::LibraryRoot);
         }
@@ -239,6 +260,7 @@ impl Raw {
             startup_qr,
             library_root: self.library_root,
             yt_dlp: self.yt_dlp,
+            ollama: ollama_config(self.ollama_url, self.ollama_model)?,
             separator,
             mpv: mpv_options(
                 self.mpv_executable,
@@ -248,6 +270,49 @@ impl Raw {
             volume,
         })
     }
+}
+
+fn startup_qr(value: Option<&str>) -> Result<bool, ConfigError> {
+    match value {
+        None | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        Some(_) => Err(ConfigError::StartupQr),
+    }
+}
+
+/// No address, or an empty one, leaves the local title parser off.
+fn ollama_config(
+    url: Option<String>,
+    model: Option<String>,
+) -> Result<Option<OllamaConfig>, ConfigError> {
+    let Some(url) = url.filter(|url| !url.is_empty()) else {
+        return Ok(None);
+    };
+    let url = url.trim_end_matches('/').to_owned();
+    let rest = url
+        .strip_prefix("http://")
+        .or_else(|| url.strip_prefix("https://"))
+        .ok_or(ConfigError::OllamaUrl)?;
+    if rest.is_empty()
+        || url.len() > 200
+        || url
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+        || url.parse::<Uri>().is_err()
+    {
+        return Err(ConfigError::OllamaUrl);
+    }
+    let model = model
+        .filter(|model| !model.is_empty())
+        .unwrap_or_else(|| OLLAMA_MODEL.to_owned());
+    if model.len() > 100
+        || !model.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | ':' | '/' | '-')
+        })
+    {
+        return Err(ConfigError::OllamaModel);
+    }
+    Ok(Some(OllamaConfig { url, model }))
 }
 
 fn separator_config(
@@ -438,5 +503,42 @@ mod tests {
             Raw::default().validate().is_ok(),
             "loopback defaults are usable"
         );
+    }
+
+    #[test]
+    fn the_local_title_parser_is_off_until_the_host_names_an_ollama_address() {
+        let config = |text: &str| Raw::parse(text).expect("valid entries").validate();
+        assert_eq!(Raw::default().validate().expect("defaults").ollama, None);
+        assert_eq!(
+            config("KARAOKE_OLLAMA_URL=").expect("empty").ollama,
+            None,
+            "empty is off"
+        );
+        let on = config("KARAOKE_OLLAMA_URL=http://omanja:11434/").expect("an address");
+        assert_eq!(
+            on.ollama,
+            Some(super::OllamaConfig {
+                url: "http://omanja:11434".to_owned(),
+                model: "qwen3:8b".to_owned(),
+            })
+        );
+        let named = config("KARAOKE_OLLAMA_URL=https://ai.lan\nKARAOKE_OLLAMA_MODEL=llama3.2:3b")
+            .expect("a model");
+        assert_eq!(
+            named.ollama.map(|ollama| ollama.model).as_deref(),
+            Some("llama3.2:3b")
+        );
+        assert!(matches!(
+            config("KARAOKE_OLLAMA_URL=omanja:11434"),
+            Err(ConfigError::OllamaUrl)
+        ));
+        assert!(matches!(
+            config("KARAOKE_OLLAMA_URL=file:///etc"),
+            Err(ConfigError::OllamaUrl)
+        ));
+        assert!(matches!(
+            config("KARAOKE_OLLAMA_URL=http://a\nKARAOKE_OLLAMA_MODEL=a b"),
+            Err(ConfigError::OllamaModel)
+        ));
     }
 }

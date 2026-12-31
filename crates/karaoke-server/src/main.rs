@@ -13,6 +13,7 @@ pub mod play_counts;
 pub mod player_worker;
 pub mod separator_worker;
 pub mod song_names;
+pub mod title_worker;
 pub mod tv_notices;
 pub mod web;
 
@@ -293,21 +294,36 @@ async fn start_actor(
     }
 }
 
-/// What the room keeps about songs: how often and when each was last sung, and
-/// the names a host gave them.
+/// Loads how often and when each song was last sung and the names a host gave
+/// them, and starts the local title parser when the host named an Ollama server.
 async fn start_song_records(
     workers: &mut JoinSet<io::Result<()>>,
     store: &FileMediaStore,
-) -> (
-    Option<play_counts::Persistence>,
-    Option<play_counts::LastSungPersistence>,
-    Option<song_names::Persistence>,
-) {
-    (
-        play_counts::start(workers, store).await,
-        play_counts::start_last_sung(workers, store).await,
-        song_names::start(workers, store).await,
-    )
+    (ollama, actor, shutdown): (
+        Option<&config::OllamaConfig>,
+        &mpsc::Sender<actor::Message>,
+        &CancellationToken,
+    ),
+) -> actor::SongRecords {
+    let parsed_titles = match ollama {
+        Some(ollama) => {
+            workers.spawn({
+                let (ollama, actor, shutdown) = (ollama.clone(), actor.clone(), shutdown.clone());
+                async move {
+                    title_worker::run(ollama, actor, shutdown).await;
+                    Ok(())
+                }
+            });
+            song_names::start_parsed(workers, store).await
+        }
+        None => None,
+    };
+    actor::SongRecords {
+        play_counts: play_counts::start(workers, store).await,
+        last_sung: play_counts::start_last_sung(workers, store).await,
+        song_names: song_names::start(workers, store).await,
+        parsed_titles,
+    }
 }
 
 async fn start_library_actor(
@@ -324,7 +340,8 @@ async fn start_library_actor(
     let subtitle_settings = start_subtitle_settings(workers, &store).await;
     let normalization_settings = normalization_settings::start(workers, &store).await;
     let lyric_style = lyric_style::start(workers, &store).await;
-    let (play_counts, last_sung, song_names) = start_song_records(workers, &store).await;
+    let records =
+        start_song_records(workers, &store, (config.ollama.as_ref(), &tx, shutdown)).await;
     // Workers independently open paths relative to this configured root.
     let (generation, seen) = watch::channel(0);
     let library = start_library_worker(workers, shutdown, &tx, &store, seen);
@@ -364,9 +381,7 @@ async fn start_library_actor(
                 normalization_settings,
                 video_timing,
                 subtitle_settings,
-                play_counts,
-                last_sung,
-                song_names,
+                records,
                 screen,
                 lyrics: Some(lyrics),
             },
