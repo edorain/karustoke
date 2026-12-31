@@ -337,7 +337,7 @@ mod tests {
             message("Output file is empty, nothing was encoded\n"),
             "invalid loudness report: no summary after \"Output file is empty, nothing was encoded\""
         );
-        let report = "[Parsed_ebur128_0 @ 0] t: 0.99998 TARGET:-23 LUFS M: nan S: nan\n\
+        let report = "[Parsed_ebur128_0 @ 0] t: 0.99998 TARGET:-23 LUFS M: -20.0 S: loud\n\
             [Parsed_ebur128_0 @ 0] Summary:\n I: -19.4 LUFS\n LRA: 1.0 LU\n Peak: -1.0 dBFS\n";
         assert!(
             message(report).contains("short-term level in \"[Parsed_ebur128_0 @ 0] t: 0.99998")
