@@ -43,6 +43,13 @@ header,.between{justify-content:space-between}
 #join-qr[aria-pressed=true] .switch:after{transform:translateX(12px);background:#222039}
 /* While the TV is idle it shows the code by itself: on, but not a switch to press. */
 #join-qr:disabled{opacity:.7}
+.tv-switch{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;text-align:left;background:var(--soft);border-radius:16px}
+.tv-switch[hidden]{display:none}
+.tv-switch strong,.tv-switch small{display:block}
+.tv-switch small{color:var(--muted)}
+.tv-switch[aria-pressed=true] .switch{background:var(--gold)}
+.tv-switch[aria-pressed=true] .switch:after{transform:translateX(12px);background:#222039}
+.tv-switch:disabled{opacity:.7}
 /* On phones the header keeps the logo and gives the wordmark's room to the singer's name. */
 @media(max-width:419px){.brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 .connection{font-size:14px;color:var(--muted);margin-top:6px}

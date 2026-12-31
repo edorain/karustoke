@@ -64,6 +64,7 @@ Asked by the human on 2026-12-31 and agreed in the [Reactions and streaks propos
 - **STK08** The flame plays the human's clips: Pilot light to Campfire for a run of 2 or a 5th song, Pilot light to Wildfire with a flare on the tick for 3 or more in a row, and Pilot light to Wildfire for a 10th song, then the Campfire or Wildfire loop. Each sprite frame is traced into an outline that libass draws with the counter's text, in overlay slot 45, so the counter looks the same on every mpv output. The words use the human's Inter fonts, passed to mpv with `--osd-fonts-dir`.
 - **STK09** A renamed singer or a new picture shows on the counter at once. Another song's load clears it. When the flame cannot be decoded, the counter shows without it.
 - **STK10** Not drawn: the fade at the song's end (the next load clears the window), and settings for the counter's timing, place and colours, which keep the human's approved defaults.
+- **STK11** A host can turn the TV streak counter off for the rest of tonight with the Streak counter on TV switch in Your session, and back on. It is on when the server starts. Off takes the counter off the TV at once and shows none for later songs; the counting and the phone's streak line go on, so turning it back on shows the current song's right number. Every host tab hears the change. Guests have no switch, and it is refused when `KARAOKE_STREAK_ENABLED=false`.
 
 ## Queue and playback
 

@@ -33,6 +33,13 @@
 - VERIFIED. New tests: the frame's wire shape, the actor telling connected and new phones and clearing it once space opens, a song that does not fit marking it again, the stderr tail and its size bound, and the phone's status, switch and queue counts. Three existing `Reconciled` literals gained `full: false` in a `test-change:` commit. Formatting, clippy, `cargo test --workspace` (the known karaoke-jobs cache test still fails under `cargo test`, on main too), docs and the node tests pass locally. `cargo nextest`, `cargo deny`, `cargo machete` and the Chromium suite are not installed here and run in CI.
 - UNVERIFIED. The Library line and labels on a physical phone; a real helper's stderr in the Omanja log. Ready instrumentals are still never removed to make room (VOC09); making room by removing least recently used ones is a decision for the human.
 
+## Singer streaks: the host's switch for tonight; Cheer removed (2026-12-31)
+
+- Asked by the human on 2026-12-31: "we need to have a way to turn off the combo counter during session", with the switch in the host's profile page. STK11: a Streak counter on TV switch in Your session, host only, for the rest of tonight; counting goes on.
+- Removed at the human's word ("Let's totally remove the cheer feature for now. It's not worth it yet") after testing it: the glow washed the whole song grey on their TV, and Cheer beside Pause invited mis-presses. PR 68 (REA01 to REA05, `KARAOKE_REACTIONS_ENABLED`, the reaction glow loop) is reverted. Likely cause of the wash, UNVERIFIED: the glow clip carried no colour range tag, and the newer mpv and FFmpeg in the Docker image read the filtered song as full range. mpv 0.37 here showed no wash.
+- VERIFIED. New tests: the wire shapes and host-only rule, the host hiding the counter (TV cleared at once, none for the next song, phones still hear the streak, back on with the right number), refusal when streaks are off, the session state, and the switch in Chromium. Formatting, clippy, the workspace tests, the node tests and the Chromium suite pass locally.
+- UNVERIFIED. The switch on a physical phone and the TV.
+
 ## Singer streaks: the TV counter (2026-12-31)
 
 - From the human's asset package `karustoke-streak-counter`, after "Build with 5th songs" on 2026-12-31. STK07 to STK10: the counter on the right of the TV with his flame clips, his reference layout ported to Rust, and his Inter fonts. The package's README, `reference.py`, settings, letter widths and pictures are kept in `docs/streak-counter/` with `make-scenes.py`, which writes the reference drawings the tests compare against.

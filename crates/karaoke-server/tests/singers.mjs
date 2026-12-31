@@ -25,7 +25,15 @@ export async function checkSingers(host, maya) {
     await maya.wait("document.querySelector('#profile-name').textContent === 'Mia'");
     await renameSinger(host, "Mia", "Maya");
     await maya.wait("document.querySelector('#profile-name').textContent === 'Maya'");
+    // STK11: the host turns the TV streak counter off for the night and back on.
+    const counter = "document.querySelector('#streak-counter')";
+    await host.wait(`!${counter}.hidden && !${counter}.disabled && ${counter}.getAttribute('aria-pressed') === 'true'`);
+    await host.tap("#streak-counter");
+    await host.wait(`${counter}.getAttribute('aria-pressed') === 'false'`);
+    await host.tap("#streak-counter");
+    await host.wait(`${counter}.getAttribute('aria-pressed') === 'true'`);
+    assert(await maya.js(`${counter}.getClientRects().length === 0`), "guests have no streak counter switch");
     await closeSheet(host, "session-sheet");
     assert(await host.js("!document.querySelector('#queue-for').hidden"), "the host can add songs for others");
-    console.log("PASS the host sees the singers in the room and renames a guest");
+    console.log("PASS the host sees the singers in the room, renames a guest and switches the streak counter");
 }

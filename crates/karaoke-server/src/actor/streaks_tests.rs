@@ -299,3 +299,150 @@ fn the_tv_hears_each_streak_with_the_singers_name() {
         "for the song that earned it"
     );
 }
+
+fn send(session: &mut Session, connection: ConnectionId, command_id: u64, command: Intent) {
+    session.command(
+        connection,
+        ReceiptRequest {
+            command_id,
+            expected_revision: None,
+            command,
+        },
+    );
+}
+
+fn tv_shows(tv: &mut mpsc::Receiver<crate::tv_notices::TvMessage>) -> Vec<Option<(u32, String)>> {
+    use crate::tv_notices::TvMessage;
+    std::iter::from_fn(|| tv.try_recv().ok())
+        .filter_map(|message| match message {
+            TvMessage::Streak(show) => Some(show.map(|show| (show.streak.number, show.name))),
+            TvMessage::Show(_) | TvMessage::Renamed(..) | TvMessage::Picture(..) => None,
+        })
+        .collect()
+}
+
+fn switches(frames: &mut mpsc::Receiver<ServerMessage>) -> Vec<bool> {
+    std::iter::from_fn(|| frames.try_recv().ok())
+        .filter_map(|frame| {
+            if let ServerMessage::StreakCounter { shown, .. } = frame {
+                Some(shown)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// A host joins a room whose TV listens, and sees the counter switch on.
+fn hosted_room() -> (
+    Room,
+    ConnectionId,
+    mpsc::Receiver<ServerMessage>,
+    mpsc::Receiver<crate::tv_notices::TvMessage>,
+) {
+    let mut room = room();
+    let (outbound, mut host_frames) = mpsc::channel(256);
+    let host = room
+        .session
+        .join(WireRole::Host, None, outbound, CancellationToken::new())
+        .expect("host joins");
+    assert_eq!(
+        switches(&mut host_frames),
+        [true],
+        "the host sees the switch on"
+    );
+    assert!(
+        switches(&mut room.frames).is_empty(),
+        "guests get no switch"
+    );
+    let (sender, tv) = mpsc::channel(64);
+    room.session.notices.sender = Some(sender);
+    (room, host, host_frames, tv)
+}
+
+#[test]
+fn the_host_hides_the_tv_counter_for_tonight_and_counting_goes_on() {
+    let (mut r, host, mut host_frames, mut tv) = hosted_room();
+    for command_id in 1..=3 {
+        add(&mut r.session, r.mei, command_id, &r.song);
+    }
+    play(&mut r.session, &r.updates, true);
+    assert_eq!(
+        tv_shows(&mut tv),
+        [Some((2, "Singer 1".to_owned()))],
+        "the TV shows 2 in a row"
+    );
+
+    send(
+        &mut r.session,
+        r.jun,
+        1,
+        Intent::ShowStreakCounter { shown: false },
+    );
+    assert!(tv_shows(&mut tv).is_empty(), "a guest cannot hide it");
+    send(
+        &mut r.session,
+        host,
+        1,
+        Intent::ShowStreakCounter { shown: false },
+    );
+    assert_eq!(
+        tv_shows(&mut tv),
+        [None],
+        "the counter leaves the TV at once"
+    );
+    assert_eq!(
+        switches(&mut host_frames),
+        [false],
+        "every host tab hears it"
+    );
+    streaks(&mut r.frames);
+    play(&mut r.session, &r.updates, true);
+    assert_eq!(tv_shows(&mut tv), [None], "the next song shows no counter");
+    assert_eq!(
+        numbers(&streaks(&mut r.frames)),
+        [Some((3, true))],
+        "the counting goes on and phones still hear the streak"
+    );
+
+    send(
+        &mut r.session,
+        host,
+        2,
+        Intent::ShowStreakCounter { shown: true },
+    );
+    assert_eq!(
+        tv_shows(&mut tv),
+        [Some((3, "Singer 1".to_owned()))],
+        "turning it back on shows the right number"
+    );
+}
+
+#[test]
+fn the_switch_is_refused_when_streaks_are_off() {
+    let mut session = Session::new(BTreeSet::new());
+    let (outbound, mut host_frames) = mpsc::channel(256);
+    let host = session
+        .join(WireRole::Host, None, outbound, CancellationToken::new())
+        .expect("host joins");
+    assert!(
+        switches(&mut host_frames).is_empty(),
+        "no switch without streaks"
+    );
+    send(
+        &mut session,
+        host,
+        1,
+        Intent::ShowStreakCounter { shown: false },
+    );
+    assert!(
+        std::iter::from_fn(|| host_frames.try_recv().ok()).any(|frame| matches!(
+            frame,
+            ServerMessage::Rejected {
+                reason: karaoke_protocol::WireRejection::InvalidCommand,
+                ..
+            }
+        )),
+        "the switch is refused"
+    );
+}

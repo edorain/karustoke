@@ -312,6 +312,13 @@ export function createSessionClient({
                         onState(model, identity);
                     }
                     break;
+                case "streak_counter":
+                    // STK11: whether the TV shows the streak counter tonight, for the host's switch.
+                    if (ready) {
+                        model = { ...model, state: { ...model.state, streak_counter: frame.shown } };
+                        onState(model, identity);
+                    }
+                    break;
                 case "join_qr":
                     if (ready) {
                         model = { ...model, state: { ...model.state, join_qr: frame.visible } };

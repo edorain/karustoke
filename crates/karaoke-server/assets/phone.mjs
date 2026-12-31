@@ -131,6 +131,7 @@ const deleteSongDialog = pick("delete-song-dialog");
 const deleteSongTarget = pick("delete-song-target");
 const renameSongDialog = pick("rename-song-dialog");
 const singersSection = pick("singers");
+const streakCounter = pick("streak-counter");
 const singersAlone = pick("singers-alone");
 const singerList = pick("singer-list");
 const queueFor = pick("queue-for");
@@ -589,6 +590,9 @@ function syncControls() {
     saveName.disabled = !live;
     for (const choice of pictureChoices) choice.disabled = !live;
     renderSingers();
+    streakCounter.hidden = !isHost() || typeof view?.streak_counter !== "boolean";
+    streakCounter.disabled = !live || streakCounter.hidden;
+    streakCounter.setAttribute("aria-pressed", String(view?.streak_counter === true));
     rescan.hidden = !isHost();
     rescan.disabled = !live;
     clearQueue.disabled = !live || !view?.pending.length;
@@ -2439,6 +2443,7 @@ refreshSongDetails.addEventListener("click", () => {
 });
 normalizationToggle.addEventListener("change", () => dispatch({ type: "set_normalization", enabled: normalizationToggle.checked }));
 joinQr.addEventListener("click", () => dispatch({ type: "set_join_qr", visible: view?.join_qr !== true }));
+streakCounter.addEventListener("click", () => dispatch({ type: "show_streak_counter", shown: view?.streak_counter !== true }));
 rescan.addEventListener("click", () => dispatch({ type: "rescan_library" }));
 clearQueue.addEventListener("click", () => clearQueueDialog.showModal());
 pick("confirm-clear-queue").addEventListener("click", () => {

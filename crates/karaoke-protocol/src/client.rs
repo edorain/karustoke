@@ -339,6 +339,11 @@ pub enum Intent {
         /// Whole percentage from zero to 100.
         percent: u8,
     },
+    /// Show or hide the streak counter on the TV for the rest of tonight (STK11).
+    ShowStreakCounter {
+        /// Whether the TV shows the counter.
+        shown: bool,
+    },
 }
 
 impl Intent {
@@ -364,6 +369,7 @@ impl Intent {
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
             | Self::RedownloadSong { .. }
+            | Self::ShowStreakCounter { .. }
             | Self::SetNormalization { .. } => true,
             Self::RequestDownload { .. }
             | Self::RequestDownloadWithOptions { .. }
@@ -444,6 +450,7 @@ impl Intent {
             | Self::ChooseLyrics { .. }
             | Self::SetVolume { .. }
             | Self::SetJoinQr { .. }
+            | Self::ShowStreakCounter { .. }
             | Self::SetNormalizationParameter { .. }
             | Self::SetLyricStyle { .. }
             | Self::SetNormalization { .. } => false,
@@ -494,9 +501,8 @@ impl TryFrom<Intent> for Command {
             | Intent::RetryInstrumental { .. }
             | Intent::RetryLoudness { .. }
             | Intent::RedownloadSong { .. }
-            | Intent::CancelDownload { .. } => {
-                return Err(invalid);
-            }
+            | Intent::CancelDownload { .. }
+            | Intent::ShowStreakCounter { .. } => return Err(invalid),
             Intent::SetNormalizationParameter { .. }
             | Intent::ResetNormalization
             | Intent::SetNormalization { .. } => return normalization_command(&intent),

@@ -239,3 +239,21 @@ fn streak_frames_are_strict() {
     };
     assert_snapshot!(encode_server(&none).unwrap(), @r#"{"type":"streak","protocol_version":1,"streak":null}"#);
 }
+
+#[test]
+fn the_streak_counter_switch_is_host_only_and_strict() {
+    let command = r#"{"type":"command","protocol_version":1,"command_id":4,"expected_revision":null,"command":{"type":"show_streak_counter","shown":false}}"#;
+    let frame = decode_client(command).unwrap();
+    assert!(
+        matches!(&frame, ClientMessage::Command { command: intent @ Intent::ShowStreakCounter { shown: false }, .. } if intent.requires_host())
+    );
+    assert!(decode_client(&command.replace("false", "0")).is_err());
+    let state = ServerMessage::StreakCounter {
+        protocol_version: VERSION,
+        shown: true,
+    };
+    let text = encode_server(&state).unwrap();
+    assert_snapshot!(text, @r#"{"type":"streak_counter","protocol_version":1,"shown":true}"#);
+    assert_eq!(decode_server(&text).unwrap(), state);
+    assert!(decode_server(&text.replace("true", "true,\"flame\":1")).is_err());
+}

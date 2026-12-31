@@ -665,6 +665,7 @@ impl Session {
             .song_details_intent(&request.command)
             .or_else(|| self.title_parser_intent(&request.command))
             .or_else(|| self.maintenance_intent(&request.command))
+            .or_else(|| self.streak_counter_intent(&request.command))
         {
             return Some(outcome);
         }

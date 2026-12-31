@@ -4,10 +4,10 @@
 use std::collections::BTreeMap;
 
 use karaoke_core::{ClientId, EntryId, QueueEntry};
-use karaoke_protocol::{ServerMessage, VERSION, WireStreak, WireStreakKind};
+use karaoke_protocol::{Intent, ServerMessage, VERSION, WireRejection, WireStreak, WireStreakKind};
 use tracing::debug;
 
-use super::Session;
+use super::{Outcome, Session};
 use crate::{tv_notices::TvMessage, tv_streak::StreakShow};
 
 /// The shortest run of songs back to back that shows a streak.
@@ -23,6 +23,8 @@ const BIG_TOTAL_EVERY: u32 = 10;
 pub(super) struct Streaks {
     /// Whether the server shows streaks at all (`KARAOKE_STREAK_ENABLED`).
     pub(super) enabled: bool,
+    /// Whether the host hid the TV counter for the rest of tonight (STK11).
+    off_tv: bool,
     /// The singer of the last song that counted, and how many of theirs ran back to back.
     run: Option<(ClientId, u32)>,
     /// Songs that counted tonight, by singer.
@@ -162,12 +164,42 @@ impl Session {
         self.show_streak_on_tv();
     }
 
+    /// Shows or hides the TV counter for the rest of tonight; the counting goes on (STK11).
+    pub(super) fn streak_counter_intent(&mut self, intent: &Intent) -> Option<Outcome> {
+        let Intent::ShowStreakCounter { shown } = intent else {
+            return None;
+        };
+        if !self.streaks.enabled {
+            return Some(Outcome::Rejected(WireRejection::InvalidCommand));
+        }
+        if self.streaks.off_tv == *shown {
+            self.streaks.off_tv = !shown;
+            debug!(shown, "host switched the TV streak counter");
+            self.show_streak_on_tv();
+            if let Some(frame) = self.streak_counter_snapshot() {
+                self.broadcast_host(&frame);
+            }
+        }
+        Some(Outcome::Accepted(self.state.revision().get()))
+    }
+
+    /// The host's switch for the TV counter, when streaks are on.
+    pub(super) fn streak_counter_snapshot(&self) -> Option<ServerMessage> {
+        self.streaks
+            .enabled
+            .then_some(ServerMessage::StreakCounter {
+                protocol_version: VERSION,
+                shown: !self.streaks.off_tv,
+            })
+    }
+
     /// Hands the song's counter to the TV, with the singer's name and picture as they are now.
     fn show_streak_on_tv(&self) {
         let Some(sender) = &self.notices.sender else {
             return;
         };
-        let show = self.streaks.current.as_ref().and_then(|streak| {
+        let current = self.streaks.current.filter(|_| !self.streaks.off_tv);
+        let show = current.as_ref().and_then(|streak| {
             let current = self.state.current()?;
             let singer = current.entry.singer;
             Some(Box::new(StreakShow {
