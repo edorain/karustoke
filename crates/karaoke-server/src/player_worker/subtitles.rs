@@ -19,13 +19,7 @@ pub(super) fn restore(
     (store, song): (&FileMediaStore, &SongId),
 ) -> io::Result<()> {
     let (local, lines) = attach(player, store, song, token);
-    for (track, lines) in lines {
-        actor
-            .blocking_send(Message::Subtitles(SubtitleMessage::Lines(
-                token, track, lines,
-            )))
-            .map_err(io::Error::other)?;
-    }
+    send_lines(actor, token, lines)?;
     let (tracks, default) = match player.subtitles() {
         Ok(value) => value,
         Err(error) => {
@@ -100,6 +94,22 @@ fn restore_offset(
     }
 }
 
+/// Sends the actor the lines read from each local track, before the track list (LYR-TAP01).
+fn send_lines(
+    actor: &mpsc::Sender<Message>,
+    token: PlayToken,
+    lines: Vec<(u32, Vec<TimedLine>)>,
+) -> io::Result<()> {
+    for (track, lines) in lines {
+        actor
+            .blocking_send(Message::Subtitles(SubtitleMessage::Lines(
+                token, track, lines,
+            )))
+            .map_err(io::Error::other)?;
+    }
+    Ok(())
+}
+
 /// The most bytes of a lyric file read for its lines, as for the player (SUB02).
 const LINES_LIMIT: usize = 1_048_576;
 
@@ -113,7 +123,7 @@ fn lines_of(name: &str, file: &File) -> io::Result<Vec<TimedLine>> {
         return Ok(Vec::new());
     };
     let mut bytes = Vec::new();
-    let mut chunk = [0_u8; 65_536];
+    let mut chunk = vec![0_u8; 65_536];
     while bytes.len() <= LINES_LIMIT {
         let read = file.read_at(
             &mut chunk,

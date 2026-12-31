@@ -51,8 +51,9 @@ impl Session {
             self.subtitles
                 .lines
                 .get(&track_id)
-                .map(|lines| lines.iter().map(WireLyricLine::from).collect())
-                .unwrap_or_default()
+                .map_or_else(Vec::new, |lines| {
+                    lines.iter().map(WireLyricLine::from).collect()
+                })
         };
         Some(ServerMessage::LyricLines {
             protocol_version: VERSION,

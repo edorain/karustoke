@@ -52,6 +52,30 @@ struct Scenario {
     _root: tempfile::TempDir,
 }
 
+/// Offers an embedded track 2 and a local LRC track 3, the default.
+fn source(session: &mut Session, token: PlayToken, local: SourceVersion) {
+    let (reply, mut response) = oneshot::channel();
+    session.subtitle_message(SubtitleMessage::Source(
+        token,
+        SubtitleSource {
+            tracks: vec![
+                WireSubtitleTrack {
+                    id: 2,
+                    label: "Embedded: English".into(),
+                },
+                WireSubtitleTrack {
+                    id: 3,
+                    label: "Local: song.lrc".into(),
+                },
+            ],
+            local: BTreeMap::from([(3, local)]),
+            default: SubtitleChoice::new(3),
+        },
+        reply,
+    ));
+    assert!(response.try_recv().is_ok(), "the source is answered");
+}
+
 /// A playing song with an embedded track 2 and a local LRC track 3 that is selected.
 fn playing() -> Scenario {
     let mut session = Session::new(BTreeSet::from([SongId::new("song.mp4".into()).unwrap()]));
@@ -83,26 +107,7 @@ fn playing() -> Scenario {
             line(60_000, "Third"),
         ],
     ));
-    let (reply, mut response) = oneshot::channel();
-    session.subtitle_message(SubtitleMessage::Source(
-        token,
-        SubtitleSource {
-            tracks: vec![
-                WireSubtitleTrack {
-                    id: 2,
-                    label: "Embedded: English".into(),
-                },
-                WireSubtitleTrack {
-                    id: 3,
-                    label: "Local: song.lrc".into(),
-                },
-            ],
-            local: BTreeMap::from([(3, version("song.lrc"))]),
-            default: SubtitleChoice::new(3),
-        },
-        reply,
-    ));
-    assert!(response.try_recv().is_ok(), "the source is answered");
+    source(&mut session, token, version("song.lrc"));
     session.subtitle_message(SubtitleMessage::Loaded(
         token,
         SubtitleChoice::new(3),
@@ -146,11 +151,11 @@ impl Scenario {
     }
 }
 
-fn timing(milliseconds: i16) -> Option<PitchTempoChange> {
-    Some(PitchTempoChange::LyricOffset(
+fn timing(milliseconds: i16) -> PitchTempoChange {
+    PitchTempoChange::LyricOffset(
         SubtitleChoice::new(3),
         LyricOffset::new(milliseconds).unwrap(),
-    ))
+    )
 }
 
 fn lines_of(frames: &mut mpsc::Receiver<ServerMessage>) -> Vec<(u32, usize)> {
@@ -211,13 +216,13 @@ fn a_tap_sets_the_timing_and_a_second_agreeing_tap_refines_it() {
     scenario.at(44_450);
     assert_eq!(
         scenario.tap(2, 1, 44_450),
-        timing(2300),
+        Some(timing(2300)),
         "a playing tap allows for reaction time (LYR-TAP03)"
     );
     scenario.at(62_600);
     assert_eq!(
         scenario.tap(3, 2, 62_600),
-        timing(2400),
+        Some(timing(2400)),
         "an agreeing tap averages with the first (LYR-TAP05)"
     );
     assert!(
@@ -235,7 +240,7 @@ fn a_tap_sets_the_timing_and_a_second_agreeing_tap_refines_it() {
     scenario.at(65_000);
     assert_eq!(
         scenario.tap(5, 2, 65_000),
-        timing(5000),
+        Some(timing(5000)),
         "a paused tap far from the timing replaces it exactly (LYR-TAP04)"
     );
 }
