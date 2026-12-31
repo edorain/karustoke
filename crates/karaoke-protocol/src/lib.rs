@@ -10,7 +10,7 @@ mod ollama;
 pub use normalization::{WireNormalizationParameter, WireNormalizationSettings};
 pub use ollama::{ollama_title_answer, ollama_title_request};
 mod server;
-pub use server::{WireLoop, WireSubtitleTrack};
+pub use server::{WireLoop, WireLyricLine, WireSubtitleTrack};
 mod token;
 mod view;
 mod youtube;
@@ -85,6 +85,8 @@ impl From<ProtocolVersion> for u8 {
     }
 }
 
+#[cfg(test)]
+mod lyric_lines_tests;
 mod lyrics;
 #[cfg(test)]
 mod lyrics_tests;

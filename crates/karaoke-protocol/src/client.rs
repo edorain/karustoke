@@ -248,6 +248,17 @@ pub enum Intent {
         /// Signed lyric delay in milliseconds.
         offset_ms: i16,
     },
+    /// Sets the lyric timing from a tap saying that a line of the selected track starts now.
+    SyncLyricLine {
+        /// Current play generation.
+        play_token: u64,
+        /// Currently selected track.
+        track_id: u32,
+        /// Index of the tapped line in the track's lyric lines.
+        line: u32,
+        /// Song position the phone saw at the tap, in milliseconds.
+        position_ms: u64,
+    },
     /// Set the shared practice loop of the current load.
     SetPracticeLoop {
         /// Current play generation.
@@ -362,6 +373,7 @@ impl Intent {
             | Self::SetTempo { .. }
             | Self::SetVideoOffset { .. }
             | Self::SetLyricOffset { .. }
+            | Self::SyncLyricLine { .. }
             | Self::SetPracticeLoop { .. }
             | Self::ClearPracticeLoop { .. }
             | Self::SelectSubtitle { .. }
@@ -409,6 +421,7 @@ impl Intent {
             | Self::SetTempo { .. }
             | Self::SetVideoOffset { .. }
             | Self::SetLyricOffset { .. }
+            | Self::SyncLyricLine { .. }
             | Self::SetPracticeLoop { .. }
             | Self::ClearPracticeLoop { .. }
             | Self::SelectSubtitle { .. }
@@ -475,6 +488,9 @@ impl TryFrom<Intent> for Command {
             Intent::SelectAudio { play_token, .. } => Self::SelectAudio(PlayToken::new(play_token)),
             Intent::FindLyrics { play_token, .. } | Intent::ChooseLyrics { play_token, .. } => {
                 Self::RetrieveLyrics(PlayToken::new(play_token))
+            }
+            Intent::SyncLyricLine { play_token, .. } => {
+                Self::SyncLyrics(PlayToken::new(play_token))
             }
             Intent::SetPitch { .. }
             | Intent::SetTempo { .. }
