@@ -177,7 +177,7 @@ const instrumentalShortLabels = {
     waiting: t("Waiting"),
     preparing: t("Preparing"),
     failed: t("Couldn’t prepare"),
-    no_space: t("No room"),
+    no_room: t("No room"),
     armed: t("Switches when ready"),
 };
 const instrumentalLabels = {
@@ -185,7 +185,8 @@ const instrumentalLabels = {
     preparing: t("Preparing instrumental"),
     ready: t("Instrumental ready"),
     failed: t("Couldn’t prepare instrumental"),
-    no_space: t("No room for instrumental"),
+    no_room: t("No room for instrumental"),
+    when_queued: t("Instrumental made when queued"),
 };
 const more = pick("load-more");
 const youtube = pick("youtube");
@@ -855,9 +856,14 @@ function button(label, intent, description = "", extraClass = "") {
     return element;
 }
 
+// Whether the song is playing or queued, so the worker reaches it even while the cache is full.
+function isQueued(song) {
+    return view?.playback.entry?.song_id === song || (view?.pending ?? []).some(entry => entry.song_id === song);
+}
+
 function renderInstrumental(element) {
     const song = element.dataset.instrumentalSong;
-    const status = instrumentals && song ? instrumentalStatus(instrumentals, song, instrumentalCacheFull) : "";
+    const status = instrumentals && song ? instrumentalStatus(instrumentals, song, instrumentalCacheFull, isQueued(song)) : "";
     element.hidden = !status;
     write(element, instrumentalLabels[status] ?? "");
 }
@@ -1079,7 +1085,7 @@ function audioState() {
         connected: live,
         loaded: view?.playback.type === "playing" || view?.playback.type === "paused",
         selection: audioSelection,
-        status: current && instrumentals ? instrumentalStatus(instrumentals, current.song_id, instrumentalCacheFull) : current ? "waiting" : "",
+        status: current ? instrumentals?.get(current.song_id) ?? "waiting" : "",
     });
 }
 
@@ -1125,13 +1131,13 @@ function renderQueueSeparator() {
     // Only what still needs the separator; nothing when every queued song is ready.
     const labels = {
         preparing: "{count} preparing", waiting: "{count} waiting to prepare",
-        no_space: "{count} with no room for an instrumental", failed: "{count} failed to prepare",
+        no_room: "{count} with no room for an instrumental", failed: "{count} failed to prepare",
     };
-    const parts = separatorCounts(view.pending.map(entry => instrumentalStatus(instrumentals, entry.song_id, instrumentalCacheFull)))
+    const parts = separatorCounts(view.pending.map(entry => instrumentals.get(entry.song_id) ?? "waiting"))
         .map(({ status, count }) => {
             const part = document.createElement("span");
             part.textContent = t(labels[status], { count });
-            if (status === "failed" || status === "no_space") part.className = "accent";
+            if (status === "failed" || status === "no_room") part.className = "accent";
             return part;
         });
     const text = parts.map(part => part.textContent).join(" · ");
@@ -1355,6 +1361,10 @@ function renderQueue() {
     queueEmpty.hidden = pending.length > 0;
     renderQueueSeparator();
     renderDownloadJobs();
+    // A full cache labels unqueued songs differently, so library rows follow the queue.
+    if (instrumentalCacheFull) {
+        for (const element of document.querySelectorAll("[data-instrumental-song]")) renderInstrumental(element);
+    }
 }
 
 // A short line that runs under a row while its download is going. A finished one fills, then fades.
@@ -2366,7 +2376,6 @@ refreshSongDetails.addEventListener("click", () => {
 normalizationToggle.addEventListener("change", () => dispatch({ type: "set_normalization", enabled: normalizationToggle.checked }));
 joinQr.addEventListener("click", () => dispatch({ type: "set_join_qr", visible: view?.join_qr !== true }));
 rescan.addEventListener("click", () => dispatch({ type: "rescan_library" }));
-pick("instrumental-space-rescan").addEventListener("click", () => dispatch({ type: "rescan_library" }));
 clearQueue.addEventListener("click", () => clearQueueDialog.showModal());
 pick("confirm-clear-queue").addEventListener("click", () => {
     if (!clearQueueDialog.open || clearQueue.disabled) return;

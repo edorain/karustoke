@@ -882,3 +882,106 @@ fn a_full_cache_is_told_to_everyone_and_cleared_once_space_opens() {
     assert_eq!(cache_full_frames(&mut reconnected), [true]);
     fake.assert_idle();
 }
+
+fn song(name: &str) -> SongId {
+    SongId::new(name.to_owned()).expect("fixture")
+}
+
+/// A session whose cache is full, the worker's spare list and an admitted guest.
+type FullCache = (
+    Session,
+    FakeSeparator,
+    watch::Receiver<std::sync::Arc<[SongId]>>,
+    (ConnectionId, mpsc::Receiver<ServerMessage>),
+);
+
+fn full_cache_with_room(names: &[&str], ready: &[&str], last_sung: &[(&str, i64)]) -> FullCache {
+    use crate::separator_worker::Reconciled;
+
+    let (work, receiver) = mpsc::channel(1);
+    let (catalog, mut updates) = watch::channel(None);
+    let (room, spare) = watch::channel(std::sync::Arc::from([]));
+    let mut session = Session::new(BTreeSet::new());
+    session.configure_separator(work);
+    session.configure_room(room);
+    session.enable_background_preparation(catalog);
+    let times = last_sung
+        .iter()
+        .map(|(name, time)| (crate::play_counts::key(&song(name)), *time))
+        .collect();
+    session.plays.configure_last_sung(
+        (times, watch::channel(std::collections::BTreeMap::new()).0),
+        || None,
+    );
+    for name in names {
+        assert!(session.publish_download_song(song(name)));
+    }
+    let revision = updates
+        .borrow_and_update()
+        .as_ref()
+        .expect("catalog update")
+        .revision;
+    session.instrumentals_reconciled(Reconciled {
+        revision,
+        ready: ready.iter().map(|name| song(name)).collect(),
+        failed: BTreeSet::new(),
+        available: false,
+        full: true,
+    });
+    let mut fake = FakeSeparator(receiver);
+    fake.assert_idle();
+    let (guest, _, frames) = connect(&mut session, WireRole::Guest, None);
+    (session, fake, spare, (guest, frames))
+}
+
+#[test]
+fn a_full_cache_makes_room_for_queued_songs_from_those_sung_longest_ago() {
+    let (mut session, mut fake, spare, (guest, _frames)) = full_cache_with_room(
+        &["A.mp4", "B.mp4", "C.mp4", "X.mp4", "Y.mp4"],
+        &["A.mp4", "B.mp4", "C.mp4"],
+        &[("A.mp4", 200), ("B.mp4", 100)],
+    );
+    // B is queued, so its instrumental stays; the library sweep removes nothing.
+    add(&mut session, guest, 1, "B.mp4");
+    fake.assert_idle();
+    add(&mut session, guest, 2, "X.mp4");
+    fake.take("X.mp4");
+    assert_eq!(
+        &*spare.borrow().clone(),
+        [song("C.mp4"), song("A.mp4")],
+        "never sung first, then sung longest ago; queued songs are kept"
+    );
+
+    session.instrumentals_removed(&[song("C.mp4")]);
+    assert_eq!(session.instrumentals.status(&song("C.mp4")), None);
+    assert_eq!(
+        session.instrumentals.status(&song("A.mp4")),
+        Some(WireInstrumentalStatus::Ready)
+    );
+    session.instrumental_finished(song("X.mp4"), Preparation::Ready);
+    fake.assert_idle();
+
+    // A queued song that still does not fit says so and is not tried again.
+    add(&mut session, guest, 3, "Y.mp4");
+    fake.take("Y.mp4");
+    assert_eq!(&*spare.borrow().clone(), [song("A.mp4")]);
+    session.instrumental_finished(song("Y.mp4"), Preparation::WaitingForSpace);
+    assert_eq!(
+        session.instrumentals.status(&song("Y.mp4")),
+        Some(WireInstrumentalStatus::NoRoom)
+    );
+    fake.assert_idle();
+}
+
+#[test]
+fn a_full_cache_with_only_queued_instrumentals_marks_new_requests_no_room() {
+    let (mut session, mut fake, _spare, (guest, _frames)) =
+        full_cache_with_room(&["A.mp4", "B.mp4"], &["A.mp4"], &[]);
+    add(&mut session, guest, 1, "A.mp4");
+    add(&mut session, guest, 2, "B.mp4");
+    fake.assert_idle();
+    assert_eq!(
+        session.instrumentals.status(&song("B.mp4")),
+        Some(WireInstrumentalStatus::NoRoom)
+    );
+}

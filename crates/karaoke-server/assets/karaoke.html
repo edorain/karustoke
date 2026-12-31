@@ -268,7 +268,7 @@
                     <p id="library-status" class="hint" role="status">Waiting for the library</p>
                     <div id="library-skeleton" class="skeleton" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
                     <p id="instrumental-availability" class="hint" hidden>Instrumental preparation is unavailable on this host.</p>
-                    <div id="instrumental-space" class="instrumental-space" role="status" hidden><p class="hint accent">The instrumental cache is full, so new songs aren’t getting instrumentals. Raise KARAOKE_SEPARATOR_CACHE_BYTES in .env and restart, or delete songs and rescan.</p><button id="instrumental-space-rescan" type="button" class="soft">Rescan library</button></div>
+                    <p id="instrumental-space" class="hint accent" role="status" hidden>The instrumental cache is full. Queued songs still get one by replacing the instrumentals sung longest ago. To keep more, raise KARAOKE_SEPARATOR_CACHE_BYTES in .env and restart.</p>
                     <ul id="songs" class="rows" aria-label="Song library"></ul>
                     <button id="load-more" type="button" class="wide soft" hidden disabled>Load more</button>
                     <button id="rescan" type="button" class="wide soft" data-host hidden disabled>Rescan library</button>
