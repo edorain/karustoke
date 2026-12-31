@@ -1,5 +1,10 @@
 # Status
 
+## Find lyrics: five fewer steps (2026-12-31)
+
+- The human asked for a review of the whole lyrics flow and picked five of seven suggestions (plain lyrics timed by tapping, and lyrics for queued songs, left for later). Built: Find lyrics searches with the pills as soon as it first opens for a song; Use lyrics closes the sheet once the track is on, leaving Lyric timing in view; each result shows its first sung line (new optional `first_line` on lyric candidates, taken from the text the server keeps, 120 characters at most); Sync by tapping always has Find other lyrics, and a tap that moves the timing more than 15 s says the lyrics may be for another version (timing is now capped at the song's length, so the old out-of-range warning rarely fires); an empty search offers each word that was on as a one-tap search.
+- VERIFIED. New Rust test for the first line; new node test for the retry choices; `cargo test -p karaoke-protocol`, clippy and the node tests pass here. The lyric pills Chromium check waits for the search made on opening, in a `test-change:` commit. UNVERIFIED. On a physical phone. The browser tests now trigger real LRCLIB lookups when they open Find lyrics, because there is no provider fixture. `separator::cache::tests::persistent_cache_recovers_staging_enforces_budget_and_drops_retired_versions` in karaoke-jobs failed 2 of 4 runs here, on main too; untouched by this change.
+
 ## Library size limit: the host picks which least-sung songs to delete (2026-12-31)
 
 - Asked by the human on 2026-12-31 ("Ask first", after asking whether least-sung songs could be deleted so the library cannot grow without limit). LIB10.

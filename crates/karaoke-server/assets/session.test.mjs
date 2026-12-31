@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyRevision, createSessionClient, installSnapshot, TOKEN_KEY } from "./session.mjs";
-import { audioSwitch, autoSwitched, formatSize, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, spareSongs, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, formatSize, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, lyricRetryChoices, rankLyricCandidates, separatorCounts, songVideoId, spareSongs, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, sungDate, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
@@ -835,4 +835,12 @@ test("the goodbye counts the night", () => {
         [["23", "songs"], ["5", "singers"], ["2:41", "hours"]]);
     assert.deepEqual(nightStats({ songs: 1, singers: 1, minutes: 45, yourSongs: 0 }),
         [["1", "song"], ["1", "singer"], ["45", "minutes"]]);
+});
+
+test("an empty lyrics search offers each word that was on as a search of its own", () => {
+    const parts = lyricQueryParts("Daughtry - Over You (Official Video)");
+    assert.deepEqual(lyricRetryChoices(parts), [{ index: 0, text: "Daughtry" }, { index: 1, text: "Over You" }]);
+    assert.deepEqual(lyricRetryChoices(lyricQueryParts("First")), []);
+    const many = [1, 2, 3, 4].map(n => ({ text: `W${n}`, on: true }));
+    assert.equal(lyricRetryChoices(many).length, 3);
 });

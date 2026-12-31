@@ -7,7 +7,7 @@ import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
 import { createLyricSync, lyricLimit } from "./lyric-sync.mjs";
 import { SETTINGS } from "./settings.mjs";
-import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, formatSize, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, spareSongs, tuningResetStep, unqueuedJobs } from "./format.mjs";
+import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, formatSize, instrumentalStatus, jobForEntry, lyricQueryParts, lyricQueryText, lyricRetryChoices, rankLyricCandidates, separatorCounts, songVideoId, spareSongs, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle, sungDate } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
@@ -75,6 +75,7 @@ const lyricSearchForm = pick("lyric-search-form");
 const lyricSearchSummary = pick("lyric-search-summary");
 const lyricSearched = pick("lyric-searched");
 const lyricSearchEdit = pick("lyric-search-edit");
+const lyricRetry = pick("lyric-retry");
 const lyricOffset = pick("lyric-offset");
 const lyricSteps = [["lyric-earlier-second", -1000], ["lyric-earlier", -50], ["lyric-later", 50], ["lyric-later-second", 1000]]
     .map(([id, step]) => [pick(id), step]);
@@ -278,6 +279,10 @@ let lyricQueryTyped = false;
 // The results the search last folded for, so "Change search" keeps it open until new results come.
 let lyricFoldedFor = null;
 let lyricSearchFolded = false;
+// The play token Find lyrics last searched by itself on opening, and the status last drawn, so a
+// finished Use lyrics can close the sheet.
+let lyricAutoSearched = null;
+let lyricLastStatus = null;
 let downloadsAvailable = false;
 let selectedEntry = null;
 // The singer a host is adding songs for; null means the host themself.
@@ -316,6 +321,7 @@ const lyricSync = createLyricSync({
     open: pick("open-lyric-sync"),
     seekBack: position => seekTo(position - 5000),
     togglePause: () => dispatch({ type: view?.playback.type === "paused" ? "resume" : "pause" }),
+    findOther: () => openFindLyricsSheet(true),
     limit: lyricLimitMs,
 });
 
@@ -1090,6 +1096,12 @@ function renderLyricRetrieval() {
             const details = document.createElement("small");
             details.textContent = [candidate.artist, candidate.album].filter(Boolean).join(" · ");
             text.append(title, details);
+            if (candidate.first_line) {
+                const line = document.createElement("small");
+                line.className = "candidate-line";
+                line.textContent = `“${candidate.first_line}”`;
+                text.append(line);
+            }
             label.append(input, length, text);
             return label;
         }));
@@ -1105,7 +1117,53 @@ function renderLyricRetrieval() {
     lyricSearchSummary.hidden = !lyricSearchFolded;
     lyricSearched.textContent = lyricQuery.value.trim();
     lyricSearchEdit.disabled = busy;
+    renderLyricRetry(result?.status === "empty" && !lyricQueryTyped, busy);
     renderChooseLyrics(busy);
+    const status = result?.status ?? null;
+    if (status === "selected" && lyricLastStatus === "installing" && lyricsDialog.open) lyricsDialog.close();
+    lyricLastStatus = status;
+}
+
+// Nothing found: each word that was on gets a one-tap search of its own.
+function renderLyricRetry(empty, busy) {
+    const choices = empty ? lyricRetryChoices(lyricParts) : [];
+    lyricRetry.hidden = choices.length === 0;
+    const key = choices.map(choice => choice.text).join("\n");
+    if (lyricRetry.dataset.key !== key) {
+        lyricRetry.dataset.key = key;
+        lyricRetry.replaceChildren(...choices.map(choice => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "soft";
+            button.textContent = t("Only “{word}”", { word: choice.text });
+            button.addEventListener("click", () => {
+                lyricParts.forEach((part, index) => { part.on = index === choice.index; });
+                useLyricParts();
+                findLyrics.click();
+            });
+            return button;
+        }));
+    }
+    for (const button of lyricRetry.children) button.disabled = busy;
+}
+
+// Opens Find lyrics. The first time for a song it searches with the pills straight away; from
+// Sync by tapping it opens on the search, since the lyrics chosen there were the wrong ones.
+function openFindLyricsSheet(fromSync = false) {
+    renderLyricRetrieval();
+    if (openFindLyrics.disabled) return;
+    if (fromSync) {
+        lyricSearchFolded = false;
+        lyricSearchForm.hidden = false;
+        lyricSearchSummary.hidden = true;
+    }
+    lyricsDialog.showModal();
+    const token = confirmedSubtitles?.play_token;
+    const searched = lyricRetrieval?.play_token === token && lyricRetrieval?.status;
+    if (lyricAutoSearched !== token && !searched && !findLyrics.disabled) {
+        lyricAutoSearched = token;
+        findLyrics.click();
+    }
 }
 
 function renderChooseLyrics(busy) {
@@ -2183,10 +2241,7 @@ tuningReset.addEventListener("click", () => {
 });
 
 for (const opener of [openFindLyrics, findLyricsEmpty]) {
-    opener.addEventListener("click", () => {
-        renderLyricRetrieval();
-        lyricsDialog.showModal();
-    });
+    opener.addEventListener("click", () => openFindLyricsSheet());
 }
 findLyrics.addEventListener("click", () => {
     if (!findLyrics.disabled && confirmedSubtitles && lyricQuery.value.trim()) {
