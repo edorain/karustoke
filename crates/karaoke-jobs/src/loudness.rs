@@ -134,11 +134,11 @@ fn parse_raw(report: &str) -> io::Result<(Loudness, Vec<i32>)> {
         let Some(time) = value(line, "t:").and_then(|time| time.parse::<f64>().ok()) else {
             continue;
         };
-        if let Some(level) = value(line, "M:").and_then(tenths) {
+        if let Some(level) = value(line, "M:").and_then(level) {
             momentary.push(level);
         }
         if (time - time.round()).abs() < 0.025_f64 && time >= 0.975_f64 {
-            let level = value(line, "S:").and_then(tenths);
+            let level = value(line, "S:").and_then(level);
             levels.push(level.ok_or_else(|| invalid("short-term level in", line))?);
         }
     }
@@ -226,6 +226,18 @@ fn last_line(report: &str) -> &str {
 
 fn value<'a>(line: &'a str, label: &str) -> Option<&'a str> {
     line.split_once(label)?.1.split_whitespace().next()
+}
+
+/// The level `FFmpeg` prints for digital silence, in tenths of a LUFS.
+const SILENCE_TENTHS: i32 = -1_207;
+
+/// A momentary or short-term level. `FFmpeg` prints `nan` or `-inf` for some silent
+/// stretches, which read as silence so each second keeps its place.
+fn level(text: &str) -> Option<i32> {
+    match text {
+        "nan" | "-nan" | "-inf" => Some(SILENCE_TENTHS),
+        _ => tenths(text),
+    }
 }
 
 fn tenths(number: &str) -> Option<i32> {
@@ -331,13 +343,43 @@ mod tests {
     }
 
     #[test]
+    fn silent_stretches_that_ffmpeg_reports_as_nan_read_as_silence() {
+        // Frame lines from Ean's server log on 2026-12-31, for songs whose analysis
+        // failed on every scan because a silent stretch printed nan.
+        let report = "[Parsed_ebur128_1 @ 0x7fe254016a80] t: 22.999977  TARGET:-23 LUFS    M: -18.0 S: -19.0     I: -18.6 LUFS       LRA:  12.3 LU  FTPK:  -3.1  -3.2 dBFS  TPK:  -3.1\n\
+            [Parsed_ebur128_1 @ 0x7fe254016a80] t: 23.999977  TARGET:-23 LUFS    M:-150.1 S:   nan     I: -18.6 LUFS       LRA:  12.3 LU  FTPK:  -inf  -inf dBFS  TPK:  -3.1\n\
+            [Parsed_ebur128_1 @ 0x7fd710016a80] t: 24.999977 TARGET:-23 LUFS    M:   nan S:   nan     I:  -9.9 LUFS       LRA:   7.5 LU  FTPK:  -inf  -inf dBFS  TPK:   0.2\n\
+            [Parsed_ebur128_1 @ 0] Summary:\n\
+            Integrated loudness:\n I: -18.6 LUFS\n Threshold: -28.9 LUFS\n Loudness range:\n LRA: 12.3 LU\n True peak:\n Peak: 1.0 dBFS\n";
+        let (analysis, levels) = parse_raw(report).expect("a silent stretch is not an error");
+        assert_eq!(
+            levels,
+            vec![-190_i32, -1_207_i32, -1_207_i32],
+            "one level a second, silence for nan"
+        );
+        assert_eq!(analysis.integrated_tenths, -186_i32);
+        assert_eq!(analysis.range_tenths, 123_i32);
+        assert_eq!(analysis.peak_tenths, Some(10_i32));
+        assert_eq!(
+            analysis.gains.len(),
+            3,
+            "silence keeps its seconds in the gain curve"
+        );
+        assert_eq!(
+            analysis.waveform,
+            vec![100_u8, 0_u8, 0_u8],
+            "silence draws nothing"
+        );
+    }
+
+    #[test]
     fn an_unreadable_report_names_the_part_that_failed() {
         let message = |report: &str| parse(report).map(|_| ()).unwrap_err().to_string();
         assert_eq!(
             message("Output file is empty, nothing was encoded\n"),
             "invalid loudness report: no summary after \"Output file is empty, nothing was encoded\""
         );
-        let report = "[Parsed_ebur128_0 @ 0] t: 0.99998 TARGET:-23 LUFS M: nan S: nan\n\
+        let report = "[Parsed_ebur128_0 @ 0] t: 0.99998 TARGET:-23 LUFS M: -20.0 S: loud\n\
             [Parsed_ebur128_0 @ 0] Summary:\n I: -19.4 LUFS\n LRA: 1.0 LU\n Peak: -1.0 dBFS\n";
         assert!(
             message(report).contains("short-term level in \"[Parsed_ebur128_0 @ 0] t: 0.99998")

@@ -5,6 +5,10 @@
 - Asked by the human on 2026-12-31 ("Build all" for the Songs redesign's leftovers). LIB19: sticky A to Z headings over the song list, Chinese under pinyin. LIB20: last sung times kept in `.karaoke-last-sung-v1`, and a Not sung in a while row for songs left for 30 days.
 - Of the five leftovers named on 2026-12-31, downloads in New this week and YouTube search on no match were already built on 2026-12-30 (LIB and YouTube search work, PRs 42 and 45).
 - VERIFIED. New tests: letters for Latin, accented, Chinese, Japanese, digits and a host's name; last sung times encode and come from the injected clock; the feed row's 30-day cut, order and minimum. Formatting, clippy, server, library, protocol and node tests pass locally. UNVERIFIED. The Chromium suite (CI only), including the new heading check; the row needs 30 days of real singing.
+## Loudness analysis reads FFmpeg's nan as silence (2026-12-31)
+
+- Found from the server log the human sent on 2026-12-31, after the named report errors went in: all four songs whose loudness analysis failed on every scan had a silent stretch where FFmpeg's ebur128 printed `S: nan` (and `M: nan` or `M:-150.1`) at a whole second. The parser rejected the whole report although the summary's integrated loudness, range and true peak were valid. A `nan`, `-nan` or `-inf` momentary or short-term level now reads as silence (-120.7 LUFS, the level FFmpeg prints for digital silence), so every second keeps its place in the gain curve and the waveform, and silence gets no gain and draws nothing.
+- VERIFIED. A new test uses the frame lines from the human's log. The error-message test that used `nan` as its unreadable example now uses a word, in a `test-change:` commit. UNVERIFIED. The four songs on his server; Check loudness again on one of them should now show its loudness.
 
 ## TV idle screen: Campfire flame and the wordmark (2026-12-31)
 
