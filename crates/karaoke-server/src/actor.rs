@@ -672,7 +672,7 @@ impl Session {
         if matches!(intent, Intent::SetJoinQr { .. }) && self.join_qr.is_none() {
             return Outcome::Rejected(WireRejection::InvalidCommand);
         }
-        let command = match Command::try_from(intent.clone()) {
+        let command = match Command::try_from(intent.clone()).and_then(tuning::admit) {
             Ok(command) => command,
             Err(reason) => return Outcome::Rejected(reason),
         };

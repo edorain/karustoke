@@ -5,6 +5,7 @@ import { createQueueDrag } from "./queue-drag.mjs";
 import { buildNormalizationRows } from "./normalization-controls.mjs";
 import { createLyricStyleControl } from "./lyric-style.mjs";
 import { createLyricSync } from "./lyric-sync.mjs";
+import { SETTINGS } from "./settings.mjs";
 import { audioSwitch, autoSwitched, describeOffset, downloadVideoId, formatPosition, jobForEntry, lyricQueryParts, lyricQueryText, rankLyricCandidates, separatorCounts, songVideoId, tuningResetStep, unqueuedJobs } from "./format.mjs";
 import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle } from "./feed.mjs";
@@ -849,15 +850,15 @@ function renderTuning() {
     write(tempoValue, tempoText);
     roll(pitchValue, pitchTurn);
     roll(tempoValue, tempoTurn);
-    pitchDown.disabled = disabled || semitones <= -6;
-    pitchUp.disabled = disabled || semitones >= 6;
-    tempoDown.disabled = disabled || tempo <= 75;
-    tempoUp.disabled = disabled || tempo >= 125;
+    pitchDown.disabled = disabled || semitones <= -SETTINGS.pitchLimit;
+    pitchUp.disabled = disabled || semitones >= SETTINGS.pitchLimit;
+    tempoDown.disabled = disabled || tempo <= SETTINGS.tempoMin;
+    tempoUp.disabled = disabled || tempo >= SETTINGS.tempoMax;
     tuningReset.hidden = !active || (semitones === 0 && tempo === 100);
     tuningReset.disabled = disabled || resettingTuning !== null;
     const offset = confirmedTuning?.video_offset_ms ?? 0;
-    videoEarlier.disabled = disabled || offset <= -2000;
-    videoLater.disabled = disabled || offset >= 2000;
+    videoEarlier.disabled = disabled || offset <= -SETTINGS.videoOffsetLimitMs;
+    videoLater.disabled = disabled || offset >= SETTINGS.videoOffsetLimitMs;
     videoReset.disabled = disabled || offset === 0;
     write(videoOffset, describeOffset(offset, t));
 }
@@ -879,7 +880,7 @@ function renderSubtitles() {
     lyricsEditable = Boolean(lyricsActive);
     const offset = confirmedLyrics?.offset_ms ?? 0;
     for (const [control, step] of lyricSteps) {
-        control.disabled = !lyricsActive || subtitleSelect.disabled || (step < 0 ? offset + step < -15000 : offset + step > 15000);
+        control.disabled = !lyricsActive || subtitleSelect.disabled || (step < 0 ? offset + step < -SETTINGS.lyricOffsetLimitMs : offset + step > SETTINGS.lyricOffsetLimitMs);
     }
     lyricReset.disabled = !lyricsActive || subtitleSelect.disabled || offset === 0;
     write(lyricOffset, describeOffset(offset, t));
@@ -2067,8 +2068,8 @@ function tune(intent) {
 }
 pitchDown.addEventListener("click", () => tune({ type: "set_pitch", semitones: confirmedTuning.semitones - 1 }));
 pitchUp.addEventListener("click", () => tune({ type: "set_pitch", semitones: confirmedTuning.semitones + 1 }));
-tempoDown.addEventListener("click", () => tune({ type: "set_tempo", percent: Math.max(75, confirmedTuning.tempo_percent - 5) }));
-tempoUp.addEventListener("click", () => tune({ type: "set_tempo", percent: Math.min(125, confirmedTuning.tempo_percent + 5) }));
+tempoDown.addEventListener("click", () => tune({ type: "set_tempo", percent: Math.max(SETTINGS.tempoMin, confirmedTuning.tempo_percent - 5) }));
+tempoUp.addEventListener("click", () => tune({ type: "set_tempo", percent: Math.min(SETTINGS.tempoMax, confirmedTuning.tempo_percent + 5) }));
 videoEarlier.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: confirmedTuning.video_offset_ms - 50 }));
 videoLater.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: confirmedTuning.video_offset_ms + 50 }));
 videoReset.addEventListener("click", () => tune({ type: "set_video_offset", offset_ms: 0 }));
@@ -2125,7 +2126,7 @@ subtitleSelect.addEventListener("change", () => {
 function adjustLyrics(offset) {
     if (confirmedLyrics && lyricsEditable && !subtitleSelect.disabled) {
         dispatch({ type: "set_lyric_offset", play_token: confirmedLyrics.play_token,
-            track_id: confirmedLyrics.track_id, offset_ms: Math.max(-15000, Math.min(15000, offset)) });
+            track_id: confirmedLyrics.track_id, offset_ms: Math.max(-SETTINGS.lyricOffsetLimitMs, Math.min(SETTINGS.lyricOffsetLimitMs, offset)) });
     }
 }
 for (const [control, step] of lyricSteps) {

@@ -86,6 +86,10 @@ pub(crate) fn router(listener: Listener) -> Router {
             "/assets/layers.mjs",
             get(|| async { phone::layers_script() }),
         )
+        .route(
+            "/assets/settings.mjs",
+            get(|| async { phone::settings_script() }),
+        )
         .route("/health", get(|| async { StatusCode::NO_CONTENT }))
         .route("/library", get(browse_library))
         .route("/ws", get(upgrade));

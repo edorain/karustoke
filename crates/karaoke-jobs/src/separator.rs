@@ -31,6 +31,7 @@ const AUDIO_SIZE_LIMIT: u64 = 512 << 20;
 pub struct Separator {
     executable: PathBuf,
     cache: Cache,
+    limit: Duration,
 }
 
 impl Separator {
@@ -66,7 +67,18 @@ impl Separator {
         )
         .await?;
         let cache = Cache::open(root, persistent, budget)?;
-        Ok(Self { executable, cache })
+        Ok(Self {
+            executable,
+            cache,
+            limit: PREPARATION_LIMIT,
+        })
+    }
+
+    /// Gives each song this long to prepare in place of the default ten minutes.
+    #[must_use]
+    pub const fn with_time_limit(mut self, limit: Duration) -> Self {
+        self.limit = limit;
+        self
     }
 
     /// Returns the private cache path for this exact source version.
@@ -128,7 +140,7 @@ impl Separator {
         let size = run_command(
             &mut command,
             shutdown,
-            PREPARATION_LIMIT,
+            self.limit,
             Some((File::create(&payload)?, limit)),
         )
         .await?;
@@ -154,7 +166,7 @@ impl Separator {
             ])
             .arg(&payload)
             .args(["-map", "0:a:0", "-f", "null", "-"]);
-        run_command(&mut validate, shutdown, PREPARATION_LIMIT, None).await?;
+        run_command(&mut validate, shutdown, self.limit, None).await?;
         Ok(PreparedAudio {
             _staging: staging,
             payload,
@@ -279,6 +291,7 @@ mod tests {
         let separator = Separator {
             executable: PathBuf::new(),
             cache: Cache::open(library.path(), None, 512).unwrap(),
+            limit: PREPARATION_LIMIT,
         };
         let old = fs::metadata(&old_song).unwrap();
         fs::rename(&old_song, &renamed_song).unwrap();

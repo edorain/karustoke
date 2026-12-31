@@ -30,6 +30,7 @@ pub(crate) struct Config {
     pub(crate) separator: Option<SeparatorConfig>,
     pub(crate) yt_dlp: Option<String>,
     pub(crate) ollama: Option<OllamaConfig>,
+    pub(crate) settings: crate::settings::Settings,
 }
 
 /// An Ollama server that splits titles the rules cannot, when the host set one.
@@ -97,6 +98,17 @@ pub(crate) enum ConfigError {
     OllamaUrl,
     #[error("KARAOKE_OLLAMA_MODEL must be a model name such as qwen3:8b")]
     OllamaModel,
+    #[error("{key} must be a whole number from {min} to {max} in steps of {step}")]
+    Setting {
+        key: &'static str,
+        min: u32,
+        max: u32,
+        step: u32,
+    },
+    #[error(
+        "KARAOKE_DOWNLOAD_PAUSE_MIN_SECS must not be more than KARAOKE_DOWNLOAD_PAUSE_MAX_SECS"
+    )]
+    DownloadPauses,
 }
 
 #[derive(Default)]
@@ -119,6 +131,7 @@ struct Raw {
     separator_cache_bytes: Option<String>,
     ollama_url: Option<String>,
     ollama_model: Option<String>,
+    settings: crate::settings::RawSettings,
 }
 
 impl Config {
@@ -175,7 +188,7 @@ impl Raw {
             "KARAOKE_VOLUME" => Some(&mut self.volume),
             "KARAOKE_OLLAMA_URL" => Some(&mut self.ollama_url),
             "KARAOKE_OLLAMA_MODEL" => Some(&mut self.ollama_model),
-            _ => None,
+            _ => self.settings.slot(key),
         }
     }
 
@@ -199,7 +212,10 @@ impl Raw {
             "KARAOKE_SEPARATOR_CACHE_BYTES",
             "KARAOKE_OLLAMA_URL",
             "KARAOKE_OLLAMA_MODEL",
-        ] {
+        ]
+        .into_iter()
+        .chain(crate::settings::KNOBS.iter().map(|knob| knob.key))
+        {
             if let (Some(value), Some(slot)) = (env::var_os(key), self.slot(key)) {
                 *slot = Some(
                     value
@@ -236,7 +252,7 @@ impl Raw {
         if self.library_root.as_ref().is_some_and(String::is_empty) {
             return Err(ConfigError::LibraryRoot);
         }
-        let volume = match self.volume {
+        let volume = match self.volume.filter(|value| !value.is_empty()) {
             Some(value) => value
                 .parse()
                 .ok()
@@ -247,6 +263,7 @@ impl Raw {
         if self.yt_dlp.as_ref().is_some_and(String::is_empty) {
             return Err(ConfigError::DownloadExecutable);
         }
+        let settings = self.settings.validate()?;
         let separator = separator_config(
             self.separator,
             self.separator_cache_dir,
@@ -268,6 +285,7 @@ impl Raw {
                 self.mpv_screen,
             )?,
             volume,
+            settings,
         })
     }
 }

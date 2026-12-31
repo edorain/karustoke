@@ -10,9 +10,12 @@ use std::collections::BTreeMap;
 use karaoke_core::{ClientId, EntryId, Event, Picture, PlayToken, State};
 use tokio::time::Instant;
 
-/// How long one notice stays on the TV.
+/// How long one notice stays on the TV by default (`KARAOKE_NOTICE_SECS`).
+#[cfg(test)]
 pub(crate) const SHOWN_FOR: Duration = Duration::from_secs(6);
-/// How long before the end of a song the next singer is called.
+/// How long before the end of a song the next singer is called by default
+/// (`KARAOKE_UP_NEXT_LEAD_SECS`).
+#[cfg(test)]
 pub(crate) const UP_NEXT_LEAD: Duration = Duration::from_secs(30);
 /// Songs shorter than this get no Up next notice.
 const UP_NEXT_MIN_LENGTH: Duration = Duration::from_secs(45);
@@ -232,7 +235,7 @@ impl UpNextWatch {
         let remaining = length.checked_sub(elapsed)?;
         if length < UP_NEXT_MIN_LENGTH
             || remaining.is_zero()
-            || remaining > UP_NEXT_LEAD
+            || remaining > crate::settings::get().up_next_lead
             || self.announced == Some(current.play_token)
         {
             return None;
@@ -280,7 +283,9 @@ impl Board {
         if let Some((shown, until)) = &mut self.showing
             && merge(&mut shown.notice, &item.notice)
         {
-            *until = now.checked_add(SHOWN_FOR).unwrap_or(now);
+            *until = now
+                .checked_add(crate::settings::get().notice_shown_for)
+                .unwrap_or(now);
             return;
         }
         if let Some(last) = self.queue.back_mut()
@@ -363,7 +368,11 @@ impl Board {
                 .position(|queued| fits(queued.item.token, screen))
             && let Some(queued) = self.queue.remove(index)
         {
-            self.showing = Some((queued.item, now.checked_add(SHOWN_FOR).unwrap_or(now)));
+            self.showing = Some((
+                queued.item,
+                now.checked_add(crate::settings::get().notice_shown_for)
+                    .unwrap_or(now),
+            ));
         }
         self.showing
             .as_ref()

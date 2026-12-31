@@ -124,6 +124,9 @@ impl Session {
             paused,
         }
         .apply(current, earlier)
+        .filter(|&(offset, _)| {
+            super::tuning::within_limits(PitchTempoChange::LyricOffset(track, offset)).is_ok()
+        })
         .ok_or(WireRejection::InvalidCommand)?;
         self.request_tuning(
             connection,

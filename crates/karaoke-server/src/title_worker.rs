@@ -22,14 +22,10 @@ use crate::config::OllamaConfig;
 
 /// Time after start before the first title, so startup work goes first.
 const FIRST_PAUSE: Duration = Duration::from_mins(1);
-/// Time between titles while some wait.
-const PACE: Duration = Duration::from_secs(3);
 /// Time to wait when no title waits or the room is busy.
 const IDLE_PAUSE: Duration = Duration::from_mins(10);
 /// Time to wait after the server could not be reached or answered badly.
 const FAILED_PAUSE: Duration = Duration::from_mins(15);
-/// The longest one answer may take, loading the model included.
-const ANSWER_LIMIT: &str = "180";
 
 pub(crate) async fn run(
     ollama: OllamaConfig,
@@ -75,7 +71,8 @@ pub(crate) async fn run(
             }
             continue;
         };
-        pause = PACE;
+        // Time between titles while some wait.
+        pause = crate::settings::get().ollama_pace;
         let split = ollama_title_answer(&body);
         if actor
             .send(Message::Titles(TitleMessage::Answered(ask, split)))
@@ -166,7 +163,10 @@ async fn send(ollama: &OllamaConfig, title: &str) -> io::Result<std::process::Ou
             "--proto",
             "=http,https",
             "--max-time",
-            ANSWER_LIMIT,
+        ])
+        // The longest one answer may take, loading the model included.
+        .arg(crate::settings::get().ollama_timeout_secs.to_string())
+        .args([
             "--max-filesize",
             "1048576",
             "--header",
