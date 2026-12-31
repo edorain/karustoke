@@ -1,5 +1,10 @@
 # Status
 
+## Seeing and steering the local title parser (2026-12-31)
+
+- Asked by the human on 2026-12-31: the parser's work was not visible and the host had no control ("let's built those to help with visibility of what it does"). LIB22: a status line in the host Library, an "AI guess" mark on host rows, Pause AI titles kept across restarts, and Ask the AI again in Edit.
+- VERIFIED. New tests: status counts, model and retry time; only split songs marked; pause stops asks, is saved and resume wakes the parser; ask again forgets one answer and goes first; guests refused; unknown songs refused. Formatting, clippy, server, protocol and node tests pass locally. UNVERIFIED. The phone layout in Chromium (CI only); against a real Ollama.
+
 ## Local title parser (2026-12-31)
 
 - Asked by the human on 2026-12-30 ("Can we consider a local AI model to be part of parser?") and built after "Build all" on 2026-12-31; their Ollama runs at `http://omanja:11434`. LIB21: off unless `KARAOKE_OLLAMA_URL` is set; Compose passes it and `KARAOKE_OLLAMA_MODEL` from `.env`; DOCKER.md says how.

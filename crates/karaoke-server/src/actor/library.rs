@@ -311,6 +311,7 @@ impl Session {
                 .filter(|song| self.state.has_song(song))
                 .map(|song| song.as_str().to_owned())
                 .collect(),
+            title_parser: self.title_parser_status(),
         }
     }
 }
@@ -348,6 +349,9 @@ fn page_songs<'a>(
                 added: known.added.get(&song.id).copied(),
                 plays: known.plays.count(&song.id),
                 last_sung: known.plays.last_sung(&song.id),
+                ai_guess: known.names.given(&song.id).is_none()
+                    && youtube.and_then(YoutubeDetails::song).is_none()
+                    && known.names.parsed(song).is_some(),
                 letter: karaoke_library::title_letter(
                     &song.title,
                     known.names.shown(song).map(|name| name.title.as_str()),

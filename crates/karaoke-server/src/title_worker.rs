@@ -5,10 +5,16 @@
 //! by the actor before it shows, and a server that cannot be reached pauses
 //! the parser rather than retrying at once.
 
-use std::{process::Stdio, time::Duration};
+use std::{io, process::Stdio, sync::Arc, time::Duration};
 
+use karaoke_library::FileMediaStore;
 use karaoke_protocol::{ollama_title_answer, ollama_title_request};
-use tokio::{io::AsyncWriteExt as _, process::Command, sync::mpsc, sync::oneshot};
+use tokio::{
+    io::AsyncWriteExt as _,
+    process::Command,
+    sync::{Notify, mpsc, oneshot, watch},
+    task::JoinSet,
+};
 use tokio_util::sync::CancellationToken;
 
 use crate::actor::{Message, TitleMessage};
@@ -29,13 +35,16 @@ pub(crate) async fn run(
     ollama: OllamaConfig,
     actor: mpsc::Sender<Message>,
     shutdown: CancellationToken,
+    wake: Arc<Notify>,
 ) {
     info_started(&ollama);
     let mut pause = FIRST_PAUSE;
     loop {
+        // A host's Resume or Ask again cuts the wait short.
         tokio::select! {
             () = shutdown.cancelled() => return,
             () = tokio::time::sleep(pause) => {}
+            () = wake.notified() => {}
         }
         let (reply, answer) = oneshot::channel();
         if actor
@@ -55,6 +64,15 @@ pub(crate) async fn run(
         };
         let Some(body) = body else {
             pause = FAILED_PAUSE;
+            let retry_at = crate::play_counts::unix_now()
+                .map(|now| now.saturating_add(FAILED_PAUSE.as_secs().cast_signed()));
+            if actor
+                .send(Message::Titles(TitleMessage::Unreachable(retry_at)))
+                .await
+                .is_err()
+            {
+                return;
+            }
             continue;
         };
         pause = PACE;
@@ -67,6 +85,36 @@ pub(crate) async fn run(
             return;
         }
     }
+}
+
+/// Loads whether the host paused the parser and saves each change.
+pub(crate) async fn start_paused(
+    workers: &mut JoinSet<io::Result<()>>,
+    store: &FileMediaStore,
+) -> (bool, watch::Sender<bool>) {
+    let source = store.clone();
+    let paused = tokio::task::spawn_blocking(move || source.read_title_parser())
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .is_some_and(|bytes| bytes.trim_ascii() == b"paused");
+    let (sender, mut saved) = watch::channel(paused);
+    let store = store.clone();
+    let runtime = tokio::runtime::Handle::current();
+    workers.spawn_blocking(move || {
+        while runtime.block_on(saved.changed()).is_ok() {
+            let state: &[u8] = if *saved.borrow_and_update() {
+                b"paused\n"
+            } else {
+                b"running\n"
+            };
+            if let Err(error) = store.write_title_parser(state) {
+                tracing::warn!(%error, "could not save the title parser's pause");
+            }
+        }
+        Ok(())
+    });
+    (paused, sender)
 }
 
 fn info_started(ollama: &OllamaConfig) {
@@ -108,7 +156,7 @@ pub(crate) async fn ask_ollama(ollama: &OllamaConfig, title: &str) -> Option<Vec
 }
 
 /// Posts one title to Ollama through curl, the body on standard input.
-async fn send(ollama: &OllamaConfig, title: &str) -> std::io::Result<std::process::Output> {
+async fn send(ollama: &OllamaConfig, title: &str) -> io::Result<std::process::Output> {
     let url = format!("{}/api/generate", ollama.url);
     let mut child = Command::new("curl")
         .args([

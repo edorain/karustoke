@@ -55,6 +55,9 @@ pub struct LibraryPage {
     /// Songs sung since the server started, latest first.
     #[serde(default)]
     pub sung_tonight: Vec<String>,
+    /// Where the local title parser stands, when the host turned it on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_parser: Option<WireTitleParser>,
 }
 
 /// State of the library worker's most recent scan.
@@ -70,6 +73,25 @@ pub enum LibraryStatus {
     Ready,
     /// The last scan failed. Any previous catalog is still available.
     Failed,
+}
+
+/// Where the optional local title parser stands.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct WireTitleParser {
+    /// The Ollama model it asks.
+    pub model: String,
+    /// Whether the host paused it.
+    pub paused: bool,
+    /// Songs it split.
+    pub split: usize,
+    /// Songs it could not split, which keep the rules' guess.
+    pub unsplit: usize,
+    /// Songs still waiting to be asked about.
+    pub waiting: usize,
+    /// When it tries again after Ollama could not be reached, in seconds since
+    /// the Unix epoch.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_at: Option<i64>,
 }
 
 /// A song available to queue.
@@ -95,6 +117,9 @@ pub struct LibrarySong {
     /// it has.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_sung: Option<i64>,
+    /// Whether the name and artist shown are the local title parser's guess.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ai_guess: bool,
     /// The heading the song files under in title order: A to Z, Chinese by
     /// the pinyin of its first character, or # for anything else.
     pub letter: String,

@@ -192,7 +192,7 @@ KARAOKE_OLLAMA_MODEL=qwen3:8b
 
 The karaoke service shares the host network, so an Ollama server on the same machine is also reachable at `http://127.0.0.1:11434`. Pull the model on that server first with `ollama pull qwen3:8b`. The parser is off when `KARAOKE_OLLAMA_URL` is unset or empty.
 
-It asks about one title at a time, only for titles the rules left unsure and that neither a host's Edit nor `YouTube` named, and only while no download runs or waits and no instrumental is being made. Each request asks Ollama to unload the model when it answers, so the GPU is free for vocal separation. An answer shows only when its artist and song name are both written in the title, so the model cannot invent or translate a name; a host's Edit still wins. Answers are kept in `.karaoke-parsed-titles-v1` in the song library, and an unreachable server pauses the parser for 15 minutes. Look for `local title parser` in the logs.
+It asks about one title at a time, only for titles the rules left unsure and that neither a host's Edit nor `YouTube` named, and only while no download runs or waits and no instrumental is being made. Each request asks Ollama to unload the model when it answers, so the GPU is free for vocal separation. An answer shows only when its artist and song name are both written in the title, so the model cannot invent or translate a name; a host's Edit still wins. Answers are kept in `.karaoke-parsed-titles-v1` in the song library, and an unreachable server pauses the parser for 15 minutes. Look for `local title parser` in the logs. The host Library shows what it has done, marks its guesses "AI guess", and has Pause AI titles; Edit has Ask the AI again for one song.
 
 ## Logs
 
