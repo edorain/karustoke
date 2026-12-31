@@ -1,5 +1,10 @@
 # Status
 
+## Version 0.2.0 (2026-12-31)
+
+- Asked by the human on 2026-12-31 ("Finalize the version"), once the streak counter and its host switch were in. The workspace version and the crates' path dependency versions are now 0.2.0, with both lock files updated (the fuzz lock also picked up `pinyin`, which the library already used). The `v0.2.0` tag waits for the human's word, because pushing it runs the release workflow, which publishes the four images. After the tag, builds from that commit call themselves `0.2.0` and later ones `0.2.0+N`.
+- VERIFIED. Clippy and the server tests pass with the new version. UNVERIFIED. The release workflow on the tag.
+
 ## Find lyrics: five fewer steps (2026-12-31)
 
 - The human asked for a review of the whole lyrics flow and picked five of seven suggestions (plain lyrics timed by tapping, and lyrics for queued songs, left for later). Built: Find lyrics searches with the pills as soon as it first opens for a song; Use lyrics closes the sheet once the track is on, leaving Lyric timing in view; each result shows its first sung line (new optional `first_line` on lyric candidates, taken from the text the server keeps, 120 characters at most); Sync by tapping always has Find other lyrics, and a tap that moves the timing more than 15 s says the lyrics may be for another version (timing is now capped at the song's length, so the old out-of-range warning rarely fires); an empty search offers each word that was on as a one-tap search.
