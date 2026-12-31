@@ -62,7 +62,7 @@ proptest! {
         };
         let role = if host { Role::Host } else { Role::Guest };
         let target = if fresh { generation } else { PlayToken::new(0) };
-        let offset = crate::LyricOffset::new(steps.saturating_mul(50)).unwrap();
+        let offset = crate::LyricOffset::new(i32::from(steps).saturating_mul(50)).unwrap();
         let selection = Command::Tune(target, PitchTempoChange::LyricOffset(SubtitleChoice::new(1), offset));
         match apply(&state, selection, &context(role, 2)) {
             Ok(applied) => {

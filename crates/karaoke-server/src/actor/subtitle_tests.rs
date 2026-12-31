@@ -300,7 +300,7 @@ fn verify_track_offsets(scenario: &mut Scenario) {
         Intent::SetLyricOffset {
             play_token: token.get(),
             track_id: 3,
-            offset_ms: 100,
+            offset_ms: 100_i32,
         },
     );
     assert!(scenario.requests.try_recv().is_err());
@@ -311,7 +311,7 @@ fn verify_track_offsets(scenario: &mut Scenario) {
         Intent::SetLyricOffset {
             play_token: token.get(),
             track_id: 2,
-            offset_ms: 100,
+            offset_ms: 100_i32,
         },
     );
     let request = scenario.requests.try_recv().unwrap();
@@ -320,7 +320,7 @@ fn verify_track_offsets(scenario: &mut Scenario) {
         scenario.session.lyric_snapshot(),
         Some(ServerMessage::LyricTiming {
             track_id: 2,
-            offset_ms: 100,
+            offset_ms: 100_i32,
             ..
         })
     ));
@@ -343,7 +343,7 @@ fn assert_lyric_reconnect(session: &mut Session) {
             frame,
             ServerMessage::LyricTiming {
                 track_id: 3,
-                offset_ms: -150,
+                offset_ms: -150_i32,
                 ..
             }
         ))
@@ -391,4 +391,38 @@ fn replaced_local_lyric_retires_saved_selection_and_timing_even_with_same_id() {
     assert!(updates.borrow().selected.is_empty());
     assert!(updates.borrow().local.is_empty());
     assert!(updates.borrow().timing.is_empty());
+}
+
+#[test]
+fn lyric_timing_goes_as_far_as_the_song_is_long() {
+    use karaoke_core::LyricOffset;
+
+    let Scenario {
+        mut session, token, ..
+    } = Scenario::new();
+    let fits = |session: &Session, milliseconds: i32| {
+        session
+            .lyric_offset_fits(token, LyricOffset::new(milliseconds).unwrap())
+            .is_ok()
+    };
+    assert!(
+        fits(&session, -15_000_i32),
+        "15 s while the length is unknown"
+    );
+    assert!(
+        !fits(&session, 15_050_i32),
+        "no further until the player reports a length"
+    );
+    let (seeks, _requests) = mpsc::channel(1);
+    session.seek.worker = Some(seeks);
+    session.seek_duration(token, std::time::Duration::from_secs(213));
+    assert!(
+        fits(&session, -213_000_i32),
+        "the song's whole length either way"
+    );
+    assert!(
+        fits(&session, 90_000_i32),
+        "a long gap before the singing starts"
+    );
+    assert!(!fits(&session, 213_050_i32), "never past the song's end");
 }
