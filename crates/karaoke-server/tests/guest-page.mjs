@@ -28,6 +28,13 @@ export async function closeSheet(client, id) {
     await client.wait(`!document.getElementById('${id}').open`);
 }
 
+// A new guest phone is asked for a name once; most checks go on as Singer N.
+export async function skipNamePrompt(client) {
+    if (!await client.js("Boolean(document.querySelector('#name-prompt')?.open)")) return;
+    await client.tap("#name-prompt-later");
+    await client.wait("!document.querySelector('#name-prompt').open");
+}
+
 export async function openSession(client) {
     if (await isRevealed(client)) await showCard(client, "find");
     await client.tap("#profile");

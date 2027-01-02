@@ -22,6 +22,11 @@ export async function checkLocalization(openPage, guestOrigin, hostOrigin, invit
 
     await guest.call("Page.navigate", { url: invitation });
     await guest.wait(connected);
+    // A new guest is asked for a name, in their language; Not now keeps Singer N.
+    await guest.wait("document.querySelector('#name-prompt')?.open");
+    assert.equal(await guest.js(text("#name-prompt-heading")), "电视上怎么称呼你?");
+    await guest.tap("#name-prompt-later");
+    await guest.wait("!document.querySelector('#name-prompt').open");
     await guest.wait("document.querySelectorAll('#songs .row').length === 3");
     assert.equal(await guest.js("document.querySelector('#library-heading').textContent"), "今晚你想唱什么?");
     assert.equal(await guest.js("document.querySelector('#search').placeholder"), "歌名、歌手或 YouTube 链接");

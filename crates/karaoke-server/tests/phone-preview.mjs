@@ -711,6 +711,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
         if (new URL(url).origin !== guestBind) return openPage(url);
         const client = await openPage(await invitationUrl(url));
         await client.wait("document.querySelector('#connection')?.textContent === 'Live'");
+        if (!keepNamePrompt) await skipNamePrompt(client);
         assert.equal(await client.js("location.hash"), "", "admission removes the invitation");
         const hash = new URL(url).hash;
         if (hash) await client.js(`location.hash = ${JSON.stringify(hash)}`);

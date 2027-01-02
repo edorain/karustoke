@@ -208,6 +208,7 @@ fn profile_picture_wire_contract() {
             client_id: 1,
             name: "Otter".to_owned(),
             picture: Some(2),
+            no_phone: false,
         },
     };
     assert_snapshot!(serde_json::to_string(&event).unwrap(), @r#"{"type":"singer_changed","singer":{"client_id":1,"name":"Otter","picture":2}}"#);
