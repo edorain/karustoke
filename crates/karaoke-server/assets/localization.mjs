@@ -527,6 +527,12 @@ const chinese = {
     "You’re {name} again tonight": "今晚你还是 {name}",
     "Someone here is already called {name}. An initial helps the TV tell you apart.": "这里已经有人叫 {name} 了。加个首字母,电视上就能分清你们。",
     "Not now": "暂不",
+    "You can change it later from your name at the top right.": "之后可以点右上角你的名字来更改。",
+    "Leave and forget me": "离开并忘记我",
+    "Leave tonight?": "今晚要离开吗?",
+    "Your waiting songs come out of the queue, and this phone forgets your name. You can join again from the QR on the TV.": "你排队中的歌会移出队列,这部手机也会忘记你的名字。你可以再扫电视上的二维码加入。",
+    "You can leave once your song ends.": "等你的歌唱完后才能离开。",
+    "Couldn’t leave just now. Try again.": "暂时无法离开,请再试一次。",
 };
 
 const localeKey = "karaoke.locale";

@@ -115,6 +115,8 @@ pub enum Intent {
         /// The singer to remove.
         singer: u64,
     },
+    /// Leave tonight: remove the connected guest and their pending requests.
+    LeaveSession,
     /// Remove a request owned by the connected singer.
     RemoveOwnEntry {
         /// Pending request ID.
@@ -389,6 +391,7 @@ impl Intent {
             | Self::Reorder { .. }
             | Self::ClearQueue
             | Self::RenameSelf { .. }
+            | Self::LeaveSession
             | Self::SelectPicture { .. }
             | Self::Skip
             | Self::UndoSkip
@@ -415,6 +418,7 @@ impl Intent {
     const fn is_unit(&self) -> bool {
         match self {
             Self::ClearQueue
+            | Self::LeaveSession
             | Self::RescanLibrary
             | Self::Skip
             | Self::UndoSkip
@@ -508,11 +512,9 @@ impl TryFrom<Intent> for Command {
             | Intent::RemoveSinger { .. } => return singer_command(&intent),
             Intent::RemoveOwnEntry { entry } => Self::RemoveOwnEntry(EntryId::new(entry)),
             Intent::RemoveAnyEntry { entry } => Self::RemoveAnyEntry(EntryId::new(entry)),
-            Intent::Reorder { entry, after } => Self::Reorder {
-                entry: EntryId::new(entry),
-                after: after.map(EntryId::new),
-            },
+            Intent::Reorder { entry, after } => reorder(entry, after),
             Intent::ClearQueue => Self::ClearQueue,
+            Intent::LeaveSession => Self::LeaveSession,
             Intent::RescanLibrary => Self::RescanLibrary,
             Intent::RequestDownload { .. }
             | Intent::RequestDownloadWithOptions { .. }
@@ -557,6 +559,17 @@ impl TryFrom<Intent> for Command {
             }
             Intent::SetVolume { percent } => Self::SetVolume(Volume::new(percent).ok_or(invalid)?),
         })
+    }
+}
+
+const fn reorder(entry: u64, after: Option<u64>) -> Command {
+    let after = match after {
+        Some(after) => Some(EntryId::new(after)),
+        None => None,
+    };
+    Command::Reorder {
+        entry: EntryId::new(entry),
+        after,
     }
 }
 

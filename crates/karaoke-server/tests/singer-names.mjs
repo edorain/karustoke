@@ -58,6 +58,9 @@ export async function checkSingerNames(openNewGuest, invitation, host) {
     await guest.wait(`document.querySelector('#profile-name').textContent === 'Robin K' && ${notice("You’re Robin K again tonight")}`);
     await guest.wait("document.querySelector('#profile-avatar').dataset.picture === '3'");
     assert(!await guest.js(shown("name-prompt")), "a remembered phone is not asked again");
+    await guest.tap("#notice-action");
+    await guest.wait(`${shown("session-sheet")} && document.activeElement?.id === 'singer-name'`, "Change goes straight to the name");
+    await closeSheet(guest, "session-sheet");
 
     // The host adds someone without a phone and queues for them.
     await openSession(host);
@@ -71,11 +74,29 @@ export async function checkSingerNames(openNewGuest, invitation, host) {
     await host.wait(`!${shown("add-singer")} && ${rows}.includes('GrandmaNo phone')`);
     await host.wait(`document.querySelector('#queue-for-singer').selectedOptions[0]?.textContent === 'Grandma'`,
         "new songs go to the singer just added");
+    // The host's Rename waits for a change and shows the shared-name line too.
+    await host.tap('#singer-list button[aria-label="Rename Grandma"]');
+    await host.wait(shown("rename-singer-dialog"));
+    assert(await host.js(disabled("save-singer-name")), "nothing to rename until the name changes");
+    await host.fill("#rename-singer-name", "maya");
+    await host.wait(`!${hidden("rename-singer-same")} && !${disabled("save-singer-name")}`);
+    await host.tap("#cancel-rename-singer");
+    await host.wait(`!${shown("rename-singer-dialog")}`);
     await removeSinger(host, "Grandma");
+    await closeSheet(host, "session-sheet");
+
+    // Leave and forget me: the guest leaves tonight and the phone forgets the name.
     // The phone's first identity stays for tonight as Robin K too, as any old identity does.
     assert.equal(await host.js(named("Robin K")), 2);
-    await removeSinger(host, "Robin K");
+    await openSession(guest);
+    await guest.tap("#leave-session");
+    await guest.wait(shown("leave-dialog"));
+    await guest.tap("#leave-dialog-confirm");
+    await guest.wait("document.querySelector('#join-prompt')?.open", "a guest who left sees the join prompt");
+    assert.equal(await guest.js("localStorage.getItem('karaoke.singer-name.v1')"), null, "the phone forgot the name");
+    await openSession(host);
+    await host.wait(`${named("Robin K")} === 1`);
     await removeSinger(host, "Robin K");
     await closeSheet(host, "session-sheet");
-    console.log("PASS a new guest names themself, the phone remembers the name, and the host adds someone without a phone");
+    console.log("PASS a new guest names themself, the phone remembers the name, the host adds someone without a phone, and a guest leaves and is forgotten");
 }

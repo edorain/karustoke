@@ -12,7 +12,7 @@ import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle, sungDate } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { buildConfirmSheet } from "./sheets.mjs";
-import { buildNameSheets, buildSingerDialogs, defaultName, fillSelect, queueTarget, rememberSinger, rememberedSinger, renderSingerRows, sameName, sameNameText, savableName, singerChoices, waitingCount } from "./singers.mjs";
+import { buildNameSheets, buildSingerDialogs, defaultName, fillSelect, forgetSinger, queueTarget, rememberSinger, rememberedSinger, renderSingerRows, sameName, sameNameText, savableName, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
 const t = initializeLocalization();
@@ -162,6 +162,26 @@ addPhoneless.className = "wide soft";
 addPhoneless.textContent = t("Add someone without a phone");
 singerList.after(addPhoneless);
 const NEW_SINGER = "new";
+// The host's Rename waits for a change too, with the same shared-name line.
+const saveSingerName = pick("save-singer-name");
+const renameSame = document.createElement("small");
+renameSame.id = "rename-singer-same";
+renameSame.className = "hint same-name";
+renameSame.setAttribute("role", "status");
+renameSame.hidden = true;
+renameSingerName.after(renameSame);
+// A guest can leave tonight and have this phone forget their name.
+const leaveSession = document.createElement("button");
+leaveSession.id = "leave-session";
+leaveSession.type = "button";
+leaveSession.className = "wide soft";
+leaveSession.textContent = t("Leave and forget me");
+sessionSheet.querySelector(".language-choice").before(leaveSession);
+const leaveSheet = buildConfirmSheet("leave-dialog", t, t("Leave and forget me"));
+leaveSheet.heading.textContent = t("Leave tonight?");
+leaveSheet.text.textContent = t("Your waiting songs come out of the queue, and this phone forgets your name. You can join again from the QR on the TV.");
+// What the phone remembered before a leave, put back if the server says no.
+let leavingMemory = null;
 const songDetailsDialog = pick("song-details-dialog");
 const songDetailsTitle = pick("song-details-title");
 const songDetailsArtist = pick("song-details-artist");
@@ -410,7 +430,7 @@ const showNotice = createToast({
     close: noticeClose,
     actions: {
         queue: { label: t("Queue"), go: "line", ms: 4500 },
-        changeName: { label: t("Change"), run: () => { showNotice(""); sessionSheet.showModal(); }, ms: 8000 },
+        changeName: { label: t("Change"), run: () => { showNotice(""); sessionSheet.showModal(); nameField.focus(); nameField.select(); }, ms: 8000 },
         undoAdd: { label: t("Undo"), run: () => { showNotice(""); undoAdd(); }, ms: 8000 },
         undoSkip: { label: t("Undo"), run: () => { showNotice(""); dispatch({ type: "undo_skip" }); }, ms: 8000 },
         undoInstrumental: { label: t("Undo"), run: () => { showNotice(""); selectAudio("original"); }, ms: 8000 },
@@ -628,6 +648,10 @@ function syncControls() {
     saveName.disabled = !live || !savableName(nameField.value, committedName);
     showSameName(nameSame, nameField.value);
     addPhoneless.disabled = !live;
+    // Hidden on host pages; dimmed while the singer's own song is on the mic.
+    leaveSession.hidden = isHost();
+    leaveSession.disabled = !live || (Boolean(member) && view?.playback.entry?.singer_id === member.clientId);
+    if (leaveSession.disabled && leaveSheet.dialog.open) leaveSheet.dialog.close();
     for (const choice of pictureChoices) choice.disabled = !live;
     renderSingers();
     streakCounter.hidden = !isHost() || typeof view?.streak_counter !== "boolean";
@@ -1405,8 +1429,8 @@ function renderSingers() {
 }
 
 // Shows the quiet shared-name line under a name field, for a name someone else here uses.
-function showSameName(line, value) {
-    const other = view && member ? sameName(view.singers, member.clientId, value) : null;
+function showSameName(line, value, self = member?.clientId) {
+    const other = view && self !== undefined ? sameName(view.singers, self, value) : null;
     line.hidden = !other;
     if (other) write(line, sameNameText(t, value));
 }
@@ -1454,6 +1478,8 @@ function openRenameSinger(singer) {
     renameSingerName.setCustomValidity("");
     renameSingerName.value = singer.name;
     renameSingerDialog.dataset.singerId = String(singer.client_id);
+    saveSingerName.disabled = true;
+    renameSame.hidden = true;
     renameSingerDialog.showModal();
     renameSingerName.select();
 }
@@ -2077,6 +2103,12 @@ const session = createSessionClient({
         renderDownload();
     },
     onRejected(reason, intent) {
+        if (intent?.type === "leave_session") {
+            if (leavingMemory) rememberSinger(localStorage, leavingMemory);
+            leavingMemory = null;
+            showNotice(reason === "singer_on_mic" ? t("You can leave once your song ends.") : t("Couldn’t leave just now. Try again."));
+            return true;
+        }
         if (["set_normalization_parameter", "reset_normalization"].includes(intent?.type)) renderNormalizationSettings();
         if (["seek", "set_practice_loop", "clear_practice_loop"].includes(intent?.type)) renderSeek();
         if (["select_subtitle", "set_lyric_offset"].includes(intent?.type)) renderSubtitles();
@@ -2517,6 +2549,25 @@ queueForSinger.addEventListener("change", () => {
     queueForChoice = Number(queueForSinger.value);
 });
 addPhoneless.addEventListener("click", openAddSinger);
+leaveSession.addEventListener("click", () => {
+    if (live && !isHost()) leaveSheet.dialog.showModal();
+});
+leaveSheet.dialog.querySelector("[data-close]").addEventListener("click", () => leaveSheet.dialog.close());
+leaveSheet.confirm.addEventListener("click", () => {
+    if (!live || isHost() || !leaveSheet.dialog.open) return;
+    leaveSheet.dialog.close();
+    sessionSheet.close();
+    leavingMemory = rememberedSinger(localStorage);
+    forgetSinger(localStorage);
+    if (!dispatch({ type: "leave_session" }) && leavingMemory) {
+        rememberSinger(localStorage, leavingMemory);
+        leavingMemory = null;
+    }
+});
+renameSingerName.addEventListener("input", () => {
+    saveSingerName.disabled = !live || !savableName(renameSingerName.value, singerName(Number(renameSingerDialog.dataset.singerId)));
+    showSameName(renameSame, renameSingerName.value, Number(renameSingerDialog.dataset.singerId));
+});
 for (const sheet of [namePrompt, addSinger]) {
     sheet.field.addEventListener("input", () => {
         sheet.button.disabled = !live || !savableName(sheet.field.value, "");

@@ -40,20 +40,10 @@ pub fn apply(state: &State, command: Command, ctx: &Ctx) -> Result<Applied, Reje
         Command::SetEntrySinger { entry, singer } => singers::hand_over(&mut next, entry, singer)?,
         Command::RenameSinger(singer, name) => singers::rename_singer(&mut next, singer, name)?,
         Command::RemoveSinger(singer) => singers::remove_singer(&mut next, singer, ctx.client)?,
+        Command::LeaveSession => singers::leave(&mut next, ctx)?,
         Command::SelectPicture(picture) => select_picture(&mut next, ctx.client, picture)?,
         Command::RescanLibrary | Command::SetNormalization | Command::SetLyricStyle => Vec::new(),
-        Command::SetJoinQr(visible) => {
-            if next.current().is_none() {
-                return Err(Rejection::InvalidPlaybackState);
-            }
-            next.join_qr_default = false;
-            if next.join_qr == visible {
-                Vec::new()
-            } else {
-                next.join_qr = visible;
-                vec![Event::JoinQrChanged(visible)]
-            }
-        }
+        Command::SetJoinQr(visible) => set_join_qr(&mut next, visible)?,
         Command::Skip => playback::skip(&mut next)?,
         Command::UndoSkip => playback::undo_skip(&mut next)?,
         Command::Restart => playback::restart(&mut next)?,
@@ -177,7 +167,8 @@ const fn requires_host(command: &Command) -> bool {
         | Command::SetEntrySinger { .. }
         | Command::RenameSinger(..)
         | Command::RemoveSinger(_) => true,
-        Command::RemoveAnyEntry(_)
+        Command::LeaveSession
+        | Command::RemoveAnyEntry(_)
         | Command::Reorder { .. }
         | Command::ClearQueue
         | Command::AddToQueue(_)
@@ -286,6 +277,18 @@ fn reorder_pending(
     let moved = state.pending.remove(source);
     state.pending.insert(destination, moved);
     Ok(vec![Event::EntryReordered { entry, after }])
+}
+
+fn set_join_qr(state: &mut State, visible: bool) -> Result<Vec<Event>, Rejection> {
+    if state.current().is_none() {
+        return Err(Rejection::InvalidPlaybackState);
+    }
+    state.join_qr_default = false;
+    if state.join_qr == visible {
+        return Ok(Vec::new());
+    }
+    state.join_qr = visible;
+    Ok(vec![Event::JoinQrChanged(visible)])
 }
 
 fn clear_pending(state: &mut State) -> Vec<Event> {

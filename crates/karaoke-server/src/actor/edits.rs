@@ -150,6 +150,7 @@ impl Session {
             | Intent::SetEntrySinger { .. }
             | Intent::RenameSinger { .. }
             | Intent::RemoveSinger { .. }
+            | Intent::LeaveSession
             | Intent::RemoveOwnEntry { .. }
             | Intent::RemoveAnyEntry { .. }
             | Intent::Reorder { .. }

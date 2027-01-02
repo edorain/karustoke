@@ -316,3 +316,25 @@ fn hosts_add_singers_without_a_phone_with_checked_names_and_pictures() {
     let public = PublicState::from(&state.state);
     assert!(public.singers[0].no_phone);
 }
+
+#[test]
+fn guests_leave_with_a_unit_command() {
+    let frame = ClientMessage::Command {
+        protocol_version: VERSION,
+        command_id: 4,
+        expected_revision: None,
+        command: Intent::LeaveSession,
+    };
+    let encoded = encode_client(&frame).unwrap();
+    assert_snapshot!(encoded, @r#"{"type":"command","protocol_version":1,"command_id":4,"expected_revision":null,"command":{"type":"leave_session"}}"#);
+    assert_eq!(decode_client(&encoded).unwrap(), frame);
+    assert!(!Intent::LeaveSession.requires_host());
+    assert_eq!(
+        karaoke_core::Command::try_from(Intent::LeaveSession),
+        Ok(karaoke_core::Command::LeaveSession)
+    );
+    assert!(
+        decode_client(r#"{"type":"command","protocol_version":1,"command_id":4,"expected_revision":null,"command":{"type":"leave_session","singer":2}}"#).is_err(),
+        "a leave names nobody else"
+    );
+}

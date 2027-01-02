@@ -86,3 +86,44 @@ fn the_host_queues_renames_and_removes_a_singer_without_a_phone() {
     assert!(removed.pending().is_empty(), "her waiting song goes too");
     assert!(!removed.is_phoneless(GRANDMA), "the mark goes with her");
 }
+
+const GUEST: ClientId = ClientId::new(3);
+
+fn guest(id: u64) -> Ctx {
+    Ctx {
+        client: GUEST,
+        role: Role::Guest,
+        entry_id: Some(EntryId::new(id)),
+    }
+}
+
+#[test]
+fn a_guest_leaves_with_their_waiting_songs_but_not_while_on_the_mic() {
+    let state = crate::register_singer(&room(), GUEST, name("Robin"))
+        .expect("registered")
+        .state;
+    let on_mic = apply(&state, Command::AddToQueue(song()), &guest(1))
+        .expect("the guest sings first")
+        .state;
+    assert_eq!(
+        apply(&on_mic, Command::LeaveSession, &guest(2)),
+        Err(Rejection::SingerOnMic),
+        "a singer on the mic stays until the song ends"
+    );
+    let waiting = apply(&state, Command::AddToQueue(song()), &host(1))
+        .and_then(|applied| apply(&applied.state, Command::AddToQueue(song()), &guest(2)))
+        .expect("the host sings first, the guest waits")
+        .state;
+    let left = apply(&waiting, Command::LeaveSession, &guest(3)).expect("the guest leaves");
+    assert!(left.events.contains(&Event::SingerRemoved(GUEST)));
+    assert_eq!(left.state.display_name(GUEST), None);
+    assert!(
+        left.state.pending().is_empty(),
+        "their waiting song goes too"
+    );
+    assert_eq!(
+        apply(&left.state, Command::LeaveSession, &host(4)),
+        Err(Rejection::Forbidden),
+        "the host runs the night and cannot leave it"
+    );
+}

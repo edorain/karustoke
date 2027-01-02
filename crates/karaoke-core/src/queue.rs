@@ -199,6 +199,8 @@ pub enum Command {
     RenameSinger(ClientId, DisplayName),
     /// Removes another singer and their pending requests with host authority.
     RemoveSinger(ClientId),
+    /// Removes the authenticated guest and their pending requests from tonight.
+    LeaveSession,
     /// Changes the authenticated singer’s profile picture.
     SelectPicture(Option<Picture>),
     /// Requests a catalog rescan with host authority.

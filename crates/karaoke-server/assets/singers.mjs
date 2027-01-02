@@ -136,6 +136,14 @@ export function rememberSinger(storage, change) {
     }
 }
 
+export function forgetSinger(storage) {
+    try {
+        storage.removeItem(NAME_KEY);
+    } catch {
+        // Storage is off, so nothing was kept.
+    }
+}
+
 export const defaultName = (name, id) => name === `Singer ${id}`;
 
 // A name worth saving has visible text and differs from the one in use.
@@ -208,6 +216,7 @@ export function buildNameSheets(t) {
         submit: t("Start singing"),
         close: false,
     });
+    welcome.pictures.fieldset.before(element("small", { class: "hint" }, t("You can change it later from your name at the top right.")));
     const later = element("button", { id: "name-prompt-later", type: "button", class: "wide soft" }, t("Not now"));
     welcome.form.append(later);
     const add = nameSheet("add-singer", t, {

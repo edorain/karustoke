@@ -267,3 +267,41 @@ fn the_host_adds_a_singer_without_a_phone_and_queues_for_them() {
         "the next phone gets a new number"
     );
 }
+
+#[test]
+fn a_guest_who_leaves_loses_their_songs_token_and_connection() {
+    let mut session = session();
+    let host = join(&mut session, WireRole::Host);
+    let mut guest = join(&mut session, WireRole::Guest);
+    add(&mut session, &host, 1);
+    add(&mut session, &guest, 1);
+    frames(&mut guest);
+    send(&mut session, &guest, 2, Intent::LeaveSession);
+    assert_eq!(session.state.pending(), [], "their waiting song goes");
+    assert_eq!(
+        session
+            .state
+            .display_name(karaoke_core::ClientId::new(guest.singer)),
+        None
+    );
+    assert!(guest.cancelled.is_cancelled());
+    assert!(frames(&mut guest).iter().any(|frame| matches!(
+        frame,
+        ServerMessage::Error {
+            code: ErrorCode::InvalidSession,
+            ..
+        }
+    )));
+    let (outbound, _rejoined) = mpsc::channel(8);
+    assert!(
+        session
+            .join(
+                WireRole::Guest,
+                guest.token,
+                outbound,
+                CancellationToken::new()
+            )
+            .is_none(),
+        "the old token no longer works"
+    );
+}
