@@ -82,6 +82,7 @@ fn host_checks_loopback_host_and_origin_without_trusting_forwarded_headers() {
         shutdown: CancellationToken::new(),
         connections: TaskTracker::new(),
         debug_state: false,
+        host_pin: None,
     };
     let mut headers = HeaderMap::new();
     headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:8788"));
@@ -126,6 +127,7 @@ fn host_behind_a_published_port_trusts_only_loopback_and_the_named_gateway() {
         shutdown: CancellationToken::new(),
         connections: TaskTracker::new(),
         debug_state: false,
+        host_pin: None,
     };
     let mut headers = HeaderMap::new();
     headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:8788"));
@@ -275,6 +277,7 @@ fn guest_listener(
         shutdown,
         connections: TaskTracker::new(),
         debug_state: false,
+        host_pin: None,
     }
 }
 
@@ -305,13 +308,14 @@ pub(super) async fn admitted_header(actor: &mpsc::Sender<crate::actor::Message>)
     let (outbound, mut incoming) = mpsc::channel(64);
     let (response, joined) = oneshot::channel();
     actor
-        .send(Message::Join {
+        .send(Message::Join(crate::actor::JoinRequest {
             role: WireRole::Guest,
             token: None,
+            pin_gated: false,
             outbound,
             cancelled: CancellationToken::new(),
             response,
-        })
+        }))
         .await
         .unwrap();
     joined.await.unwrap().unwrap();

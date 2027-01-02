@@ -33,6 +33,9 @@ mod edits;
 mod goodbye;
 #[cfg(test)]
 mod goodbye_tests;
+pub mod host_gate;
+#[cfg(test)]
+mod host_gate_tests;
 #[cfg(test)]
 mod instrumental_tests;
 mod instrumentals;
@@ -112,14 +115,20 @@ pub(crate) struct ReceiptRequest {
     pub(crate) command: Intent,
 }
 
+/// A WebSocket connection that asks to join the session.
+pub(crate) struct JoinRequest {
+    pub(crate) role: WireRole,
+    pub(crate) token: Option<SessionToken>,
+    /// A LAN Host connection while the host set a PIN: it joins as a guest until its
+    /// participant entered the PIN this session.
+    pub(crate) pin_gated: bool,
+    pub(crate) outbound: mpsc::Sender<ServerMessage>,
+    pub(crate) cancelled: CancellationToken,
+    pub(crate) response: oneshot::Sender<Option<ConnectionId>>,
+}
+
 pub(crate) enum Message {
-    Join {
-        role: WireRole,
-        token: Option<SessionToken>,
-        outbound: mpsc::Sender<ServerMessage>,
-        cancelled: CancellationToken,
-        response: oneshot::Sender<Option<ConnectionId>>,
-    },
+    Join(JoinRequest),
     Command {
         connection: ConnectionId,
         request: ReceiptRequest,
@@ -127,6 +136,13 @@ pub(crate) enum Message {
     Disconnect(ConnectionId),
     Inspect(oneshot::Sender<Diagnostics>),
     Authenticate(SessionToken, oneshot::Sender<bool>),
+    /// A LAN phone asks to open Host controls while the host set a PIN.
+    HostAccess {
+        token: SessionToken,
+        attempt: host_gate::PinAttempt,
+        now: tokio::time::Instant,
+        reply: oneshot::Sender<host_gate::HostAccess>,
+    },
     #[cfg(test)]
     LibraryScanned(io::Result<Scanned>),
     LibraryScannedAt(u64, io::Result<Scanned>),
@@ -304,6 +320,7 @@ pub(crate) struct Session {
     join_qr: Option<watch::Sender<bool>>,
     lyric_style: Option<watch::Sender<karaoke_core::LyricStyle>>,
     notices: notices::Notices,
+    host_gate: host_gate::HostGate,
     last_connection: u64,
     last_singer: u64,
     last_entry: u64,
@@ -346,6 +363,7 @@ impl Session {
             join_qr: None,
             lyric_style: None,
             notices: notices::Notices::default(),
+            host_gate: host_gate::HostGate::default(),
             last_connection: 0,
             last_singer: 0,
             last_entry: 0,

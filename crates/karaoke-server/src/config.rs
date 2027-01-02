@@ -46,6 +46,8 @@ pub(crate) struct Config {
     pub(crate) ollama: Option<OllamaConfig>,
     /// Whether songs show singer streaks on the TV and phones.
     pub(crate) streaks: bool,
+    /// The PIN the LAN Host page asks for, when the host set one.
+    pub(crate) host_pin: Option<crate::host_pin::HostPin>,
     /// Where the host's wording file is, when it is not in the song library.
     pub(crate) wording_file: Option<String>,
     pub(crate) settings: crate::settings::Settings,
@@ -96,6 +98,8 @@ pub(crate) enum ConfigError {
     StartupQr,
     #[error("KARAOKE_STREAK_ENABLED must be true or false")]
     Streaks,
+    #[error("KARAOKE_HOST_PIN must be 4 to 12 digits, or empty for no PIN")]
+    HostPin,
     #[error("KARAOKE_LIBRARY_ROOT must be a nonempty path")]
     LibraryRoot,
     #[error("KARAOKE_MPV_BIN must be a nonempty executable name or path")]
@@ -145,6 +149,7 @@ struct Raw {
     debug_state: Option<String>,
     startup_qr: Option<String>,
     streaks: Option<String>,
+    host_pin: Option<String>,
     library_root: Option<String>,
     mpv_executable: Option<String>,
     mpv_headless: Option<String>,
@@ -205,6 +210,7 @@ impl Raw {
             "KARAOKE_DEBUG_STATE" => Some(&mut self.debug_state),
             "KARAOKE_STARTUP_QR" => Some(&mut self.startup_qr),
             "KARAOKE_STREAK_ENABLED" => Some(&mut self.streaks),
+            "KARAOKE_HOST_PIN" => Some(&mut self.host_pin),
             "KARAOKE_LIBRARY_ROOT" => Some(&mut self.library_root),
             "KARAOKE_MPV_BIN" => Some(&mut self.mpv_executable),
             "KARAOKE_MPV_HEADLESS" => Some(&mut self.mpv_headless),
@@ -232,6 +238,7 @@ impl Raw {
             "KARAOKE_DEBUG_STATE",
             "KARAOKE_STARTUP_QR",
             "KARAOKE_STREAK_ENABLED",
+            "KARAOKE_HOST_PIN",
             "KARAOKE_LIBRARY_ROOT",
             "KARAOKE_MPV_BIN",
             "KARAOKE_MPV_HEADLESS",
@@ -276,6 +283,7 @@ impl Raw {
         };
         let startup_qr = startup_qr(self.startup_qr.as_deref())?;
         let streaks = streaks(self.streaks.as_deref())?;
+        let host_pin = host_pin(self.host_pin.as_deref())?;
         if self.library_root.as_ref().is_some_and(String::is_empty) {
             return Err(ConfigError::LibraryRoot);
         }
@@ -302,6 +310,7 @@ impl Raw {
             debug_state,
             startup_qr,
             streaks,
+            host_pin,
             library_root: self.library_root,
             yt_dlp: self.yt_dlp,
             ollama: ollama_config(self.ollama_url, self.ollama_model)?,
@@ -324,6 +333,16 @@ fn streaks(value: Option<&str>) -> Result<bool, ConfigError> {
         None | Some("true") => Ok(true),
         Some("false") => Ok(false),
         Some(_) => Err(ConfigError::Streaks),
+    }
+}
+
+/// No PIN, or an empty one, leaves Host controls open to every admitted participant.
+fn host_pin(value: Option<&str>) -> Result<Option<crate::host_pin::HostPin>, ConfigError> {
+    match value.map(str::trim) {
+        None | Some("") => Ok(None),
+        Some(text) => crate::host_pin::HostPin::parse(text)
+            .map(Some)
+            .ok_or(ConfigError::HostPin),
     }
 }
 
@@ -546,6 +565,39 @@ mod tests {
             validated("KARAOKE_STREAK_ENABLED=no"),
             Err(ConfigError::Streaks)
         ));
+    }
+
+    #[test]
+    fn host_controls_need_no_pin_until_the_host_sets_one() {
+        let validated = |text: &str| Raw::parse(text).expect("entry").validate();
+        assert!(
+            Raw::default()
+                .validate()
+                .expect("defaults")
+                .host_pin
+                .is_none()
+        );
+        assert!(
+            validated("KARAOKE_HOST_PIN=")
+                .expect("empty")
+                .host_pin
+                .is_none(),
+            "Compose passes an unset PIN through as empty"
+        );
+        let pin = validated("KARAOKE_HOST_PIN=2580")
+            .expect("a PIN")
+            .host_pin
+            .expect("the PIN is on");
+        assert!(pin.matches("2580"));
+        for invalid in ["123", "12ab", "1234567890123", "12 34"] {
+            assert!(
+                matches!(
+                    validated(&format!("KARAOKE_HOST_PIN={invalid}")),
+                    Err(ConfigError::HostPin)
+                ),
+                "{invalid} is refused at startup"
+            );
+        }
     }
 
     #[test]

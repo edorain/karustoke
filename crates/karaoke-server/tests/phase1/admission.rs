@@ -239,3 +239,64 @@ async fn direct_lan_host_invitation_starts_as_guest_and_requires_matching_origin
     );
     fixture.stop().await;
 }
+
+#[tokio::test]
+async fn with_a_host_pin_the_lan_host_page_grants_host_only_after_the_pin() {
+    let fixture = Fixture::start_with_host_pin(Some("2580")).await;
+    let (guest, _) = Peer::join(fixture.guest, WireRole::Guest, None, None).await;
+    let mut early = host_socket(fixture.guest, Some(guest.token), None).await;
+    assert!(
+        matches!(host_frame(&mut early).await, ServerMessage::Welcome { client_id, role: WireRole::Guest, .. } if client_id == guest.id),
+        "the LAN Host page without the PIN joins as a guest"
+    );
+    for (pin, access) in [(None, "pin_needed"), (Some("1111"), "wrong_pin")] {
+        assert!(
+            host_access(fixture.guest, guest.token, pin)
+                .await
+                .contains(&format!(r#"{{"access":"{access}"}}"#)),
+            "{pin:?} does not open Host controls"
+        );
+    }
+    let mut still = host_socket(fixture.guest, Some(guest.token), None).await;
+    assert!(
+        matches!(
+            host_frame(&mut still).await,
+            ServerMessage::Welcome {
+                role: WireRole::Guest,
+                ..
+            }
+        ),
+        "a wrong PIN unlocks nothing"
+    );
+    assert!(
+        host_access(fixture.guest, guest.token, Some("2580"))
+            .await
+            .contains(r#"{"access":"open"}"#),
+        "the right PIN opens Host controls"
+    );
+    let mut host = host_socket(fixture.guest, Some(guest.token), None).await;
+    assert!(
+        matches!(host_frame(&mut host).await, ServerMessage::Welcome { client_id, role: WireRole::Host, .. } if client_id == guest.id),
+        "the same participant now joins the LAN Host page as a host"
+    );
+    let (_local, _) = Peer::join(fixture.host, WireRole::Host, None, None).await;
+    fixture.stop().await;
+}
+
+async fn host_access(bind: SocketAddr, token: SessionToken, pin: Option<&str>) -> String {
+    timeout(Duration::from_secs(3), async {
+        let mut socket = TcpStream::connect(bind).await.unwrap();
+        let body = pin.map_or_else(|| "{}".to_owned(), |pin| format!(r#"{{"pin":"{pin}"}}"#));
+        let request = format!(
+            "POST /host/access HTTP/1.0\r\nHost: {bind}\r\nOrigin: http://{bind}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            String::from(token),
+            body.len()
+        );
+        socket.write_all(request.as_bytes()).await.unwrap();
+        let mut response = String::new();
+        socket.read_to_string(&mut response).await.unwrap();
+        response
+    })
+    .await
+    .unwrap()
+}

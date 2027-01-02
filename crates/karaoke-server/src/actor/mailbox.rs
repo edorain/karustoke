@@ -2,7 +2,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use tracing::debug;
 
-use super::{Message, Session};
+use super::{JoinRequest, Message, Session};
 
 pub(super) async fn drive(
     receiver: &mut mpsc::Receiver<Message>,
@@ -30,28 +30,31 @@ fn inspect(session: &Session, reply: tokio::sync::oneshot::Sender<karaoke_protoc
     }
 }
 
+fn join(session: &mut Session, request: JoinRequest) {
+    let role = session.gated_role(request.role, request.token, request.pin_gated);
+    let joined = session.join(role, request.token, request.outbound, request.cancelled);
+    if request.response.send(joined).is_err()
+        && let Some(connection) = joined
+    {
+        session.disconnect(connection);
+    }
+}
+
 pub(super) fn dispatch(session: &mut Session, message: Message) {
     match message {
-        Message::Join {
-            role,
-            token,
-            outbound,
-            cancelled,
-            response,
-        } => {
-            let joined = session.join(role, token, outbound, cancelled);
-            if response.send(joined).is_err()
-                && let Some(connection) = joined
-            {
-                session.disconnect(connection);
-            }
-        }
+        Message::Join(request) => join(session, request),
         Message::Command {
             connection,
             request,
         } => session.command(connection, request),
         Message::Disconnect(connection) => session.disconnect(connection),
         Message::Authenticate(token, reply) => session.authenticate(token, reply),
+        Message::HostAccess {
+            token,
+            attempt,
+            now,
+            reply,
+        } => session.answer_host_access(token, attempt, now, reply),
         Message::Inspect(reply) => inspect(session, reply),
         #[cfg(test)]
         Message::LibraryScanned(scan) => session.library_scanned(scan),
