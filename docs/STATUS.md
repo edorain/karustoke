@@ -1,5 +1,14 @@
 # Status
 
+## Optional host PIN (2027-01-02)
+
+- Asked by the human on 2027-01-02: "Let make host PIN optional, if the PIN is specified, then pressing that button requires PIN input." Recorded as [D29](adr/0018-optional-host-pin.md), HOSTUI14.
+- `KARAOKE_HOST_PIN` (4 to 12 digits; empty or unset means no PIN, as before). New `host_pin` module with a redacted PIN type and an equal-length comparison with no early exit. The actor's new `host_gate` keeps the participants who entered the PIN this session and the run of wrong tries: five in a row, from any phone, pause entry for 60 seconds for everyone. `POST /host/access` on the LAN listener answers `open`, `pin_needed`, `wrong_pin` or `paused`. `/host/ws` on the LAN joins a participant who has not entered the PIN as a guest, so the existing Host page sends them back to `/`. The loopback Host controls never ask. The phone's new `host-pin.mjs` builds the PIN sheet on first use; its six lines have Chinese and go through the wording file.
+- `Message::Join` now carries a `JoinRequest` struct (with `pin_gated`), so the actor's dispatch stays under the line limit. Existing test listeners gained `host_pin: None` and the one test join `pin_gated: false` in the server commit, with no assertion changed. The phase 1 fixture gained `start_with_host_pin`.
+- `test-change:` commit: the Chromium suite starts the server once more with `KARAOKE_HOST_PIN=2580` and runs the new host PIN check before the download checks. No existing assertion changed.
+- VERIFIED. New Rust tests for the setting, the PIN type, the actor gate, `POST /host/access` and the LAN Host socket before and after the PIN; new node tests for the sheet. Formatting, clippy, `cargo test -p karaoke-server` and the node tests pass locally.
+- UNVERIFIED. The Chromium suite (no browser here; it runs in CI), `cargo deny` and `cargo machete` (CI only), physical phones. The installer check fails here as root, as it does on main.
+
 ## Host wording file (2027-01-02, branch `wording-file`)
 
 - Asked by the human on 2027-01-02 (expose "almost all the hardcoded copywriting"), who picked one wording file over environment variables ("One wording file sounds good"). WRD01 to WRD04. TOML, in the song library by default, read at start.
