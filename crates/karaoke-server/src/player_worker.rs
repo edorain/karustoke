@@ -227,6 +227,7 @@ fn run_engine(
     let runtime = Handle::current();
     let mut player = MpvPlayer::new(runtime, options);
     player.set_build_stamp(&crate::build_info::BuildInfo::current().label());
+    player.set_words(crate::wording::get().tv_words());
     follow(&mut player, sources, controls, actor, shutdown);
     player.close()
 }

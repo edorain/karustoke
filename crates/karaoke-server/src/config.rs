@@ -46,6 +46,8 @@ pub(crate) struct Config {
     pub(crate) ollama: Option<OllamaConfig>,
     /// Whether songs show singer streaks on the TV and phones.
     pub(crate) streaks: bool,
+    /// Where the host's wording file is, when it is not in the song library.
+    pub(crate) wording_file: Option<String>,
     pub(crate) settings: crate::settings::Settings,
 }
 
@@ -155,6 +157,7 @@ struct Raw {
     separator_cache_bytes: Option<String>,
     ollama_url: Option<String>,
     ollama_model: Option<String>,
+    wording_file: Option<String>,
     settings: crate::settings::RawSettings,
 }
 
@@ -214,6 +217,7 @@ impl Raw {
             "KARAOKE_VOLUME" => Some(&mut self.volume),
             "KARAOKE_OLLAMA_URL" => Some(&mut self.ollama_url),
             "KARAOKE_OLLAMA_MODEL" => Some(&mut self.ollama_model),
+            "KARAOKE_WORDING_FILE" => Some(&mut self.wording_file),
             _ => self.settings.slot(key),
         }
     }
@@ -240,6 +244,7 @@ impl Raw {
             "KARAOKE_SEPARATOR_CACHE_BYTES",
             "KARAOKE_OLLAMA_URL",
             "KARAOKE_OLLAMA_MODEL",
+            "KARAOKE_WORDING_FILE",
         ]
         .into_iter()
         .chain(crate::settings::KNOBS.iter().map(|knob| knob.key))
@@ -307,6 +312,7 @@ impl Raw {
                 self.mpv_screen,
             )?,
             volume,
+            wording_file: self.wording_file.filter(|path| !path.trim().is_empty()),
             settings: self.settings.validate()?,
         })
     }

@@ -165,6 +165,14 @@ pub(super) fn layers_script() -> Response {
     asset("text/javascript; charset=utf-8", LAYERS_SCRIPT.into())
 }
 
+/// The host's wording for the phone pages, from the wording file.
+pub(super) fn wording_script() -> Response {
+    asset(
+        "text/javascript; charset=utf-8",
+        crate::wording::get().phone_module().into(),
+    )
+}
+
 /// The host's limits for the phone pages, made from the server's configuration.
 pub(super) fn settings_script() -> Response {
     asset(

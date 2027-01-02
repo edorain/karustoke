@@ -1,3 +1,5 @@
+import { WORDING } from "./wording.mjs";
+
 const chinese = {
     "About": "关于",
     "About Karustoke": "关于 Karustoke",
@@ -5,6 +7,14 @@ const chinese = {
     "Copied": "已复制",
     "Copying was blocked. Long-press the setup rows to copy them instead.": "无法复制。请长按设置信息手动复制。",
     "Setup": "设置信息",
+    "Wording": "文字",
+    "Your file needs a look": "你的文字文件需要检查",
+    "From your file": "来自你的文件",
+    "Download wording file": "下载文字文件",
+    "Every line on the phones and TV, ready to edit. Karustoke reads {file} when it starts.": "手机和电视上的每一句文字，可直接修改。Karustoke 启动时会读取 {file}。",
+    "Every line on the phones and TV, ready to edit. Set a song library or KARAOKE_WORDING_FILE so Karustoke can read it.": "手机和电视上的每一句文字，可直接修改。请设置歌曲库或 KARAOKE_WORDING_FILE，让 Karustoke 能读取它。",
+    "\"{line}\" matches no line in this build, so it is skipped.": "“{line}”在这个版本中找不到对应的文字，已跳过。",
+    "\"{line}\" uses a slot Karustoke doesn't fill, so it keeps its built-in text.": "“{line}”用了 Karustoke 不会填写的占位符，因此保留原有文字。",
     "Show build on screenshots": "在截图中显示版本",
     "A thin line at the top of every screen on this phone": "在这台手机的每个页面顶部显示一条细线",
     "Made with yt-dlp, FFmpeg, mpv and LRCLIB.": "使用 yt-dlp、FFmpeg、mpv 和 LRCLIB 制作。",
@@ -526,15 +536,104 @@ export function resolveLocale(saved, languages) {
     return "en";
 }
 
-export function createTranslator(locale) {
+const slotPattern = /\{(\w+)\}/g;
+
+/// The `{name}` slots in a line.
+export function slotNames(line) {
+    return [...line.matchAll(slotPattern)].map(match => match[1]);
+}
+
+/// Looks a line up: the host's wording for this language first, then the built-in text. The
+/// host's line is skipped when empty, or when it names a slot this call does not fill.
+export function createTranslator(locale, lines = WORDING.lines) {
+    const mine = lines?.[locale] ?? {};
     return (message, values = {}) => {
-        const template = locale === "zh-CN" && Object.hasOwn(chinese, message) ? chinese[message] : message;
-        return template.replace(/\{(\w+)\}/g, (match, key) => Object.hasOwn(values, key) ? values[key] : match);
+        const builtIn = locale === "zh-CN" && Object.hasOwn(chinese, message) ? chinese[message] : message;
+        const custom = Object.hasOwn(mine, message) && typeof mine[message] === "string" ? mine[message] : "";
+        const usable = custom.trim() && slotNames(custom).every(name => Object.hasOwn(values, name));
+        const template = usable ? custom : builtIn;
+        return template.replace(slotPattern, (match, key) => Object.hasOwn(values, key) ? values[key] : match);
     };
 }
 
+/// What the host's Setup screen says about the wording file: how many lines it changes, and
+/// the lines that match nothing in this build or name a slot the app does not fill.
+export function wordingChecks(lines = WORDING.lines, tv = WORDING.tv) {
+    const known = new Set([...Object.keys(chinese), ...tv]);
+    const unmatched = new Set();
+    const badSlots = new Set();
+    let changed = 0;
+    for (const entries of Object.values(lines ?? {})) {
+        for (const [line, text] of Object.entries(entries ?? {})) {
+            changed += 1;
+            if (!known.has(line)) {
+                unmatched.add(line);
+                continue;
+            }
+            const allowed = new Set(slotNames(line));
+            if (slotNames(String(text)).some(name => !allowed.has(name))) badSlots.add(line);
+        }
+    }
+    return { changed, unmatched: [...unmatched], badSlots: [...badSlots] };
+}
+
+/// A TOML basic string, with the escapes TOML needs.
+export function tomlString(text) {
+    const escaped = [...text].map(character => {
+        const code = character.codePointAt(0);
+        if (character === "\\") return "\\\\";
+        if (character === "\"") return "\\\"";
+        if (character === "\n") return "\\n";
+        if (character === "\t") return "\\t";
+        if (code < 0x20 || code === 0x7f) return `\\u${code.toString(16).padStart(4, "0")}`;
+        return character;
+    }).join("");
+    return `"${escaped}"`;
+}
+
+const FILE_HEADER = [
+    "# Karustoke wording file",
+    "# Save it as karustoke-wording.toml in your song library folder, then restart Karustoke.",
+    "# Left of = is the line as Karustoke has it in English. Right of = is what to show.",
+    "# Remove the # at the start of a line to use it, then change the text in the second quotes.",
+    "# Keep {name}, {title} and the other slots. Karustoke fills them in.",
+    "# \\n starts a new line on the TV. The TV shows English only, so it reads [en].",
+    "# A line you leave alone, or get wrong, keeps its built-in text.",
+];
+
+/// The wording file the Setup screen offers: every line, commented out, with the host's own
+/// lines filled in and switched on, grouped by where they show.
+export function wordingFile(lines = WORDING.lines, tv = WORDING.tv) {
+    const phone = Object.keys(chinese);
+    const phoneLines = new Set(phone);
+    const tvOnly = tv.filter(line => !phoneLines.has(line));
+    const out = [...FILE_HEADER];
+    const section = (language, groups, builtIn) => {
+        const entries = lines?.[language] ?? {};
+        out.push("", `[${language}]`);
+        const listed = new Set();
+        for (const [title, keys] of groups) {
+            out.push("", `# ${title}`);
+            for (const key of keys) {
+                listed.add(key);
+                const own = Object.hasOwn(entries, key) ? String(entries[key]) : null;
+                const entry = `${tomlString(key)} = ${tomlString(own ?? builtIn(key))}`;
+                out.push(own === null ? `# ${entry}` : entry);
+            }
+        }
+        const stray = Object.keys(entries).filter(key => !listed.has(key));
+        if (stray.length) {
+            out.push("", "# Your lines that match nothing in this build. Karustoke skips them.");
+            for (const key of stray) out.push(`${tomlString(key)} = ${tomlString(String(entries[key]))}`);
+        }
+    };
+    section("en", [["Phone pages", phone], ["TV", tvOnly]], key => key);
+    section("zh-CN", [["Phone pages", phone]], key => chinese[key] ?? key);
+    return `${out.join("\n")}\n`;
+}
+
 // Translate the initial HTML before the controller inserts any song or participant data.
-export function initializeLocalization() {
+export function initializeLocalization(lines = WORDING.lines) {
     let saved;
     try {
         saved = localStorage.getItem(localeKey);
@@ -542,7 +641,7 @@ export function initializeLocalization() {
         // The URL can retain a choice if browser storage is disabled.
     }
     const locale = resolveLocale(new URL(location.href).searchParams.get("lang") ?? saved, navigator.languages);
-    const t = createTranslator(locale);
+    const t = createTranslator(locale, lines);
     document.documentElement.lang = locale;
     const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

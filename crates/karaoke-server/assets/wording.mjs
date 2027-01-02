@@ -1,0 +1,4 @@
+// The host's wording file (KARAOKE_WORDING_FILE, or karustoke-wording.toml in the song library).
+// The server serves this module with the host's lines. This copy holds none,
+// for the tests that import it from disk.
+export const WORDING = Object.freeze({"file":null,"lines":{},"problems":[],"tv":["{name} added a song","{name} added {count} songs","{title} · {place}","Latest: {title} · {place}","{name} joined","Welcome to karaoke night","Up next: {name}","{title} · get ready","{name} skipped the song","Next: {title} · {singer}","Ready to sing","Couldn’t play {title}","Moving on to {title} · {singer}","starting now","{place} in line","in a row","songs tonight","and {count} in a row","End session","End tonight's session?","Phones show a goodbye and the TV goes\nback to the desktop.","Keep going","Thanks for singing","See you next time"]});

@@ -35,6 +35,7 @@ use audio::AudioTracks;
 use events::IpcEvents;
 use glow::GlowWidth;
 pub use subtitles::SubtitleTrack;
+pub use window::TvWords;
 
 #[cfg(test)]
 mod tests;
@@ -93,6 +94,8 @@ pub struct MpvPlayer {
     lyric_style: LyricStyle,
     /// The server's build, drawn faintly on the exit card.
     stamp: Option<String>,
+    /// The words on the TV's own screens.
+    words: TvWords,
 }
 
 /// What the persistent window currently shows.
@@ -109,7 +112,7 @@ enum Showing {
 impl MpvPlayer {
     /// Configures the player without starting a subprocess.
     #[must_use]
-    pub const fn new(runtime: Handle, options: MpvOptions) -> Self {
+    pub fn new(runtime: Handle, options: MpvOptions) -> Self {
         Self {
             runtime,
             options,
@@ -117,6 +120,7 @@ impl MpvPlayer {
             volume: None,
             lyric_style: LyricStyle::DEFAULT,
             stamp: None,
+            words: TvWords::default(),
         }
     }
 
@@ -134,6 +138,14 @@ impl MpvPlayer {
         if let Some(engine) = self.engine.as_mut() {
             engine.stamp.clone_from(&self.stamp);
         }
+    }
+
+    /// Sets the words of the TV's own screens, now and in any later window.
+    pub fn set_words(&mut self, words: TvWords) {
+        if let Some(engine) = self.engine.as_mut() {
+            engine.words.clone_from(&words);
+        }
+        self.words = words;
     }
 
     /// Loads a descriptor already opened by the media store.
@@ -199,6 +211,7 @@ impl MpvPlayer {
                 (self.volume, self.lyric_style),
             ))?;
             engine.stamp.clone_from(&self.stamp);
+            engine.words.clone_from(&self.words);
             self.engine = Some(engine);
         }
         Ok(())
@@ -428,6 +441,8 @@ struct Engine {
     idle_drawing: Option<String>,
     /// The server's build, drawn faintly on the exit card.
     stamp: Option<String>,
+    /// The words on the TV's own screens.
+    words: TvWords,
 }
 
 impl Engine {
@@ -462,6 +477,7 @@ impl Engine {
             glow: GlowWidth::default(),
             idle_drawing: None,
             stamp: None,
+            words: TvWords::default(),
         };
         let ready = async {
             if engine.output == MpvOutput::Fullscreen {

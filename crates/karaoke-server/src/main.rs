@@ -19,6 +19,7 @@ pub mod title_worker;
 pub mod tv_notices;
 pub mod tv_streak;
 pub mod web;
+pub mod wording;
 
 #[cfg(test)]
 mod actor_tests;
@@ -81,7 +82,28 @@ async fn main() -> Result<(), RunError> {
     tracing_subscriber::fmt().with_writer(io::stderr).init();
     let config = Config::load()?;
     settings::install(config.settings.clone());
+    wording::install(load_wording(&config));
     run(config).await
+}
+
+/// Reads the host's wording file and says in the log what it changed and what it skipped.
+fn load_wording(config: &Config) -> wording::Wording {
+    let path = wording::Wording::path(
+        config.wording_file.as_deref(),
+        config.library_root.as_deref(),
+    );
+    let wording = wording::Wording::load(path.clone());
+    if let Some(path) = path {
+        tracing::info!(
+            file = %path.display(),
+            changed = wording.changed(),
+            "wording file checked"
+        );
+    }
+    for problem in wording.problems() {
+        tracing::warn!(%problem, "wording file");
+    }
+    wording
 }
 
 async fn bind(address: SocketAddr) -> Result<TcpListener, RunError> {

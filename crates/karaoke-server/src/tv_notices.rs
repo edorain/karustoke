@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 use karaoke_core::{ClientId, EntryId, Event, Picture, PlayToken, State};
 use tokio::time::Instant;
 
+use crate::wording::tv;
+
 /// How long one notice stays on the TV by default (`KARAOKE_NOTICE_SECS`).
 #[cfg(test)]
 pub(crate) const SHOWN_FOR: Duration = Duration::from_secs(6);
@@ -424,8 +426,10 @@ fn stale(token: Option<PlayToken>, screen: Screen) -> bool {
 }
 
 impl Notice {
-    /// The headline and the detail line, before they are fitted to the card.
+    /// The headline and the detail line, before they are fitted to the card, in the host's
+    /// wording where the wording file changes them.
     pub(crate) fn lines(&self) -> (String, String) {
+        let words = crate::wording::get();
         match self {
             Self::Added {
                 name,
@@ -434,8 +438,8 @@ impl Notice {
                 place,
                 ..
             } => (
-                format!("{name} added a song"),
-                format!("{title} · {}", place_text(*place)),
+                words.fill(tv::ADDED_ONE, &[("name", name.as_str())]),
+                at_place(tv::TITLE_PLACE, title, *place),
             ),
             Self::Added {
                 name,
@@ -444,27 +448,34 @@ impl Notice {
                 place,
                 ..
             } => (
-                format!("{name} added {count} songs"),
-                format!("Latest: {title} · {}", place_text(*place)),
+                words.fill(
+                    tv::ADDED_MANY,
+                    &[
+                        ("name", name.as_str()),
+                        ("count", count.to_string().as_str()),
+                    ],
+                ),
+                at_place(tv::LATEST, title, *place),
             ),
             Self::Joined { name, .. } => (
-                format!("{name} joined"),
-                "Welcome to karaoke night".to_owned(),
+                words.fill(tv::JOINED, &[("name", name.as_str())]),
+                words.fill(tv::WELCOME, &[]),
             ),
-            Self::UpNext { name, title, .. } => {
-                (format!("Up next: {name}"), format!("{title} · get ready"))
-            }
+            Self::UpNext { name, title, .. } => (
+                words.fill(tv::UP_NEXT, &[("name", name.as_str())]),
+                words.fill(tv::GET_READY, &[("title", title.as_str())]),
+            ),
             Self::Skipped { name, next } => (
-                format!("{name} skipped the song"),
-                format!("Next: {} · {}", next.title, next.singer),
+                words.fill(tv::SKIPPED, &[("name", name.as_str())]),
+                next_song(tv::NEXT, next),
             ),
             Self::Ready { title, place } => (
-                "Ready to sing".to_owned(),
-                format!("{title} · {}", place_text(*place)),
+                words.fill(tv::READY, &[]),
+                at_place(tv::TITLE_PLACE, title, *place),
             ),
             Self::Failed { title, next } => (
-                format!("Couldn’t play {title}"),
-                format!("Moving on to {} · {}", next.title, next.singer),
+                words.fill(tv::FAILED, &[("title", title.as_str())]),
+                next_song(tv::MOVING_ON, next),
             ),
         }
     }
@@ -482,10 +493,32 @@ impl Notice {
     }
 }
 
+/// A line about the next song: its title and singer.
+fn next_song(line: &str, next: &Next) -> String {
+    crate::wording::get().fill(
+        line,
+        &[
+            ("title", next.title.as_str()),
+            ("singer", next.singer.as_str()),
+        ],
+    )
+}
+
+/// A line about a song and its place in line.
+fn at_place(line: &str, title: &str, place: Place) -> String {
+    crate::wording::get().fill(
+        line,
+        &[("title", title), ("place", place_text(place).as_str())],
+    )
+}
+
 fn place_text(place: Place) -> String {
+    let words = crate::wording::get();
     match place {
-        Place::Now => "starting now".to_owned(),
-        Place::InLine(position) => format!("{} in line", ordinal(position)),
+        Place::Now => words.fill(tv::STARTING_NOW, &[]),
+        Place::InLine(position) => {
+            words.fill(tv::IN_LINE, &[("place", ordinal(position).as_str())])
+        }
     }
 }
 

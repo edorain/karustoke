@@ -543,6 +543,10 @@ dialog.lyric-sync[open]{display:flex}
 .about-facts div{display:flex;justify-content:space-between;gap:12px}
 .about-facts dt{color:var(--muted);flex:none}
 .about-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.about-wording{display:grid;gap:6px;margin-top:14px}
+.about-wording small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.about-wording-notes{margin:0;padding:8px 12px 8px 28px;background:var(--panel);border-radius:14px;font-size:13px;overflow-wrap:anywhere}
+.about-wording-notes[hidden]{display:none}
 .about-toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;font-weight:700}
 .about-toggle input{width:26px;height:26px;flex:none;accent-color:var(--gold)}
 .about-credits{color:var(--muted);font-size:13px;text-align:center}

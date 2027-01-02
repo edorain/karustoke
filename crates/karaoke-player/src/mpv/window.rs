@@ -7,10 +7,66 @@ use super::Engine;
 /// How long the goodbye stays on the TV before the window closes.
 const GOODBYE_FOR: Duration = Duration::from_secs(2);
 
+/// The words the TV draws on its own screens. The server fills them from the host's wording;
+/// the defaults are Karustoke's built-in lines.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TvWords {
+    /// The idle hint beside the Esc key, and the label of the key that ends the night.
+    pub end_session: String,
+    /// The exit card's question.
+    pub end_question: String,
+    /// The line under it. A line break in it starts a second line.
+    pub end_note: String,
+    /// The key that keeps the night going.
+    pub keep_going: String,
+    /// The goodbye's headline.
+    pub thanks: String,
+    /// The line under it.
+    pub see_you: String,
+}
+
+impl Default for TvWords {
+    fn default() -> Self {
+        Self {
+            end_session: "End session".to_owned(),
+            end_question: "End tonight's session?".to_owned(),
+            end_note: "Phones show a goodbye and the TV goes\nback to the desktop.".to_owned(),
+            keep_going: "Keep going".to_owned(),
+            thanks: "Thanks for singing".to_owned(),
+            see_you: "See you next time".to_owned(),
+        }
+    }
+}
+
+/// Text from the host, made safe to put between libass tags: braces and backslashes cannot
+/// start a tag, and a line break becomes libass's own.
+fn ass(text: &str) -> String {
+    text.split('\n')
+        .map(|line| {
+            line.chars()
+                .map(|character| match character {
+                    '{' => '｛',
+                    '}' => '｝',
+                    '\\' => '＼',
+                    other if other.is_control() => ' ',
+                    other => other,
+                })
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("\\N")
+}
+
 /// The idle hint in the top-right corner: the words, then the key, as on a keyboard.
-const HINT: &str = "{\\an6\\pos(1133,110)\\fs22\\bord0\\shad0\\1c&HEED0D9&}End session\n\
-                    {\\an7\\pos(1147,93)\\p1\\bord0\\shad0\\1c&HFFFFFF&\\1a&HDF&}m 8 0 l 48 0 b 52 0 56 4 56 8 l 56 26 b 56 30 52 34 48 34 l 8 34 b 4 34 0 30 0 26 l 0 8 b 0 4 4 0 8 0\n\
-                    {\\an5\\pos(1175,110)\\b1\\fs19\\bord0\\shad0\\1c&HFFFFFF&}Esc";
+pub(super) fn hint(words: &TvWords) -> String {
+    format!(
+        "{{\\an6\\pos(1133,110)\\fs22\\bord0\\shad0\\1c&HEED0D9&}}{}\n\
+         {{\\an7\\pos(1147,93)\\p1\\bord0\\shad0\\1c&HFFFFFF&\\1a&HDF&}}m 8 0 l 48 0 b 52 0 56 4 56 8 l 56 26 b 56 30 52 34 48 34 l 8 34 b 4 34 0 30 0 26 l 0 8 b 0 4 4 0 8 0\n\
+         {{\\an5\\pos(1175,110)\\b1\\fs19\\bord0\\shad0\\1c&HFFFFFF&}}Esc",
+        ass(&words.end_session)
+    )
+}
+
 /// Where a click opens the prompt from the idle hint.
 const HINT_AREA: Area = Area::new(990.0, 1215.0, 80.0, 140.0);
 /// The two keys on the exit card.
@@ -44,7 +100,7 @@ impl Area {
 /// The exit card: a shade over the screen, a dark panel like the room notices, and one key
 /// to end the night (coral) beside one to keep it going. The server's build, when given, sits
 /// faintly in the bottom-right corner.
-pub(super) fn prompt(stamp: Option<&str>) -> String {
+pub(super) fn prompt(stamp: Option<&str>, words: &TvWords) -> String {
     let key = |area: Area, fill: &str, ink: &str, letter: &str, label: &str| {
         let (left, top) = (area.left, area.top);
         let middle = top + 30.0_f64;
@@ -64,12 +120,14 @@ pub(super) fn prompt(stamp: Option<&str>) -> String {
     format!(
         "{{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\1c&H100A0B&\\1a&H3C&}}m 0 0 l 1280 0 1280 720 0 720\n\
          {{\\an7\\pos(345,230)\\p1\\bord0\\shad0\\1c&H291A1E&}}{}\n\
-         {{\\an7\\pos(385,262)\\b1\\fs44\\bord0\\shad0\\1c&HFFFFFF&}}End tonight's session?\n\
-         {{\\an7\\pos(385,322)\\fs24\\bord0\\shad0\\1c&HEED0D9&}}Phones show a goodbye and the TV goes\\Nback to the desktop.\n\
+         {{\\an7\\pos(385,262)\\b1\\fs44\\bord0\\shad0\\1c&HFFFFFF&}}{}\n\
+         {{\\an7\\pos(385,322)\\fs24\\bord0\\shad0\\1c&HEED0D9&}}{}\n\
          {}\n{}",
         rounded(590, 270, 28),
-        key(END_KEY, "6880FF", "14142A", "Y", "End session"),
-        key(KEEP_KEY, "443138", "FFFFFF", "N", "Keep going"),
+        ass(&words.end_question),
+        ass(&words.end_note),
+        key(END_KEY, "6880FF", "14142A", "Y", &ass(&words.end_session)),
+        key(KEEP_KEY, "443138", "FFFFFF", "N", &ass(&words.keep_going)),
     ) + &stamp.map_or_else(String::new, build_stamp)
 }
 
@@ -80,15 +138,19 @@ pub(super) fn build_stamp(stamp: &str) -> String {
 
 /// The last thing the room sees. Over a song it covers the paused video; over the idle screen
 /// the edge glow stays and only the words change.
-pub(super) fn goodbye(cover: bool) -> String {
-    let words = "{\\an5\\pos(640,335)\\b1\\fs72\\bord0\\shad0\\1c&HFFFFFF&}Thanks for singing\n\
-                 {\\an5\\pos(640,410)\\fs30\\bord0\\shad0\\1c&HEED0D9&}See you next time";
+pub(super) fn goodbye(cover: bool, words: &TvWords) -> String {
+    let lines = format!(
+        "{{\\an5\\pos(640,335)\\b1\\fs72\\bord0\\shad0\\1c&HFFFFFF&}}{}\n\
+         {{\\an5\\pos(640,410)\\fs30\\bord0\\shad0\\1c&HEED0D9&}}{}",
+        ass(&words.thanks),
+        ass(&words.see_you)
+    );
     if cover {
         format!(
-            "{{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\1c&H160E10&}}m 0 0 l 1280 0 1280 720 0 720\n{words}"
+            "{{\\an7\\pos(0,0)\\p1\\bord0\\shad0\\1c&H160E10&}}m 0 0 l 1280 0 1280 720 0 720\n{lines}"
         )
     } else {
-        words.to_owned()
+        lines
     }
 }
 
@@ -253,7 +315,7 @@ impl Engine {
                 }
                 Action::ShowPrompt => {
                     self.exchange(json!(["keybind", "ENTER", "ignore"])).await?;
-                    self.exchange(overlay(&prompt(self.stamp.as_deref())))
+                    self.exchange(overlay(&prompt(self.stamp.as_deref(), &self.words)))
                         .await?;
                 }
                 Action::HidePrompt => match self.window {
@@ -278,7 +340,7 @@ impl Engine {
     }
 
     pub(super) async fn draw_exit_hint(&mut self) -> io::Result<()> {
-        self.exchange(overlay(HINT)).await?;
+        self.exchange(overlay(&hint(&self.words))).await?;
         Ok(())
     }
 
@@ -303,7 +365,7 @@ impl Engine {
         }
         self.exchange(super::qr_command(None)).await?;
         self.exchange(super::notice_command(None)).await?;
-        self.exchange(overlay(&goodbye(cover))).await?;
+        self.exchange(overlay(&goodbye(cover, &self.words))).await?;
         tokio::time::sleep(GOODBYE_FOR).await;
         Ok(())
     }

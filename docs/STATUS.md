@@ -1,5 +1,13 @@
 # Status
 
+## Host wording file (2027-01-02, branch `wording-file`)
+
+- Asked by the human on 2027-01-02 (expose "almost all the hardcoded copywriting"), who picked one wording file over environment variables ("One wording file sounds good"). WRD01 to WRD04. TOML, in the song library by default, read at start.
+- The phone lookup (`createTranslator`) takes the host's lines from the new served module `/assets/wording.mjs` (disk copy holds none, as `settings.mjs` does). The TV's room notices, streak words, exit card, idle hint and goodbye now go through `wording::get().fill`; the player crate gets its words through `MpvPlayer::set_words` (`TvWords`), so `MpvPlayer::new` is no longer `const`. Setup gains the Wording row, the notes and Download wording file. New crate `toml` (DEPENDENCIES.md); `serde_json` is now a direct dependency of the server too. `KARAOKE_WORDING_FILE` is in compose.yaml and example.env.
+- Existing player tests call `prompt` and `goodbye` with the default `TvWords` now; no assertion changed.
+- VERIFIED. New tests listed in WRD's acceptance. Formatting, clippy, `cargo test --workspace` (the known karaoke-jobs cache test still fails, as on main), docs and the node tests pass locally. A file made by Download wording file, with every line switched on, reads back as 1063 lines with no problems.
+- UNVERIFIED. The Chromium suite, `cargo deny` and `cargo machete` (CI only). The download on a physical phone. The browser TV page at `/tv` is left as it was.
+
 ## One container without host networking (2026-12-31, branch `one-container`)
 
 - Asked by the human on 2026-12-31 ("Drop host networking, maybe we could start a new branch first"). Recorded as [D28](adr/0017-one-container-network.md). Not merged into main until it works on Omanja.
