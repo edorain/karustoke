@@ -84,6 +84,7 @@ pub(super) fn remove_singer(
     }
     state.names.remove(&singer);
     state.pictures.remove(&singer);
+    state.phoneless.remove(&singer);
     events.push(Event::SingerRemoved(singer));
     Ok(events)
 }

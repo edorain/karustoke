@@ -60,6 +60,9 @@ impl Session {
             }
             if let Event::SingerPictureChanged {
                 singer, picture, ..
+            }
+            | Event::PhonelessSingerJoined {
+                singer, picture, ..
             } = event
             {
                 messages.push(TvMessage::Picture(*singer, *picture));

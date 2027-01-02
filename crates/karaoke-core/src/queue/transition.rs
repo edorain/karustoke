@@ -112,6 +112,37 @@ pub fn register_singer(
     commit(next, vec![Event::SingerJoined { singer, name }])
 }
 
+/// Registers a singer the host adds for someone without a phone. The server allocates
+/// the identity and issues no token for it, so only the host acts for this singer.
+///
+/// # Errors
+///
+/// Rejects an existing identity or a change for which no revision can be allocated.
+pub fn register_phoneless_singer(
+    state: &State,
+    singer: ClientId,
+    name: DisplayName,
+    picture: Option<Picture>,
+) -> Result<Applied, Rejection> {
+    if state.names.contains_key(&singer) {
+        return Err(Rejection::ClientAlreadyRegistered);
+    }
+    let mut next = state.clone();
+    next.names.insert(singer, name.clone());
+    if let Some(picture) = picture {
+        next.pictures.insert(singer, picture);
+    }
+    next.phoneless.insert(singer);
+    commit(
+        next,
+        vec![Event::PhonelessSingerJoined {
+            singer,
+            name,
+            picture,
+        }],
+    )
+}
+
 /// Installs the worker's successful scan as one revision.
 ///
 /// Current and pending requests retain their original catalog titles.
@@ -274,6 +305,7 @@ fn rename(state: &mut State, singer: ClientId, name: DisplayName) -> Vec<Event> 
         singer,
         name,
         picture: state.picture(singer),
+        no_phone: state.is_phoneless(singer),
     }]
 }
 
@@ -299,5 +331,6 @@ fn select_picture(
         singer,
         name,
         picture,
+        no_phone: state.is_phoneless(singer),
     }])
 }

@@ -191,3 +191,79 @@ fn a_removed_singer_loses_their_songs_token_and_connection() {
         })
     ));
 }
+
+fn add_singer(session: &mut Session, phone: &Phone, command_id: u64, name: &str, picture: u8) {
+    let name = name.into();
+    send(
+        session,
+        phone,
+        command_id,
+        Intent::AddSinger { name, picture },
+    );
+}
+
+fn rejected(phone: &mut Phone, expected: WireRejection) -> bool {
+    frames(phone)
+        .iter()
+        .any(|frame| matches!(frame, ServerMessage::Rejected { reason, .. } if *reason == expected))
+}
+
+#[test]
+fn only_the_host_adds_singers_without_a_phone_and_names_are_checked() {
+    let mut session = session();
+    let mut host = join(&mut session, WireRole::Host);
+    let mut guest = join(&mut session, WireRole::Guest);
+    frames(&mut host);
+    frames(&mut guest);
+    add_singer(&mut session, &guest, 1, "Grandma", 4);
+    assert!(rejected(&mut guest, WireRejection::Forbidden));
+    add_singer(&mut session, &host, 1, " ", 0);
+    assert!(rejected(&mut host, WireRejection::InvalidCommand));
+    assert_eq!(session.state.singers().count(), 2, "nobody was added");
+}
+
+#[test]
+fn the_host_adds_a_singer_without_a_phone_and_queues_for_them() {
+    let mut session = session();
+    let host = join(&mut session, WireRole::Host);
+    let mut guest = join(&mut session, WireRole::Guest);
+    frames(&mut guest);
+    add_singer(&mut session, &host, 1, "Grandma", 4);
+    let grandma = karaoke_core::ClientId::new(guest.singer + 1);
+    assert_eq!(
+        session
+            .state
+            .display_name(grandma)
+            .map(karaoke_core::DisplayName::as_str),
+        Some("Grandma"),
+        "she takes the next singer number"
+    );
+    assert!(session.state.is_phoneless(grandma));
+    assert!(frames(&mut guest).iter().any(|frame| matches!(
+        frame,
+        ServerMessage::Event { events, .. } if events.iter().any(|event| matches!(
+            event,
+            WireEvent::SingerChanged { singer } if singer.name == "Grandma" && singer.no_phone
+        ))
+    )));
+    send(
+        &mut session,
+        &host,
+        2,
+        Intent::AddToQueueFor {
+            song_id: "song.mp4".into(),
+            singer: grandma.get(),
+        },
+    );
+    assert_eq!(
+        session.state.current().map(|current| current.entry.singer),
+        Some(grandma),
+        "the host queued her song"
+    );
+    let next = join(&mut session, WireRole::Guest);
+    assert_eq!(
+        next.singer,
+        grandma.get() + 1,
+        "the next phone gets a new number"
+    );
+}

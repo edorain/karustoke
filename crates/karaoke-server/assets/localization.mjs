@@ -512,6 +512,21 @@ const chinese = {
     "+50 ms": "+50 毫秒",
     "−5s": "−5 秒",
     "+5s": "+5 秒",
+    "What should the TV call you?": "电视上怎么称呼你?",
+    "It shows in the queue and on the TV when it’s your turn.": "轮到你时,队列和电视上都会显示这个名字。",
+    "Start singing": "开始唱歌",
+    "Add a singer without a phone": "添加没有手机的演唱者",
+    "You add songs for them. The TV uses this name.": "由你替他们点歌,电视上显示这个名字。",
+    "Add singer": "添加演唱者",
+    "Add someone without a phone": "添加没有手机的人",
+    "+ Someone without a phone": "+ 没有手机的人",
+    "No phone": "没有手机",
+    "Change": "更改",
+    "Saved. The TV shows you as {name}.": "已保存。电视上会显示为 {name}。",
+    "{name} can sing now. Pick their songs with Adding songs for.": "{name} 可以唱了。用“点歌给”替他们点歌。",
+    "You’re {name} again tonight": "今晚你还是 {name}",
+    "Someone here is already called {name}. An initial helps the TV tell you apart.": "这里已经有人叫 {name} 了。加个首字母,电视上就能分清你们。",
+    "Not now": "暂不",
 };
 
 const localeKey = "karaoke.locale";

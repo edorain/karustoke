@@ -102,6 +102,14 @@ pub enum Intent {
         /// New display name.
         name: String,
     },
+    /// Add a singer for someone without a phone, with host authority. The host queues
+    /// for them; the server issues no token for this singer.
+    AddSinger {
+        /// Display name.
+        name: String,
+        /// Bundled picture ID, or zero for the default icon.
+        picture: u8,
+    },
     /// Remove another singer and their pending requests with host authority.
     RemoveSinger {
         /// The singer to remove.
@@ -365,6 +373,7 @@ impl Intent {
             | Self::AddToQueueFor { .. }
             | Self::SetEntrySinger { .. }
             | Self::RenameSinger { .. }
+            | Self::AddSinger { .. }
             | Self::RemoveSinger { .. }
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
@@ -421,6 +430,7 @@ impl Intent {
             | Self::AddToQueueFor { .. }
             | Self::SetEntrySinger { .. }
             | Self::RenameSinger { .. }
+            | Self::AddSinger { .. }
             | Self::RemoveSinger { .. }
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
@@ -455,6 +465,21 @@ impl Intent {
             | Self::SetLyricStyle { .. }
             | Self::SetNormalization { .. } => false,
         }
+    }
+}
+
+/// The checked name and picture of a singer the host adds for someone without a phone.
+pub type NewSinger = (DisplayName, Option<Picture>);
+
+impl Intent {
+    /// The checked name and picture of a singer the host adds for someone without a
+    /// phone, or `None` for any other intent.
+    #[must_use]
+    pub fn new_singer(&self) -> Option<Result<NewSinger, WireRejection>> {
+        let Self::AddSinger { name, picture } = self else {
+            return None;
+        };
+        Some(valid_name(name.clone()).and_then(|name| Ok((name, valid_picture(*picture)?))))
     }
 }
 
@@ -502,6 +527,7 @@ impl TryFrom<Intent> for Command {
             | Intent::RetryLoudness { .. }
             | Intent::RedownloadSong { .. }
             | Intent::CancelDownload { .. }
+            | Intent::AddSinger { .. }
             | Intent::ShowStreakCounter { .. } => return Err(invalid),
             Intent::SetNormalizationParameter { .. }
             | Intent::ResetNormalization

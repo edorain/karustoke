@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { checkCard, checkNativeScrolling } from "./card.mjs";
 import {
     add, closeSheet, live, openSession, paused, removeEntry, rename, resumed, search, showCard,
-    showControls, skip, waitQueue,
+    showControls, skip, skipNamePrompt, waitQueue,
 } from "./guest-page.mjs";
 import {
     browser, closedSockets, errors, remoteRequests, start, stopAll, until,
@@ -20,6 +20,7 @@ import { checkProfileButton, checkQueuePictures } from "./profile-button.mjs";
 import { checkQueueDrag } from "./queue-drag.mjs";
 import { checkSeekAndLoop } from "./seek-loop.mjs";
 import { checkSingers } from "./singers.mjs";
+import { checkSingerNames } from "./singer-names.mjs";
 import { checkScrollCue } from "./scroll-cue.mjs";
 import { checkToast } from "./toast.mjs";
 import { checkUiMotion } from "./ui-motion.mjs";
@@ -706,7 +707,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
         target.hash = new URL(link).hash;
         return target.href;
     }
-    async function open(url) {
+    async function open(url, { keepNamePrompt = false } = {}) {
         if (new URL(url).origin !== guestBind) return openPage(url);
         const client = await openPage(await invitationUrl(url));
         await client.wait("document.querySelector('#connection')?.textContent === 'Live'");
@@ -775,6 +776,7 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
     await checkPictures(alex, maya);
     await checkProfileButton(alex, maya);
     await checkSingers(host, maya);
+    await checkSingerNames(() => open(guestBind, { keepNamePrompt: true }), () => invitationUrl(guestBind), host);
     await add(alex, "First");
     await alex.wait("!document.querySelector('#pause').disabled");
     await search(alex, "");
