@@ -476,7 +476,9 @@ function showAccepted(intent) {
     } else if (intent.type === "select_picture") {
         rememberSinger(localStorage, { picture: intent.picture });
     } else if (intent.type === "add_singer") {
+        // The new singer's event can arrive before this acceptance, so pick them now.
         addedSinger = intent.name;
+        renderSingers();
         showNotice(t("{name} can sing now. Pick their songs with Adding songs for.", { name: intent.name }));
     } else if (intent.type === "redownload_song") {
         showNotice(t("Downloading a better copy · {title}", { title: songTitles.get(intent.song_id) ?? intent.song_id }));
