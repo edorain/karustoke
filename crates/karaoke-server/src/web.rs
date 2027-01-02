@@ -27,12 +27,15 @@ use tokio_util::{sync::CancellationToken, task::TaskTracker};
 use tracing::debug;
 
 use crate::{
-    actor::{ConnectionId, Message, OUTBOUND_CAPACITY, ReceiptRequest},
+    actor::{ConnectionId, JoinRequest, Message, OUTBOUND_CAPACITY, ReceiptRequest},
     config::Endpoint,
 };
 
 mod about;
 mod art;
+mod host_access;
+#[cfg(test)]
+mod host_access_tests;
 mod phone;
 #[cfg(test)]
 mod tests;
@@ -52,6 +55,8 @@ pub(crate) struct Listener {
     pub(crate) shutdown: CancellationToken,
     pub(crate) connections: TaskTracker,
     pub(crate) debug_state: bool,
+    /// The PIN the LAN Host page asks for (`KARAOKE_HOST_PIN`), when the host set one.
+    pub(crate) host_pin: Option<crate::host_pin::HostPin>,
 }
 
 #[cfg(test)]
@@ -107,6 +112,7 @@ pub(crate) fn router(listener: Listener) -> Router {
                 get(|| async { phone::host_stylesheet() }),
             )
             .route("/host/ws", get(upgrade))
+            .route("/host/access", post(host_access::host_access))
             .route(
                 "/assets/karaoke.css",
                 get(|| async { phone::guest_stylesheet() }),
@@ -260,13 +266,7 @@ async fn participant_authenticated(listener: &Listener, headers: &HeaderMap) -> 
     if listener.role == WireRole::Host {
         return true;
     }
-    let mut values = headers.get_all(header::AUTHORIZATION).iter();
-    let token = values
-        .next()
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
-        .and_then(|value| SessionToken::try_from(value.to_owned()).ok());
-    let Some(token) = token.filter(|_| values.next().is_none()) else {
+    let Some(token) = bearer_token(headers) else {
         return false;
     };
     let (reply, response) = oneshot::channel();
@@ -275,6 +275,17 @@ async fn participant_authenticated(listener: &Listener, headers: &HeaderMap) -> 
         .try_send(Message::Authenticate(token, reply))
         .is_ok()
         && response.await.unwrap_or(false)
+}
+
+/// The one participant token in an `Authorization: Bearer` header.
+fn bearer_token(headers: &HeaderMap) -> Option<SessionToken> {
+    let mut values = headers.get_all(header::AUTHORIZATION).iter();
+    let token = values
+        .next()
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .and_then(|value| SessionToken::try_from(value.to_owned()).ok());
+    token.filter(|_| values.next().is_none())
 }
 
 async fn debug_state(
@@ -351,6 +362,8 @@ fn header_matches(headers: &HeaderMap, name: header::HeaderName, expected: &str)
     values.next().is_some_and(|value| value == expected) && values.next().is_none()
 }
 
+/// New LAN participants begin as guests. The actor validates the existing participant
+/// token, and any host PIN gate, before granting the requested role.
 async fn serve_connection(mut socket: WebSocket, listener: Listener, requested_role: WireRole) {
     let cancelled = listener.shutdown.child_token();
     let hello = tokio::select! {
@@ -361,25 +374,21 @@ async fn serve_connection(mut socket: WebSocket, listener: Listener, requested_r
         send_connection_error(&mut socket, ErrorCode::InvalidMessage, &cancelled).await;
         return;
     };
-    if listener.role == WireRole::Guest
-        && token.is_none()
-        && invitation != Some(listener.invitation)
-    {
+    if !admitted(&listener, token, invitation) {
         debug!("session admission rejected");
         send_connection_error(&mut socket, ErrorCode::InvalidSession, &cancelled).await;
         return;
     }
     let (outbound, mut incoming) = mpsc::channel(OUTBOUND_CAPACITY);
     let (response, joined) = oneshot::channel();
-    // Newly admitted LAN participants begin as guests. The actor validates
-    // the existing participant token before granting the requested role.
-    let join = Message::Join {
+    let join = Message::Join(JoinRequest {
         role: token.map_or(listener.role, |_| requested_role),
         token,
+        pin_gated: pin_gated(&listener, requested_role),
         outbound: outbound.clone(),
         cancelled: cancelled.clone(),
         response,
-    };
+    });
     if listener.actor.try_send(join).is_err() {
         send_connection_error(&mut socket, ErrorCode::Unavailable, &cancelled).await;
         return;
@@ -412,6 +421,24 @@ async fn serve_connection(mut socket: WebSocket, listener: Listener, requested_r
     {
         debug!(?id, "actor closed before disconnect");
     }
+}
+
+/// Whether the hello carries a participant token, or the invitation a new LAN participant
+/// needs. The actor checks the token itself.
+fn admitted(
+    listener: &Listener,
+    token: Option<SessionToken>,
+    invitation: Option<SessionToken>,
+) -> bool {
+    listener.role != WireRole::Guest || token.is_some() || invitation == Some(listener.invitation)
+}
+
+/// Whether a connection asks for Host on the LAN while the host set a PIN. The actor then
+/// grants Host only to a participant who entered the PIN this session.
+fn pin_gated(listener: &Listener, requested_role: WireRole) -> bool {
+    listener.role == WireRole::Guest
+        && requested_role == WireRole::Host
+        && listener.host_pin.is_some()
 }
 
 async fn read_hello(

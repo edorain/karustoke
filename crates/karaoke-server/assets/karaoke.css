@@ -99,7 +99,7 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .pop{background:var(--coral);color:#21182b}
 .block{padding:18px;background:var(--panel);border-radius:18px;margin:18px 0}
 .block p{margin-top:7px}
-select,input[type=text],input[type=search]:not(#search){background:#211e2b;border:1px solid var(--rule);padding:8px;max-width:100%}
+select,input[type=text],input[type=password],input[type=search]:not(#search){background:#211e2b;border:1px solid var(--rule);padding:8px;max-width:100%}
 .filters{margin-bottom:6px}
 /* A pill with an icon and a chevron, so it reads as something to open. */
 /* Collapsed settings that open with a tap look like a button, with an icon and a chevron. */
@@ -181,7 +181,8 @@ dialog{background:var(--paper);color:inherit;border:0;border-radius:26px 26px 0 
 dialog::backdrop{background:#15112cb0}
 dialog .between{margin-bottom:15px}
 dialog p{margin:10px 0}
-dialog input[type=search],dialog input[type=text],dialog select{width:100%}
+dialog input[type=search],dialog input[type=text],dialog input[type=password],dialog select{width:100%}
+.pin-field{font-size:24px;letter-spacing:.3em;text-align:center;margin:6px 0}
 .close{width:46px;padding:0;background:var(--soft);border-radius:50%}
 /* Find lyrics: the video title as pills. On is gold with a tick; off stays readable, struck through
    with a plus, so a wrong guess is one tap. Typing in the field pauses the pills (dashed). */

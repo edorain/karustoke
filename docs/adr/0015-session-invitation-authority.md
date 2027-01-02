@@ -2,7 +2,7 @@
 
 Status: Accepted · 2026-12-21 · User decision (Option A). Session admission and remote Host mode implemented. Deployment guidance and relay checks verified. Live Compose rollout pending.
 
-Supersedes [D1 local host authority](0001-local-host-authority.md).
+Supersedes [D1 local host authority](0001-local-host-authority.md). Amended by [ADR 0018](0018-optional-host-pin.md): the host may set an optional PIN for LAN Host controls.
 
 ## Decision
 

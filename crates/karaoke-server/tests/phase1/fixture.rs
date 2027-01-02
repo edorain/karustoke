@@ -24,6 +24,7 @@ use tokio_util::{sync::CancellationToken, task::TaskTracker};
 use crate::{
     actor,
     config::Endpoint,
+    host_pin::HostPin,
     player_worker::{Desired, Mode},
     web,
 };
@@ -42,10 +43,16 @@ pub(super) struct Fixture {
     shutdown: CancellationToken,
     connections: TaskTracker,
     tasks: JoinSet<()>,
+    host_pin: Option<HostPin>,
 }
 
 impl Fixture {
     pub(super) async fn start() -> Self {
+        Self::start_with_host_pin(None).await
+    }
+
+    /// Starts with `KARAOKE_HOST_PIN` set to `pin`, when there is one.
+    pub(super) async fn start_with_host_pin(pin: Option<&str>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind guests");
         let guest = listener.local_addr().expect("guest address");
         let local = TcpListener::bind("127.0.0.1:0").await.expect("bind host");
@@ -88,6 +95,7 @@ impl Fixture {
             shutdown,
             connections,
             tasks,
+            host_pin: pin.map(|pin| HostPin::parse(pin).expect("a valid test PIN")),
         };
         fixture.serve(listener, guest, WireRole::Guest);
         fixture.serve(local, host, WireRole::Host);
@@ -109,6 +117,7 @@ impl Fixture {
             shutdown: stop.clone(),
             connections: self.connections.clone(),
             debug_state: false,
+            host_pin: self.host_pin.clone(),
         });
         self.tasks.spawn(async move {
             axum::serve(

@@ -73,6 +73,7 @@ async fn start() -> Fixture {
         shutdown: shutdown.clone(),
         connections: connections.clone(),
         debug_state: false,
+        host_pin: None,
     });
     let stop = shutdown.clone();
     tasks.spawn(async move {

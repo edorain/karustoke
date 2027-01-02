@@ -12,6 +12,7 @@ import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle, sungDate } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { buildConfirmSheet } from "./sheets.mjs";
+import { createHostPin } from "./host-pin.mjs";
 import { buildNameSheets, buildSingerDialogs, defaultName, fillSelect, forgetSinger, queueTarget, rememberSinger, rememberedSinger, renderSingerRows, sameName, sameNameText, savableName, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
@@ -2020,6 +2021,16 @@ const lanHost = location.pathname === "/host";
 const localHost = document.body.classList.contains("local-host");
 const joinPrompt = lanHost || document.body.classList.contains("guest-phone") ? pick("join-prompt") : null;
 const hostAccess = pick("host-access");
+// With a host PIN set, Show Host controls asks for it first; the server still decides.
+const hostPin = createHostPin({
+    t,
+    headers: () => session.authorizationHeaders(),
+    go: () => location.assign("/host"),
+});
+hostAccess.querySelector("a").addEventListener("click", event => {
+    event.preventDefault();
+    hostPin.open();
+});
 pick("return-guest").hidden = !lanHost;
 function invitationFromFragment() {
     const value = new URLSearchParams(location.hash.slice(1)).get("invite");

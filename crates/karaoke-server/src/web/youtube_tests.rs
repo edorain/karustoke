@@ -79,6 +79,7 @@ async fn fixture() -> Fixture {
         shutdown: CancellationToken::new(),
         connections: TaskTracker::new(),
         debug_state: false,
+        host_pin: None,
     };
     let state = SearchListener {
         listener,

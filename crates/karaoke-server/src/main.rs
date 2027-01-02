@@ -5,6 +5,7 @@ pub mod build_info;
 pub mod config;
 pub mod details_worker;
 pub mod download_worker;
+pub mod host_pin;
 pub mod library_worker;
 pub mod loudness_worker;
 pub mod lyric_style;
@@ -161,6 +162,7 @@ async fn run(config: Config) -> Result<(), RunError> {
             shutdown: shutdown.clone(),
             connections: connections.clone(),
             debug_state: config.debug_state,
+            host_pin: config.host_pin.clone(),
         };
         let web =
             web::router_with_youtube(web_listener.clone(), downloader.as_ref(), &search_permits);

@@ -10,6 +10,7 @@ import { createYoutube } from "./youtube.mjs";
 import { NAME_KEY, defaultName, queueTarget, rememberSinger, rememberedSinger, sameName, savableName, singerChoices, waitingCount } from "./singers.mjs";
 import { clockPosition, lyricLimit, lyricRows, rowAt, tapEstimate } from "./lyric-sync.mjs";
 import { buildLine, detailsText, duration, nightStats, setupRows, stripParts } from "./about.mjs";
+import { createHostPin, pinOutcome, pinReady } from "./host-pin.mjs";
 
 const first = { entry_id: 1, song_id: "一.MP4", title: "一 🎤", singer_id: 9 };
 const second = { entry_id: 2, song_id: "Café.mp4", title: "Café", singer_id: 9 };
@@ -928,4 +929,37 @@ test("the offered wording file lists every line once, commented, with the host's
     const keys = english.filter(line => line.startsWith("# \"") || line.startsWith("\"")).map(line => line.replace(/^# /, "").split("\" = \"")[0]);
     assert.equal(new Set(keys).size, keys.length, "no line twice in a section");
     for (const line of WORDING.tv) assert(keys.includes(tomlString(line).slice(0, -1)), `TV line ${line}`);
+});
+
+test("the host PIN sheet takes 4 to 12 digits and explains each server answer", () => {
+    for (const ready of ["0000", "2580", "123456789012"]) assert(pinReady(ready), `${ready} can be sent`);
+    for (const waiting of ["", "123", "12a4", "1234567890123", " 1234"]) assert(!pinReady(waiting), `${waiting} cannot be sent`);
+    const t = (line, values = {}) => line.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
+    assert.deepEqual(pinOutcome({ access: "open" }, t), { ask: false, note: "" });
+    assert.deepEqual(pinOutcome({ access: "pin_needed" }, t), { ask: true, note: "" });
+    assert.deepEqual(pinOutcome({ access: "wrong_pin" }, t), { ask: true, note: "That PIN isn’t right. Try again." });
+    assert.deepEqual(pinOutcome({ access: "paused", retry_after_secs: 42 }, t),
+        { ask: true, note: "Too many wrong tries. Try again in 42 seconds." });
+    assert.deepEqual(pinOutcome(null, t), { ask: false, note: "" }, "a failed request leaves the decision to the Host page");
+});
+
+test("with no PIN set, Show Host controls goes straight to the Host page", async () => {
+    const calls = [];
+    let opened = 0;
+    const hostPin = createHostPin({
+        t: line => line,
+        headers: () => ({ Authorization: "Bearer abc" }),
+        go: () => { opened += 1; },
+        request: async (path, init) => {
+            calls.push({ path, init });
+            return { ok: true, json: async () => ({ access: "open" }) };
+        },
+    });
+    await hostPin.open();
+    assert.equal(opened, 1, "the Host page opens");
+    assert.equal(calls.length, 1, "one question to the server");
+    assert.equal(calls[0].path, "/host/access");
+    assert.equal(calls[0].init.method, "POST");
+    assert.equal(calls[0].init.headers.Authorization, "Bearer abc", "the participant token goes with it");
+    assert.equal(calls[0].init.body, "{}", "no PIN is sent when none was typed");
 });
