@@ -876,3 +876,56 @@ test("names: default names, saving only changes, and shared names", () => {
     assert.equal(sameName(singers, 3, "Mei L"), null);
     assert.equal(sameName(singers, 3, " "), null);
 });
+
+test("the host's wording wins over the built-in line, and a bad line keeps the built-in one", async () => {
+    const { createTranslator } = await import("./localization.mjs");
+    const lines = {
+        en: { "Queue": "Line up", "Add {title}": "Put {title} on", "Remove {name}": "Kick {nmae}", "Setup": " " },
+        "zh-CN": { "Queue": "排队" },
+    };
+    const english = createTranslator("en", lines);
+    assert.equal(english("Queue"), "Line up");
+    assert.equal(english("Add {title}", { title: "Café" }), "Put Café on");
+    assert.equal(english("Remove {name}", { name: "Bo" }), "Remove Bo", "a slot the call does not fill");
+    assert.equal(english("Setup"), "Setup", "an empty line");
+    const chinese = createTranslator("zh-CN", lines);
+    assert.equal(chinese("Queue"), "排队");
+    assert.equal(chinese("Setup"), "设置信息", "English lines do not change Chinese phones");
+    assert.equal(createTranslator("en")("Queue"), "Queue", "no file changes nothing");
+});
+
+test("the Setup screen names lines that match nothing or use a slot the app does not fill", async () => {
+    const { wordingChecks } = await import("./localization.mjs");
+    const { wordingNotes } = await import("./about.mjs");
+    const lines = { en: { "Queue": "Line", "Qeueu": "typo", "Remove {name}": "Kick {nmae}", "Keep going": "One more" } };
+    assert.deepEqual(wordingChecks(lines, ["Keep going"]), { changed: 4, unmatched: ["Qeueu"], badSlots: ["Remove {name}"] });
+    const t = (line, values = {}) => line.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
+    const { changed, notes } = wordingNotes(t, { lines, tv: ["Keep going"], problems: ["[fr] was skipped."] });
+    assert.equal(changed, 4);
+    assert.deepEqual(notes, [
+        "[fr] was skipped.",
+        "\"Qeueu\" matches no line in this build, so it is skipped.",
+        "\"Remove {name}\" uses a slot Karustoke doesn't fill, so it keeps its built-in text.",
+    ]);
+    assert.deepEqual(setupRows({ about: null, view: null, nowMs: 0, wording: { changed, notes } }), [["Wording", "Your file needs a look"]]);
+    assert.deepEqual(setupRows({ about: null, view: null, nowMs: 0, wording: { changed: 2, notes: [] } }), [["Wording", "From your file"]]);
+    assert.deepEqual(setupRows({ about: null, view: null, nowMs: 0, wording: { changed: 0, notes: [] } }), []);
+});
+
+test("the offered wording file lists every line once, commented, with the host's own lines on", async () => {
+    const { tomlString, wordingFile } = await import("./localization.mjs");
+    const { WORDING } = await import("./wording.mjs");
+    assert.equal(tomlString("say \"hi\"\\\n\tnow\u0001"), "\"say \\\"hi\\\"\\\\\\n\\tnow\\u0001\"");
+    const text = wordingFile({ en: { "Queue": "Line up", "Gone line": "old" } }, WORDING.tv);
+    const lines = text.split("\n");
+    assert(lines.includes("[en]") && lines.includes("[zh-CN]"));
+    assert(lines.includes("\"Queue\" = \"Line up\""), "the host's line is on");
+    assert(lines.includes("# \"Setup\" = \"Setup\""), "other lines are commented");
+    assert(lines.includes("# \"Setup\" = \"设置信息\""), "Chinese shows the built-in Chinese");
+    assert(lines.includes("\"Gone line\" = \"old\""), "a stray line is kept");
+    assert(lines.includes("# \"Phones show a goodbye and the TV goes\\nback to the desktop.\" = \"Phones show a goodbye and the TV goes\\nback to the desktop.\""));
+    const english = lines.slice(lines.indexOf("[en]"), lines.indexOf("[zh-CN]"));
+    const keys = english.filter(line => line.startsWith("# \"") || line.startsWith("\"")).map(line => line.replace(/^# /, "").split("\" = \"")[0]);
+    assert.equal(new Set(keys).size, keys.length, "no line twice in a section");
+    for (const line of WORDING.tv) assert(keys.includes(tomlString(line).slice(0, -1)), `TV line ${line}`);
+});

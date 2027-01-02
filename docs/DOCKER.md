@@ -207,6 +207,18 @@ KARAOKE_TEMPO_MAX=150
 
 Every value is a whole number. A setting left out of `.env`, or left empty, keeps its default. An out-of-range value stops the server at startup with a message naming the setting and its range; the widest limits are ±30 s for video timing, ±12 semitones and 50 to 200 percent tempo. Lyric timing has no setting: it goes as far either way as the playing song is long, so the lyrics never all fall before or after it. The phone pages read the limits from the server, so their buttons stop where the server does.
 
+## Change the wording
+
+Most of what the phones and the TV say can be changed with one file, without a new build. On the host phone, open About and, under Setup, tap **Download wording file**. It holds every line, each commented out with `#`. Save it as `karustoke-wording.toml` in the song library folder, remove the `#` in front of each line you want to change, change the text on the right of `=`, and run `docker compose restart karaoke`:
+
+```toml
+[en]
+"Thanks for singing" = "That's a wrap"
+"Up next: {name}" = "{name}, you're up next"
+```
+
+Keep the left side exactly as it is, and keep slots such as `{name}`. A line you get wrong keeps its built-in text, and Setup lists it. The TV reads `[en]` only. To keep the file elsewhere, set `KARAOKE_WORDING_FILE` in `.env` to its path inside the container.
+
 ## Logs
 
 `docker compose logs --since 10m --tail 200 karaoke` shows recent activity from the server. The startup banner goes to stdout and the server's `tracing` events go to stderr. Compose includes both streams. In listener events, `origin` is the browser address and `bind_address` is the socket the server opened inside the container.

@@ -14,6 +14,7 @@ use karaoke_player::{FlameClip, FlameSize};
 use karaoke_protocol::{WireStreak, WireStreakKind};
 
 use crate::tv_notices::{PICTURE_DRAWINGS, clean};
+use crate::wording::tv;
 
 /// Seconds the counter stays large, with the bar draining, before it shrinks to a badge.
 const LARGE_SECONDS: f64 = 8.0_f64;
@@ -76,7 +77,7 @@ pub(crate) struct StreakShow {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Plan {
     number: u32,
-    words: &'static str,
+    words: String,
     also: Option<String>,
     hot: bool,
     /// The run's previous length, which ticks up to `number`.
@@ -98,13 +99,14 @@ impl Plan {
         } else {
             FlameClip::EnterWildfireTick
         };
+        let wording = crate::wording::get();
         Self {
             number: streak.number,
-            words: if total { "songs tonight" } else { "in a row" },
+            words: wording.fill(if total { tv::TONIGHT } else { tv::IN_A_ROW }, &[]),
             also: streak
                 .also_run
                 .filter(|_| total)
-                .map(|run| format!("and {run} in a row")),
+                .map(|run| wording.fill(tv::ALSO_IN_A_ROW, &[("count", run.to_string().as_str())])),
             hot: streak.hot,
             old,
             old_hot: old.is_some_and(|old| old >= 3),
@@ -214,7 +216,7 @@ impl Frame {
             38.0_f64
         };
         let name = shorten(&singer.name, name_px);
-        let words_w = text_width(plan.words, &WORDS, 34.0_f64)
+        let words_w = text_width(&plan.words, &WORDS, 34.0_f64)
             .max(
                 plan.also
                     .as_deref()
@@ -442,7 +444,7 @@ impl Frame {
         };
         let who_y = line + 40.8_f64 + 3.0_f64 + also_room + 23.75_f64;
         let words = Style::words(TEXT, 34.0_f64);
-        events.push(self.text((self.words_x, run_y), &words, plan.words));
+        events.push(self.text((self.words_x, run_y), &words, &plan.words));
         if let Some(also) = &plan.also
             && self.t < LARGE_SECONDS
         {

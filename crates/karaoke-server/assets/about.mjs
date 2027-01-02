@@ -4,6 +4,8 @@
 // screenshot says where it came from. When the night ends, the page gives way to a goodbye with
 // the night's numbers; when the server stops answering, the same screen offers to try again.
 import { element } from "./sheets.mjs";
+import { wordingChecks, wordingFile } from "./localization.mjs";
+import { WORDING } from "./wording.mjs";
 
 const STRIP_KEY = "karaoke.screenshot-strip.v1";
 const STRIP_TICK_MS = 15000;
@@ -38,12 +40,15 @@ export function buildLine(about) {
     return parts.join(" · ");
 }
 
-/// The host's setup rows, English labels and values. A helper the server lacks is left out.
-export function setupRows({ about, view, nowMs }) {
+/// The host's setup rows, English labels and values. A helper the server lacks is left out,
+/// and so is the wording file while it changes nothing and has nothing to say.
+export function setupRows({ about, view, nowMs, wording = null }) {
     const rows = [];
     if (about?.instrumentals) rows.push(["Instrumentals", about.instrumentals]);
     if (about?.downloader) rows.push(["Downloader", about.downloader]);
     if (about?.title_parser) rows.push(["Title parser", about.title_parser]);
+    if (wording?.notes?.length) rows.push(["Wording", "Your file needs a look"]);
+    else if (wording?.changed) rows.push(["Wording", "From your file"]);
     if (view) rows.push(["TV", tvStates[view.playback?.type] ?? "Idle"]);
     const minutes = upMinutes(about?.started_at, nowMs);
     if (minutes !== null) rows.push(["Session", `Up ${duration(minutes)}`]);
@@ -52,6 +57,28 @@ export function setupRows({ about, view, nowMs }) {
         rows.push(["In the queue", String(view.pending?.length ?? 0)]);
     }
     return rows;
+}
+
+/// What the host reads under Setup about the wording file: the server's notes on the file,
+/// then each line that matches nothing or names a slot Karustoke does not fill.
+export function wordingNotes(t, wording = WORDING) {
+    const checks = wordingChecks(wording.lines, wording.tv);
+    const notes = [
+        ...(wording.problems ?? []),
+        ...checks.unmatched.map(line => t("\"{line}\" matches no line in this build, so it is skipped.", { line })),
+        ...checks.badSlots.map(line => t("\"{line}\" uses a slot Karustoke doesn't fill, so it keeps its built-in text.", { line })),
+    ];
+    return { changed: checks.changed, notes };
+}
+
+/// Hands the browser the wording file to save.
+function saveWordingFile() {
+    const url = URL.createObjectURL(new Blob([wordingFile()], { type: "text/plain;charset=utf-8" }));
+    const link = element("a", { href: url, download: "karustoke-wording.toml", hidden: "" });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 function clock(nowMs) {
@@ -151,7 +178,14 @@ function buildParts(t, pick) {
     toggleText.append(element("small", {}, t("A thin line at the top of every screen on this phone")));
     const toggle = element("input", { id: "strip-toggle", type: "checkbox", role: "switch" });
     toggleRow.append(toggleText, toggle);
-    setup.append(element("h3", { id: "about-setup-heading" }, t("Setup")), facts, copy, toggleRow);
+    const wording = element("div", { class: "about-wording" });
+    const wordingNotesList = element("ul", { id: "about-wording-notes", class: "about-wording-notes", hidden: "" });
+    const download = element("button", { id: "download-wording", type: "button", class: "wide soft" }, t("Download wording file"));
+    const wordingHelp = element("small", { id: "about-wording-help" }, WORDING.file
+        ? t("Every line on the phones and TV, ready to edit. Karustoke reads {file} when it starts.", { file: WORDING.file })
+        : t("Every line on the phones and TV, ready to edit. Set a song library or KARAOKE_WORDING_FILE so Karustoke can read it."));
+    wording.append(wordingNotesList, download, wordingHelp);
+    setup.append(element("h3", { id: "about-setup-heading" }, t("Setup")), facts, copy, wording, toggleRow);
     const credits = element("p", { class: "about-credits" }, t("Made with yt-dlp, FFmpeg, mpv and LRCLIB."));
     credits.append(element("br"), "© 2026 Ean Lee Haw Hua · MIT License");
     sheet.append(head, top, setup, credits);
@@ -186,11 +220,15 @@ function buildParts(t, pick) {
     );
     document.body.prepend(strip);
     document.body.append(sheet, goodbye);
-    return { sheet, build, version, facts, copy, toggle, strip, goodbye, brand, row };
+    return { sheet, build, version, facts, copy, download, wordingNotesList, toggle, strip, goodbye, brand, row };
 }
 
 export function createAbout({ t, pick, authorizationHeaders, showNotice, onRetry }) {
-    const { sheet, build, version, facts, copy, toggle, strip, goodbye, brand, row } = buildParts(t, pick);
+    const { sheet, build, version, facts, copy, download, wordingNotesList, toggle, strip, goodbye, brand, row } = buildParts(t, pick);
+    const wording = wordingNotes(t);
+    wordingNotesList.replaceChildren(...wording.notes.map(note => element("li", {}, note)));
+    wordingNotesList.hidden = !wording.notes.length;
+    download.addEventListener("click", saveWordingFile);
     let about = null;
     let view = null;
     let role = null;
@@ -216,7 +254,7 @@ export function createAbout({ t, pick, authorizationHeaders, showNotice, onRetry
         build.textContent = line;
         version.textContent = serverBuild ?? t("Waiting for the session");
         pick("goodbye-build").textContent = serverBuild ?? "";
-        facts.replaceChildren(...setupRows({ about, view, nowMs: Date.now() }).map(([label, value]) => {
+        facts.replaceChildren(...setupRows({ about, view, nowMs: Date.now(), wording }).map(([label, value]) => {
             const row = element("div");
             row.append(element("dt", {}, t(label)), element("dd", {}, t(value)));
             return row;

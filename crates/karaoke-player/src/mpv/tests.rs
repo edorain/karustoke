@@ -248,12 +248,51 @@ fn clicks_open_the_prompt_from_the_idle_hint_and_press_its_keys() {
 
 #[test]
 fn exit_card_shows_both_keys_and_the_goodbye_thanks_the_room() {
-    let card = super::window::prompt(None);
+    let words = super::TvWords::default();
+    let card = super::window::prompt(None, &words);
     assert!(card.contains("End tonight's session?"));
     assert!(card.contains("End session"));
     assert!(card.contains("Keep going"));
-    assert!(super::window::goodbye(true).contains("Thanks for singing"));
-    assert!(super::window::goodbye(false).contains("Thanks for singing"));
+    assert!(super::window::goodbye(true, &words).contains("Thanks for singing"));
+    assert!(super::window::goodbye(false, &words).contains("Thanks for singing"));
+}
+
+#[test]
+fn the_hosts_words_show_on_the_exit_card_goodbye_and_hint_without_styling_them() {
+    let words = super::TvWords {
+        end_session: "Wrap up".to_owned(),
+        end_question: "Done for {tonight}?".to_owned(),
+        end_note: "Phones say bye.\nThe TV closes \\N".to_owned(),
+        keep_going: "One more".to_owned(),
+        thanks: "That's a wrap".to_owned(),
+        see_you: "Drive safe".to_owned(),
+    };
+    let card = super::window::prompt(None, &words);
+    assert!(
+        card.contains("}Done for ｛tonight｝?\n"),
+        "braces cannot open a tag: {card}"
+    );
+    assert!(
+        card.contains("}Phones say bye.\\NThe TV closes ＼N\n"),
+        "one line break, no stray tag"
+    );
+    assert!(
+        card.contains("}Wrap up") && card.contains("}One more"),
+        "both keys"
+    );
+    assert!(
+        !card.contains("End session") && !card.contains("Keep going"),
+        "no built-in labels"
+    );
+    let goodbye = super::window::goodbye(false, &words);
+    assert!(
+        goodbye.contains("}That's a wrap\n") && goodbye.ends_with("}Drive safe"),
+        "{goodbye}"
+    );
+    assert!(
+        super::window::hint(&words).contains("}Wrap up\n"),
+        "the idle hint"
+    );
 }
 
 #[test]
@@ -604,13 +643,13 @@ fn test_clip() -> std::path::PathBuf {
 
 #[test]
 fn exit_card_names_the_build_faintly_in_a_corner() {
-    let card = super::window::prompt(Some("0.1.0+87 · 15f4519"));
+    let card = super::window::prompt(Some("0.1.0+87 · 15f4519"), &super::TvWords::default());
     let stamp = card.lines().last().expect("the stamp is the last line");
     assert!(stamp.contains("\\an3\\pos(1250,700)"), "bottom right");
     assert!(stamp.contains("\\1a&HA0&"), "faint");
     assert!(stamp.ends_with("}0.1.0+87 · 15f4519"));
     assert!(
-        !super::window::prompt(None).contains("\\pos(1250,700)"),
+        !super::window::prompt(None, &super::TvWords::default()).contains("\\pos(1250,700)"),
         "no build, no stamp"
     );
 }

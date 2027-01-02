@@ -91,6 +91,10 @@ pub(crate) fn router(listener: Listener) -> Router {
             "/assets/settings.mjs",
             get(|| async { phone::settings_script() }),
         )
+        .route(
+            "/assets/wording.mjs",
+            get(|| async { phone::wording_script() }),
+        )
         .route("/health", get(|| async { StatusCode::NO_CONTENT }))
         .route("/library", get(browse_library))
         .route("/ws", get(upgrade));
