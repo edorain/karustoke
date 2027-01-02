@@ -12,6 +12,7 @@ import {
 } from "./harness.mjs";
 import { checkNoLyricsState, checkQueuedDownloadRow, checkQuietRoomBar, checkQuietRoomControls } from "./host-queue.mjs";
 import { checkLocalization } from "./localization.mjs";
+import { checkHostPin } from "./host-pin.mjs";
 import { checkTuckedCard } from "./tucked-card.mjs";
 import { checkLyricPills } from "./lyric-pills.mjs";
 import { checkLyricStyle } from "./lyric-style.mjs";
@@ -887,6 +888,10 @@ exec mpv --script="$KARAOKE_BROWSER_FIXTURE/block-load.lua" "$@"
         await showControls(maya, 2);
     });
     await server.stop();
+    const pinned = start(binary, [], { stdio: ["ignore", "ignore", "inherit"], env: { ...env, KARAOKE_HOST_PIN: "2580" } });
+    await until(async () => (await fetch(guestBind + "/health").catch(() => null))?.ok, "server with a host PIN is ready");
+    await checkHostPin(open, guestBind);
+    await pinned.stop();
     await checkDownloads(open, guestBind, env);
     assert.deepEqual(errors, []);
     assert.deepEqual(remoteRequests, []);
