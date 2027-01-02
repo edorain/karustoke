@@ -65,6 +65,7 @@ async fn start() -> Fixture {
             bind,
             origin: origin.clone(),
             authority: bind.to_string(),
+            gateway: None,
         },
         role: WireRole::Guest,
         invitation: web::TEST_INVITATION,

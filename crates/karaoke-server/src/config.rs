@@ -2,7 +2,7 @@
 
 use std::{
     env, fs, io,
-    net::{Ipv4Addr, SocketAddr},
+    net::{IpAddr, Ipv4Addr, SocketAddr},
     path::PathBuf,
 };
 
@@ -16,6 +16,20 @@ pub(crate) struct Endpoint {
     pub(crate) bind: SocketAddr,
     pub(crate) origin: String,
     pub(crate) authority: String,
+    /// The one non-loopback address trusted as this machine on the host
+    /// listener: the gateway of the Docker network that carries the published
+    /// local port into the container. Docker relays a connection to that port
+    /// from this address, while a connection routed to the container from the
+    /// LAN keeps its own address and is refused.
+    pub(crate) gateway: Option<IpAddr>,
+}
+
+impl Endpoint {
+    /// Whether a connection from `peer` comes from this machine.
+    pub(crate) fn local_peer(&self, peer: IpAddr) -> bool {
+        let peer = peer.to_canonical();
+        peer.is_loopback() || self.gateway == Some(peer)
+    }
 }
 
 #[derive(Debug)]
@@ -66,8 +80,12 @@ pub(crate) enum ConfigError {
     Address(&'static str),
     #[error("{0} must be a canonical HTTP origin with no path")]
     Origin(&'static str),
-    #[error("the host endpoint must bind to loopback and use a loopback origin")]
+    #[error(
+        "the host endpoint must use a loopback origin and bind to loopback, or set KARAOKE_HOST_GATEWAY for a published port"
+    )]
     HostAuthority,
+    #[error("KARAOKE_HOST_GATEWAY must be a single unicast IP address such as 10.187.87.1")]
+    HostGateway,
     #[error("an explicit origin is required for a wildcard listen address")]
     WildcardOrigin,
     #[error("KARAOKE_DEBUG_STATE must be true or false")]
@@ -121,6 +139,7 @@ struct Raw {
     host_bind: Option<String>,
     guest_origin: Option<String>,
     host_origin: Option<String>,
+    host_gateway: Option<String>,
     debug_state: Option<String>,
     startup_qr: Option<String>,
     streaks: Option<String>,
@@ -179,6 +198,7 @@ impl Raw {
             "KARAOKE_HOST_BIND" => Some(&mut self.host_bind),
             "KARAOKE_GUEST_ORIGIN" => Some(&mut self.guest_origin),
             "KARAOKE_HOST_ORIGIN" => Some(&mut self.host_origin),
+            "KARAOKE_HOST_GATEWAY" => Some(&mut self.host_gateway),
             "KARAOKE_DEBUG_STATE" => Some(&mut self.debug_state),
             "KARAOKE_STARTUP_QR" => Some(&mut self.startup_qr),
             "KARAOKE_STREAK_ENABLED" => Some(&mut self.streaks),
@@ -204,6 +224,7 @@ impl Raw {
             "KARAOKE_HOST_BIND",
             "KARAOKE_GUEST_ORIGIN",
             "KARAOKE_HOST_ORIGIN",
+            "KARAOKE_HOST_GATEWAY",
             "KARAOKE_DEBUG_STATE",
             "KARAOKE_STARTUP_QR",
             "KARAOKE_STREAK_ENABLED",
@@ -242,14 +263,7 @@ impl Raw {
             "guest address",
             "guest origin",
         )?;
-        let host = endpoint(
-            self.host_bind,
-            self.host_origin,
-            8788,
-            "host address",
-            "host origin",
-        )?;
-        validate_host(&host)?;
+        let host = host_endpoint(self.host_bind, self.host_origin, self.host_gateway)?;
         let debug_state = match self.debug_state.as_deref() {
             None | Some("false") => false,
             Some("true") => cfg!(debug_assertions),
@@ -389,6 +403,18 @@ fn separator_config(
     }))
 }
 
+/// The host listener's endpoint, with the gateway it trusts when one is named.
+fn host_endpoint(
+    bind: Option<String>,
+    origin: Option<String>,
+    gateway: Option<String>,
+) -> Result<Endpoint, ConfigError> {
+    let mut host = endpoint(bind, origin, 8788, "host address", "host origin")?;
+    host.gateway = host_gateway(gateway)?;
+    validate_host(&host)?;
+    Ok(host)
+}
+
 fn validate_host(host: &Endpoint) -> Result<(), ConfigError> {
     let origin: Uri = host
         .origin
@@ -398,13 +424,35 @@ fn validate_host(host: &Endpoint) -> Result<(), ConfigError> {
         name == "localhost"
             || name
                 .trim_matches(['[', ']'])
-                .parse::<std::net::IpAddr>()
+                .parse::<IpAddr>()
                 .is_ok_and(|address| address.is_loopback())
     });
-    if !host.bind.ip().is_loopback() || !loopback_origin {
+    // A published port reaches the container on a non-loopback address, so
+    // the bind address may widen only when the trusted gateway is named.
+    if !(host.bind.ip().is_loopback() || host.gateway.is_some()) || !loopback_origin {
         return Err(ConfigError::HostAuthority);
     }
     Ok(())
+}
+
+/// Reads the Docker network gateway that the host listener trusts, if set.
+fn host_gateway(value: Option<String>) -> Result<Option<IpAddr>, ConfigError> {
+    let Some(value) = value.filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    let address = value
+        .parse::<IpAddr>()
+        .map_err(|_error| ConfigError::HostGateway)?
+        .to_canonical();
+    if address.is_unspecified() || address.is_multicast() || address.is_loopback() {
+        return Err(ConfigError::HostGateway);
+    }
+    if let IpAddr::V4(v4) = address
+        && v4.is_broadcast()
+    {
+        return Err(ConfigError::HostGateway);
+    }
+    Ok(Some(address))
 }
 
 fn mpv_options(
@@ -466,6 +514,7 @@ fn endpoint(
         bind,
         origin,
         authority: authority.as_str().to_owned(),
+        gateway: None,
     })
 }
 
@@ -558,6 +607,53 @@ mod tests {
             Raw::default().validate().is_ok(),
             "loopback defaults are usable"
         );
+    }
+
+    #[test]
+    fn a_named_gateway_lets_the_host_listener_take_a_published_port() {
+        let config = |text: &str| Raw::parse(text).expect("valid entries").validate();
+        let published = config(
+            "KARAOKE_HOST_BIND=0.0.0.0:8788\nKARAOKE_HOST_ORIGIN=http://127.0.0.1:8788\nKARAOKE_HOST_GATEWAY=10.187.87.1",
+        )
+        .expect("a published local port");
+        assert_eq!(
+            published.host.gateway,
+            Some("10.187.87.1".parse().expect("valid address"))
+        );
+        assert_eq!(
+            published.guest.gateway, None,
+            "the guest listener trusts no address"
+        );
+        assert!(
+            matches!(
+                config(
+                    "KARAOKE_HOST_BIND=0.0.0.0:8788\nKARAOKE_HOST_ORIGIN=http://192.168.1.20:8788\nKARAOKE_HOST_GATEWAY=10.187.87.1",
+                ),
+                Err(ConfigError::HostAuthority)
+            ),
+            "the host origin stays on loopback"
+        );
+        assert_eq!(
+            config("KARAOKE_HOST_GATEWAY=").expect("empty").host.gateway,
+            None,
+            "empty is unset"
+        );
+        for value in [
+            "omanja",
+            "0.0.0.0",
+            "127.0.0.1",
+            "255.255.255.255",
+            "224.0.0.1",
+            "10.0.0.0/8",
+        ] {
+            assert!(
+                matches!(
+                    config(&format!("KARAOKE_HOST_GATEWAY={value}")),
+                    Err(ConfigError::HostGateway)
+                ),
+                "{value} is not a gateway"
+            );
+        }
     }
 
     #[test]

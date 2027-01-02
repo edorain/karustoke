@@ -66,7 +66,7 @@ jobs:
             --tag "$image" .
           docker run --rm --network none --entrypoint sh "$image" -ec '
             test -x /usr/local/bin/karaoke-server
-            test -x /usr/local/bin/karaoke-relay
+            test ! -e /usr/local/bin/karaoke-relay
             test -x /usr/local/bin/karaoke-tv-player
             test "$(yt-dlp --version)" = 2026.12.12
             mpv --version

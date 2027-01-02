@@ -170,15 +170,15 @@ pub(crate) fn tv_routes(
 ) -> Result<(Router, Option<String>), qrcode::types::QrError> {
     let display = tv::Display::new(join_url)?;
     let banner = startup_host_origin.and_then(|origin| display.startup_banner(origin));
-    let authority = host.authority.clone();
+    let host = host.clone();
     let router = display.router().layer(axum::middleware::from_fn(
         move |ConnectInfo(peer): ConnectInfo<SocketAddr>,
               request: axum::extract::Request,
               next: axum::middleware::Next| {
-            let authority = authority.clone();
+            let host = host.clone();
             async move {
-                if peer.ip().is_loopback()
-                    && header_matches(request.headers(), header::HOST, &authority)
+                if host.local_peer(peer.ip())
+                    && header_matches(request.headers(), header::HOST, &host.authority)
                 {
                     next.run(request).await
                 } else {
@@ -336,7 +336,7 @@ fn authorized(listener: &Listener, peer: SocketAddr, headers: &HeaderMap) -> boo
 }
 
 fn authority_matches(listener: &Listener, peer: SocketAddr, headers: &HeaderMap) -> bool {
-    if listener.role == WireRole::Host && !peer.ip().is_loopback() {
+    if listener.role == WireRole::Host && !listener.endpoint.local_peer(peer.ip()) {
         return false;
     }
     header_matches(headers, header::HOST, &listener.endpoint.authority)
