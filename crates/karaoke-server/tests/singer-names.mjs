@@ -10,11 +10,14 @@ const disabled = id => `document.querySelector('#${id}').disabled`;
 const notice = text => `document.querySelector('#notice-text').textContent === ${JSON.stringify(text)}`;
 const rows = "Array.from(document.querySelectorAll('#singer-list li'), row => row.querySelector('.row-text').textContent)";
 
+const named = name => `${rows}.filter(row => row.startsWith(${JSON.stringify(name)})).length`;
+
 async function removeSinger(host, name) {
+    const before = await host.js(named(name));
     await host.tap(`#singer-list button[aria-label="Remove ${name}"]`);
     await host.wait(shown("remove-singer-dialog"));
     await host.tap("#confirm-remove-singer");
-    await host.wait(`!${shown("remove-singer-dialog")} && !${rows}.some(row => row.startsWith(${JSON.stringify(name)}))`);
+    await host.wait(`!${shown("remove-singer-dialog")} && ${named(name)} === ${before - 1}`);
 }
 
 export async function checkSingerNames(openNewGuest, invitation, host) {
@@ -69,6 +72,9 @@ export async function checkSingerNames(openNewGuest, invitation, host) {
     await host.wait(`document.querySelector('#queue-for-singer').selectedOptions[0]?.textContent === 'Grandma'`,
         "new songs go to the singer just added");
     await removeSinger(host, "Grandma");
+    // The phone's first identity stays for tonight as Robin K too, as any old identity does.
+    assert.equal(await host.js(named("Robin K")), 2);
+    await removeSinger(host, "Robin K");
     await removeSinger(host, "Robin K");
     await closeSheet(host, "session-sheet");
     console.log("PASS a new guest names themself, the phone remembers the name, and the host adds someone without a phone");
