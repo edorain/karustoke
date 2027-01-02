@@ -38,7 +38,8 @@ use thiserror::Error;
 
 pub use about::{About, encode_about};
 pub use client::{
-    ClientMessage, DecodeError, Intent, WireDownloadQuality, decode_client, encode_client,
+    ClientMessage, DecodeError, Intent, NewSinger, WireDownloadQuality, decode_client,
+    encode_client,
 };
 pub use diagnostics::{DiagnosticOutcome, DiagnosticRecord, Diagnostics, encode_diagnostics};
 pub use library::{

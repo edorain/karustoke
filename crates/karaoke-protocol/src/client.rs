@@ -102,11 +102,21 @@ pub enum Intent {
         /// New display name.
         name: String,
     },
+    /// Add a singer for someone without a phone, with host authority. The host queues
+    /// for them; the server issues no token for this singer.
+    AddSinger {
+        /// Display name.
+        name: String,
+        /// Bundled picture ID, or zero for the default icon.
+        picture: u8,
+    },
     /// Remove another singer and their pending requests with host authority.
     RemoveSinger {
         /// The singer to remove.
         singer: u64,
     },
+    /// Leave tonight: remove the connected guest and their pending requests.
+    LeaveSession,
     /// Remove a request owned by the connected singer.
     RemoveOwnEntry {
         /// Pending request ID.
@@ -365,6 +375,7 @@ impl Intent {
             | Self::AddToQueueFor { .. }
             | Self::SetEntrySinger { .. }
             | Self::RenameSinger { .. }
+            | Self::AddSinger { .. }
             | Self::RemoveSinger { .. }
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
@@ -380,6 +391,7 @@ impl Intent {
             | Self::Reorder { .. }
             | Self::ClearQueue
             | Self::RenameSelf { .. }
+            | Self::LeaveSession
             | Self::SelectPicture { .. }
             | Self::Skip
             | Self::UndoSkip
@@ -406,6 +418,7 @@ impl Intent {
     const fn is_unit(&self) -> bool {
         match self {
             Self::ClearQueue
+            | Self::LeaveSession
             | Self::RescanLibrary
             | Self::Skip
             | Self::UndoSkip
@@ -421,6 +434,7 @@ impl Intent {
             | Self::AddToQueueFor { .. }
             | Self::SetEntrySinger { .. }
             | Self::RenameSinger { .. }
+            | Self::AddSinger { .. }
             | Self::RemoveSinger { .. }
             | Self::RetryInstrumental { .. }
             | Self::RetryLoudness { .. }
@@ -458,6 +472,21 @@ impl Intent {
     }
 }
 
+/// The checked name and picture of a singer the host adds for someone without a phone.
+pub type NewSinger = (DisplayName, Option<Picture>);
+
+impl Intent {
+    /// The checked name and picture of a singer the host adds for someone without a
+    /// phone, or `None` for any other intent.
+    #[must_use]
+    pub fn new_singer(&self) -> Option<Result<NewSinger, WireRejection>> {
+        let Self::AddSinger { name, picture } = self else {
+            return None;
+        };
+        Some(valid_name(name.clone()).and_then(|name| Ok((name, valid_picture(*picture)?))))
+    }
+}
+
 /// Checks a normalization change before it becomes the one normalization command.
 fn normalization_command(intent: &Intent) -> Result<Command, WireRejection> {
     if let Intent::SetNormalizationParameter { parameter, value } = intent {
@@ -483,11 +512,9 @@ impl TryFrom<Intent> for Command {
             | Intent::RemoveSinger { .. } => return singer_command(&intent),
             Intent::RemoveOwnEntry { entry } => Self::RemoveOwnEntry(EntryId::new(entry)),
             Intent::RemoveAnyEntry { entry } => Self::RemoveAnyEntry(EntryId::new(entry)),
-            Intent::Reorder { entry, after } => Self::Reorder {
-                entry: EntryId::new(entry),
-                after: after.map(EntryId::new),
-            },
+            Intent::Reorder { entry, after } => reorder(entry, after),
             Intent::ClearQueue => Self::ClearQueue,
+            Intent::LeaveSession => Self::LeaveSession,
             Intent::RescanLibrary => Self::RescanLibrary,
             Intent::RequestDownload { .. }
             | Intent::RequestDownloadWithOptions { .. }
@@ -502,6 +529,7 @@ impl TryFrom<Intent> for Command {
             | Intent::RetryLoudness { .. }
             | Intent::RedownloadSong { .. }
             | Intent::CancelDownload { .. }
+            | Intent::AddSinger { .. }
             | Intent::ShowStreakCounter { .. } => return Err(invalid),
             Intent::SetNormalizationParameter { .. }
             | Intent::ResetNormalization
@@ -531,6 +559,17 @@ impl TryFrom<Intent> for Command {
             }
             Intent::SetVolume { percent } => Self::SetVolume(Volume::new(percent).ok_or(invalid)?),
         })
+    }
+}
+
+const fn reorder(entry: u64, after: Option<u64>) -> Command {
+    let after = match after {
+        Some(after) => Some(EntryId::new(after)),
+        None => None,
+    };
+    Command::Reorder {
+        entry: EntryId::new(entry),
+        after,
     }
 }
 

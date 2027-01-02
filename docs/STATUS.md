@@ -1,5 +1,14 @@
 # Status
 
+## Singer names: name at the door (2027-01-02, branch `singer-names`)
+
+- Asked by the human on 2027-01-02 ("Singer name flow isn't ideal. Propose me something", then "Look into the flow of editing the name"); option A of three was picked. S07 and HOSTUI10.
+- Built. A new guest phone gets the name sheet; the phone remembers the last name and picture (`karaoke.singer-name.v1`) and rejoins a new session under them; a shared name gets a quiet line; editing a name in Your session starts empty with Singer N as the hint, Save waits for a change, and saving says where the name shows. The host adds a singer without a phone (new host-only `add_singer` intent, core `register_phoneless_singer`, `no_phone` on the singer view and its events), who takes the next singer number with no token.
+- Then the human asked how editing a name works after joining and how a guest deletes their own data, and answered "Both" to the plan: the join sheet points to the name at the top right, Change on the rejoin note opens Your session with the name selected, the host's Rename waits for a change with the shared-name line, and Leave and forget me (S08, new `leave_session` intent and core `LeaveSession`) takes a guest out of tonight and clears the phone.
+- `test-change:` commit: the Chromium checks tap Not now on a new guest's name sheet (the localization check first reads its Chinese heading); one protocol test's singer view gained `no_phone: false`, with no assertion changed.
+- VERIFIED. New Rust tests in core, protocol, the actor and TV notices; new node tests for the remembered name and the name checks. Formatting, clippy, `cargo test --workspace` and the node tests pass locally.
+- UNVERIFIED. The Chromium suite (no browser here; it runs in CI, including the new singer-names check), `cargo deny` and `cargo machete`, physical phones and the TV. A phone forgets its name in a private tab, after clearing site data, in another browser, or at another address for the same server.
+
 ## One container without host networking (2026-12-31, branch `one-container`)
 
 - Asked by the human on 2026-12-31 ("Drop host networking, maybe we could start a new branch first"). Recorded as [D28](adr/0017-one-container-network.md). Not merged into main until it works on Omanja.

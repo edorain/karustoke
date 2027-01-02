@@ -10,7 +10,8 @@ use crate::{PlayToken, Playback, PlaybackFailure, SongId, Volume};
 
 mod transition;
 pub use transition::{
-    apply, apply_player_event, discard_download, install_download, register_singer, replace_catalog,
+    apply, apply_player_event, discard_download, install_download, register_phoneless_singer,
+    register_singer, replace_catalog,
 };
 
 /// A server-assigned singer identity within the current session.
@@ -198,6 +199,8 @@ pub enum Command {
     RenameSinger(ClientId, DisplayName),
     /// Removes another singer and their pending requests with host authority.
     RemoveSinger(ClientId),
+    /// Removes the authenticated guest and their pending requests from tonight.
+    LeaveSession,
     /// Changes the authenticated singer’s profile picture.
     SelectPicture(Option<Picture>),
     /// Requests a catalog rescan with host authority.
@@ -296,6 +299,15 @@ pub enum Event {
         /// The initial display name assigned by the server.
         name: DisplayName,
     },
+    /// The host added a singer who has no phone, with an optional picture.
+    PhonelessSingerJoined {
+        /// New public singer identity.
+        singer: ClientId,
+        /// The name the host typed.
+        name: DisplayName,
+        /// The picture the host picked.
+        picture: Option<Picture>,
+    },
     /// A singer's display name changed.
     SingerRenamed {
         /// The authenticated singer.
@@ -304,6 +316,8 @@ pub enum Event {
         name: DisplayName,
         /// Their current picture.
         picture: Option<Picture>,
+        /// Whether the host added them for someone without a phone.
+        no_phone: bool,
     },
     /// A singer selected a profile picture.
     SingerPictureChanged {
@@ -313,6 +327,8 @@ pub enum Event {
         name: DisplayName,
         /// Their selected picture.
         picture: Option<Picture>,
+        /// Whether the host added them for someone without a phone.
+        no_phone: bool,
     },
 }
 
@@ -368,6 +384,8 @@ pub struct State {
     catalog_revision: Option<Revision>,
     names: BTreeMap<ClientId, DisplayName>,
     pictures: BTreeMap<ClientId, Picture>,
+    /// Singers the host added for people without a phone; the host queues for them.
+    phoneless: BTreeSet<ClientId>,
     last_entry_id: Option<EntryId>,
     playback: Playback,
     volume: Option<Volume>,
@@ -404,6 +422,7 @@ impl State {
             catalog_revision: None,
             names,
             pictures: BTreeMap::new(),
+            phoneless: BTreeSet::new(),
             last_entry_id: None,
             playback: Playback::Idle,
             volume: None,
@@ -552,6 +571,12 @@ impl State {
     #[must_use]
     pub fn picture(&self, singer: ClientId) -> Option<Picture> {
         self.pictures.get(&singer).copied()
+    }
+
+    /// Whether the host added this singer for someone without a phone.
+    #[must_use]
+    pub fn is_phoneless(&self, singer: ClientId) -> bool {
+        self.phoneless.contains(&singer)
     }
 
     /// Returns singer identities and their display names in identity order.

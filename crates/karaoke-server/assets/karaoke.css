@@ -559,3 +559,8 @@ dialog.lyric-sync[open]{display:flex}
 .goodbye-stats dt{color:var(--muted);font-size:12px}
 .goodbye-own{color:var(--ink)!important;font-weight:700}
 .goodbye .primary,.goodbye .wide{max-width:360px}
+/* Singer names: the quiet line for a name someone here already uses, and the name sheets. */
+.same-name{color:var(--coral)}
+#name-prompt h2,#add-singer h2{margin-bottom:2px}
+#name-prompt-later{margin-top:8px}
+#add-phoneless{margin-top:12px}

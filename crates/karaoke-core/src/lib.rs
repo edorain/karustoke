@@ -19,13 +19,16 @@ pub use playback::{Playback, PlaybackFailure, PlaybackObservation};
 pub use queue::{
     Applied, ClientId, Command, Ctx, CurrentEntry, DisplayName, EntryId, Event, PendingEntry,
     Picture, QueueEntry, Rejection, Revision, Role, State, apply, apply_player_event,
-    discard_download, install_download, register_singer, replace_catalog,
+    discard_download, install_download, register_phoneless_singer, register_singer,
+    replace_catalog,
 };
 
 #[cfg(test)]
 mod catalog_tests;
 #[cfg(test)]
 mod host_singer_tests;
+#[cfg(test)]
+mod phoneless_singer_tests;
 #[cfg(test)]
 mod playback_tests;
 #[cfg(test)]

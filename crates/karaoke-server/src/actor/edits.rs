@@ -150,6 +150,7 @@ impl Session {
             | Intent::SetEntrySinger { .. }
             | Intent::RenameSinger { .. }
             | Intent::RemoveSinger { .. }
+            | Intent::LeaveSession
             | Intent::RemoveOwnEntry { .. }
             | Intent::RemoveAnyEntry { .. }
             | Intent::Reorder { .. }
@@ -191,6 +192,7 @@ impl Session {
             | Intent::SetNormalization { .. }
             | Intent::SetJoinQr { .. }
             | Intent::SetVolume { .. }
+            | Intent::AddSinger { .. }
             | Intent::ShowStreakCounter { .. } => return Err(WireRejection::InvalidCommand),
         })
     }

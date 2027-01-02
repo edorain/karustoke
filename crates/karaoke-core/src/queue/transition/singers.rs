@@ -1,8 +1,8 @@
 //! Host commands that act for or on another singer.
 
 use super::{
-    ClientId, Ctx, DisplayName, EntryId, Event, Rejection, State, add_to_queue, pending_index,
-    rename,
+    ClientId, Ctx, DisplayName, EntryId, Event, Rejection, Role, State, add_to_queue,
+    pending_index, rename,
 };
 use crate::SongId;
 
@@ -62,6 +62,18 @@ pub(super) fn remove_singer(
         return Err(Rejection::Forbidden);
     }
     known_singer(state, singer)?;
+    remove(state, singer)
+}
+
+/// Takes a guest out of tonight at their own request, as the host's Remove would.
+pub(super) fn leave(state: &mut State, ctx: &Ctx) -> Result<Vec<Event>, Rejection> {
+    if ctx.role == Role::Host {
+        return Err(Rejection::Forbidden);
+    }
+    remove(state, ctx.client)
+}
+
+fn remove(state: &mut State, singer: ClientId) -> Result<Vec<Event>, Rejection> {
     if state
         .current()
         .is_some_and(|current| current.entry.singer == singer)
@@ -84,6 +96,7 @@ pub(super) fn remove_singer(
     }
     state.names.remove(&singer);
     state.pictures.remove(&singer);
+    state.phoneless.remove(&singer);
     events.push(Event::SingerRemoved(singer));
     Ok(events)
 }

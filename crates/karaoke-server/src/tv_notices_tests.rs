@@ -5,7 +5,8 @@ use std::{
 
 use karaoke_core::{
     Applied, ClientId, Command, Ctx, DisplayName, EntryId, Picture, PlayToken, PlaybackFailure,
-    PlaybackObservation, Role, SongId, State, apply, apply_player_event, register_singer,
+    PlaybackObservation, Role, SongId, State, apply, apply_player_event, register_phoneless_singer,
+    register_singer,
 };
 use tokio::time::Instant;
 
@@ -172,6 +173,27 @@ fn a_new_singer_is_welcomed() {
             "Welcome to karaoke night".to_owned()
         ),
         "join wording"
+    );
+}
+
+#[test]
+fn a_singer_without_a_phone_is_welcomed_too() {
+    let before = idle();
+    let applied = register_phoneless_singer(
+        &before,
+        ClientId::new(9),
+        DisplayName::new("Grandma".to_owned()),
+        Picture::new(4),
+    )
+    .expect("registered");
+    let items = notices(&before, &applied, Cause::Other);
+    assert_eq!(
+        items[0].notice.lines(),
+        (
+            "Grandma joined".to_owned(),
+            "Welcome to karaoke night".to_owned()
+        ),
+        "the same welcome"
     );
 }
 
