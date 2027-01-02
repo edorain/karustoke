@@ -12,7 +12,7 @@ import { createYoutube, youtubeLink } from "./youtube.mjs";
 import { compactViews, createFeed, songArtist, songTitle, sungDate } from "./feed.mjs";
 import { barCount, resamplePeaks } from "./waveform.mjs";
 import { buildConfirmSheet } from "./sheets.mjs";
-import { buildSingerDialogs, fillSelect, queueTarget, renderSingerRows, singerChoices, waitingCount } from "./singers.mjs";
+import { buildNameSheets, buildSingerDialogs, defaultName, fillSelect, forgetSinger, queueTarget, rememberSinger, rememberedSinger, renderSingerRows, sameName, sameNameText, savableName, singerChoices, waitingCount } from "./singers.mjs";
 import { createPill, flashAdded, leave, motionAllowed, removedEntries, ring, roll, rollDirection, slideIn } from "./motion.mjs";
 
 const t = initializeLocalization();
@@ -144,6 +144,44 @@ const renameSingerDialog = singerDialogs.rename;
 const renameSingerName = singerDialogs.field;
 const removeSingerDialog = singerDialogs.remove;
 const removeSingerDescription = singerDialogs.description;
+const nameSheets = buildNameSheets(t);
+const namePrompt = nameSheets.welcome;
+const addSinger = nameSheets.add;
+// The quiet line under Your session's name field when someone here already has that name.
+const nameSame = document.createElement("small");
+nameSame.id = "singer-name-same";
+nameSame.className = "hint same-name";
+nameSame.setAttribute("role", "status");
+nameSame.hidden = true;
+nameForm.querySelector(".pair").after(nameSame);
+// The fix for a room with no one else in it, and for guests who have no phone at all.
+const addPhoneless = document.createElement("button");
+addPhoneless.id = "add-phoneless";
+addPhoneless.type = "button";
+addPhoneless.className = "wide soft";
+addPhoneless.textContent = t("Add someone without a phone");
+singerList.after(addPhoneless);
+const NEW_SINGER = "new";
+// The host's Rename waits for a change too, with the same shared-name line.
+const saveSingerName = pick("save-singer-name");
+const renameSame = document.createElement("small");
+renameSame.id = "rename-singer-same";
+renameSame.className = "hint same-name";
+renameSame.setAttribute("role", "status");
+renameSame.hidden = true;
+renameSingerName.after(renameSame);
+// A guest can leave tonight and have this phone forget their name.
+const leaveSession = document.createElement("button");
+leaveSession.id = "leave-session";
+leaveSession.type = "button";
+leaveSession.className = "wide soft";
+leaveSession.textContent = t("Leave and forget me");
+sessionSheet.querySelector(".language-choice").before(leaveSession);
+const leaveSheet = buildConfirmSheet("leave-dialog", t, t("Leave and forget me"));
+leaveSheet.heading.textContent = t("Leave tonight?");
+leaveSheet.text.textContent = t("Your waiting songs come out of the queue, and this phone forgets your name. You can join again from the QR on the TV.");
+// What the phone remembered before a leave, put back if the server says no.
+let leavingMemory = null;
 const songDetailsDialog = pick("song-details-dialog");
 const songDetailsTitle = pick("song-details-title");
 const songDetailsArtist = pick("song-details-artist");
@@ -287,6 +325,12 @@ let downloadsAvailable = false;
 let selectedEntry = null;
 // The singer a host is adding songs for; null means the host themself.
 let queueForChoice = null;
+// A new server session gave this phone a new singer number, so greet it once it is live.
+let joinedFresh = false;
+// The name the host just added for someone without a phone, to pick it for new songs.
+let addedSinger = null;
+// The name saved from Your session, so its acceptance says where it shows.
+let announcedName = null;
 // Whether lyric timing applies to the selected track of the current song.
 let lyricsEditable = false;
 // Active download jobs from the host list, each naming the queue entries waiting for it.
@@ -386,6 +430,7 @@ const showNotice = createToast({
     close: noticeClose,
     actions: {
         queue: { label: t("Queue"), go: "line", ms: 4500 },
+        changeName: { label: t("Change"), run: () => { showNotice(""); sessionSheet.showModal(); nameField.focus(); nameField.select(); }, ms: 8000 },
         undoAdd: { label: t("Undo"), run: () => { showNotice(""); undoAdd(); }, ms: 8000 },
         undoSkip: { label: t("Undo"), run: () => { showNotice(""); dispatch({ type: "undo_skip" }); }, ms: 8000 },
         undoInstrumental: { label: t("Undo"), run: () => { showNotice(""); selectAudio("original"); }, ms: 8000 },
@@ -442,6 +487,19 @@ function showAccepted(intent) {
             ? t("Added · {title}", { title })
             : t("Added for {singer} · {title}", { singer: singerName(intent.singer), title }), "undoAdd");
         flashAdded(intent.song_id, t("✓ Added"));
+    } else if (intent.type === "rename_self") {
+        rememberSinger(localStorage, { name: intent.name });
+        if (intent.name === announcedName) {
+            announcedName = null;
+            showNotice(t("Saved. The TV shows you as {name}.", { name: intent.name }));
+        }
+    } else if (intent.type === "select_picture") {
+        rememberSinger(localStorage, { picture: intent.picture });
+    } else if (intent.type === "add_singer") {
+        // The new singer's event can arrive before this acceptance, so pick them now.
+        addedSinger = intent.name;
+        renderSingers();
+        showNotice(t("{name} can sing now. Pick their songs with Adding songs for.", { name: intent.name }));
     } else if (intent.type === "redownload_song") {
         showNotice(t("Downloading a better copy · {title}", { title: songTitles.get(intent.song_id) ?? intent.song_id }));
     } else if (intent.type === "request_download_and_queue") {
@@ -587,7 +645,13 @@ function syncControls() {
     skip.disabled = restart.disabled;
     volume.disabled = !live;
     nameField.disabled = !live;
-    saveName.disabled = !live;
+    saveName.disabled = !live || !savableName(nameField.value, committedName);
+    showSameName(nameSame, nameField.value);
+    addPhoneless.disabled = !live;
+    // Hidden on host pages; dimmed while the singer's own song is on the mic.
+    leaveSession.hidden = isHost();
+    leaveSession.disabled = !live || (Boolean(member) && view?.playback.entry?.singer_id === member.clientId);
+    if (leaveSession.disabled && leaveSheet.dialog.open) leaveSheet.dialog.close();
     for (const choice of pictureChoices) choice.disabled = !live;
     renderSingers();
     streakCounter.hidden = !isHost() || typeof view?.streak_counter !== "boolean";
@@ -838,7 +902,9 @@ function render(model, identity) {
     const name = singerName(identity.clientId);
     if (name !== committedName || previousMember?.clientId !== identity.clientId) {
         committedName = name;
-        nameField.value = name;
+        // A default Singer N waits as a hint, so typing a name needs no clearing first.
+        nameField.value = defaultName(name, identity.clientId) ? "" : name;
+        nameField.placeholder = name;
         write(profileName, name);
     }
     const picture = singerPicture(identity.clientId);
@@ -855,6 +921,7 @@ function render(model, identity) {
     }
     if (previousMember && previousMember.role !== member.role) void browse();
     syncControls();
+    greetNewPhone();
 }
 
 function button(label, intent, description = "", extraClass = "") {
@@ -1343,8 +1410,13 @@ function renderSingers() {
         onRemove: openRemoveSinger,
     });
     const choices = singerChoices(view.singers, self, t);
+    const added = addedSinger === null ? null : view.singers.filter(singer => singer.no_phone && singer.name === addedSinger).at(-1);
+    if (added) {
+        queueForChoice = added.client_id;
+        addedSinger = null;
+    }
     queueForChoice = queueTarget(queueForChoice, view.singers, self);
-    fillSelect(queueForSinger, choices, queueForChoice);
+    fillSelect(queueForSinger, [...choices, { id: NEW_SINGER, label: t("+ Someone without a phone") }], queueForChoice);
     queueForSinger.disabled = !live;
     const entry = view.pending.find(pending => pending.entry_id === selectedEntry);
     if (entry) fillSelect(entrySinger, choices, entry.singer_id);
@@ -1356,10 +1428,58 @@ function renderSingers() {
     if (removeSingerDialog.open) describeRemoval(Number(removeSingerDialog.dataset.singerId));
 }
 
+// Shows the quiet shared-name line under a name field, for a name someone else here uses.
+function showSameName(line, value, self = member?.clientId) {
+    const other = view && self !== undefined ? sameName(view.singers, self, value) : null;
+    line.hidden = !other;
+    if (other) write(line, sameNameText(t, value));
+}
+
+function sendName(field, name) {
+    if (name.trim() && [...name].length <= 80) return true;
+    field.setCustomValidity(t("Enter a name of 1–80 characters."));
+    field.reportValidity();
+    return false;
+}
+
+function openNameSheet(sheet, picture) {
+    sheet.field.value = "";
+    sheet.field.setCustomValidity("");
+    sheet.button.disabled = true;
+    sheet.same.hidden = true;
+    sheet.pictures.select(picture);
+    sheet.dialog.showModal();
+}
+
+function openAddSinger() {
+    if (!live || !isHost()) return;
+    openNameSheet(addSinger, 0);
+    addSinger.field.focus();
+}
+
+// A phone that got a new singer number joins under the name it used last time, or, for a
+// guest, is asked once for a name. Not now keeps Singer N.
+function greetNewPhone() {
+    if (!joinedFresh || !live || !view || !member) return;
+    joinedFresh = false;
+    const saved = rememberedSinger(localStorage);
+    if (saved) {
+        dispatch({ type: "rename_self", name: saved.name });
+        if (saved.picture) dispatch({ type: "select_picture", picture: saved.picture });
+        showNotice(t("You’re {name} again tonight", { name: saved.name }), "changeName");
+        return;
+    }
+    if (isHost()) return;
+    namePrompt.field.placeholder = committedName;
+    openNameSheet(namePrompt, singerPicture(member.clientId));
+}
+
 function openRenameSinger(singer) {
     renameSingerName.setCustomValidity("");
     renameSingerName.value = singer.name;
     renameSingerDialog.dataset.singerId = String(singer.client_id);
+    saveSingerName.disabled = true;
+    renameSame.hidden = true;
     renameSingerDialog.showModal();
     renameSingerName.select();
 }
@@ -1968,6 +2088,7 @@ const session = createSessionClient({
     onLost: () => about.lost(),
     onAccepted: showAccepted,
     onNewSession() {
+        joinedFresh = true;
         // Job IDs start again in a new server session.
         seenDownload = null;
         shownDownload = null;
@@ -1982,6 +2103,12 @@ const session = createSessionClient({
         renderDownload();
     },
     onRejected(reason, intent) {
+        if (intent?.type === "leave_session") {
+            if (leavingMemory) rememberSinger(localStorage, leavingMemory);
+            leavingMemory = null;
+            showNotice(reason === "singer_on_mic" ? t("You can leave once your song ends.") : t("Couldn’t leave just now. Try again."));
+            return true;
+        }
         if (["set_normalization_parameter", "reset_normalization"].includes(intent?.type)) renderNormalizationSettings();
         if (["seek", "set_practice_loop", "clear_practice_loop"].includes(intent?.type)) renderSeek();
         if (["select_subtitle", "set_lyric_offset"].includes(intent?.type)) renderSubtitles();
@@ -2196,7 +2323,12 @@ nameForm.addEventListener("submit", event => {
         showNotice(t("Enter a name of 1–80 characters."));
         return;
     }
+    announcedName = name;
     dispatch({ type: "rename_self", name });
+});
+nameField.addEventListener("input", () => {
+    saveName.disabled = !live || !savableName(nameField.value, committedName);
+    showSameName(nameSame, nameField.value);
 });
 
 youtubeSearch.addEventListener("click", () => void youtubeView.search().then(syncDownloadControls));
@@ -2409,8 +2541,57 @@ redownloadSheet.confirm.addEventListener("click", () => {
     dispatch({ type: "redownload_song", song_id: redownloadSheet.dialog.dataset.songId }, revision);
 });
 queueForSinger.addEventListener("change", () => {
+    if (queueForSinger.value === NEW_SINGER) {
+        queueForSinger.value = String(queueForChoice ?? member?.clientId);
+        openAddSinger();
+        return;
+    }
     queueForChoice = Number(queueForSinger.value);
 });
+addPhoneless.addEventListener("click", openAddSinger);
+leaveSession.addEventListener("click", () => {
+    if (live && !isHost()) leaveSheet.dialog.showModal();
+});
+leaveSheet.dialog.querySelector("[data-close]").addEventListener("click", () => leaveSheet.dialog.close());
+leaveSheet.confirm.addEventListener("click", () => {
+    if (!live || isHost() || !leaveSheet.dialog.open) return;
+    leaveSheet.dialog.close();
+    sessionSheet.close();
+    leavingMemory = rememberedSinger(localStorage);
+    forgetSinger(localStorage);
+    if (!dispatch({ type: "leave_session" }) && leavingMemory) {
+        rememberSinger(localStorage, leavingMemory);
+        leavingMemory = null;
+    }
+});
+renameSingerName.addEventListener("input", () => {
+    saveSingerName.disabled = !live || !savableName(renameSingerName.value, singerName(Number(renameSingerDialog.dataset.singerId)));
+    showSameName(renameSame, renameSingerName.value, Number(renameSingerDialog.dataset.singerId));
+});
+for (const sheet of [namePrompt, addSinger]) {
+    sheet.field.addEventListener("input", () => {
+        sheet.button.disabled = !live || !savableName(sheet.field.value, "");
+        showSameName(sheet.same, sheet.field.value);
+    });
+}
+namePrompt.later.addEventListener("click", () => namePrompt.dialog.close());
+namePrompt.form.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = namePrompt.field.value;
+    if (!sendName(namePrompt.field, name)) return;
+    namePrompt.dialog.close();
+    dispatch({ type: "rename_self", name });
+    const picture = namePrompt.pictures.value();
+    if (picture !== singerPicture(member?.clientId)) dispatch({ type: "select_picture", picture });
+});
+addSinger.form.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = addSinger.field.value;
+    if (!live || !isHost() || !sendName(addSinger.field, name)) return;
+    addSinger.dialog.close();
+    dispatch({ type: "add_singer", name, picture: addSinger.pictures.value() });
+});
+addSinger.dialog.querySelector(".close").addEventListener("click", () => addSinger.dialog.close());
 entrySinger.addEventListener("change", () => {
     if (!live || !isHost() || selectedEntry === null) return;
     dispatch({ type: "set_entry_singer", entry: selectedEntry, singer: Number(entrySinger.value) });

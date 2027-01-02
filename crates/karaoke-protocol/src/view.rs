@@ -14,6 +14,9 @@ pub struct SingerView {
     /// Selected preset, omitted for the default icon.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<u8>,
+    /// The host added this singer for someone without a phone; omitted otherwise.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_phone: bool,
 }
 
 /// One request in the queue.
@@ -137,6 +140,7 @@ impl From<&State> for PublicState {
                     client_id: id.get(),
                     name: name.as_str().to_owned(),
                     picture: state.picture(id).map(karaoke_core::Picture::get),
+                    no_phone: state.is_phoneless(id),
                 })
                 .collect(),
         }
@@ -247,15 +251,19 @@ pub enum WireEvent {
     },
 }
 
-fn singer_view(
+fn singer_changed(
     singer: karaoke_core::ClientId,
     name: &karaoke_core::DisplayName,
     picture: Option<karaoke_core::Picture>,
-) -> SingerView {
-    SingerView {
-        client_id: singer.get(),
-        name: name.as_str().to_owned(),
-        picture: picture.map(karaoke_core::Picture::get),
+    no_phone: bool,
+) -> WireEvent {
+    WireEvent::SingerChanged {
+        singer: SingerView {
+            client_id: singer.get(),
+            name: name.as_str().to_owned(),
+            picture: picture.map(karaoke_core::Picture::get),
+            no_phone,
+        },
     }
 }
 
@@ -305,17 +313,20 @@ impl From<&Event> for WireEvent {
                 singer,
                 name,
                 picture,
+                no_phone,
             }
             | Event::SingerPictureChanged {
                 singer,
                 name,
                 picture,
-            } => Self::SingerChanged {
-                singer: singer_view(*singer, name, *picture),
-            },
-            Event::SingerJoined { singer, name } => Self::SingerChanged {
-                singer: singer_view(*singer, name, None),
-            },
+                no_phone,
+            } => singer_changed(*singer, name, *picture, *no_phone),
+            Event::SingerJoined { singer, name } => singer_changed(*singer, name, None, false),
+            Event::PhonelessSingerJoined {
+                singer,
+                name,
+                picture,
+            } => singer_changed(*singer, name, *picture, true),
         }
     }
 }

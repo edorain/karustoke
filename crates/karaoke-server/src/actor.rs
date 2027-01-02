@@ -67,6 +67,7 @@ mod quality;
 mod quality_tests;
 mod recent;
 mod seek;
+mod singers;
 #[cfg(test)]
 mod singers_tests;
 mod song_details;
@@ -666,6 +667,7 @@ impl Session {
             .or_else(|| self.title_parser_intent(&request.command))
             .or_else(|| self.maintenance_intent(&request.command))
             .or_else(|| self.streak_counter_intent(&request.command))
+            .or_else(|| self.add_singer_intent(&request.command))
         {
             return Some(outcome);
         }

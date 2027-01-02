@@ -170,7 +170,9 @@ fn from_event(
             })
         });
     }
-    if let Event::SingerJoined { singer, name } = event {
+    if let Event::SingerJoined { singer, name }
+    | Event::PhonelessSingerJoined { singer, name, .. } = event
+    {
         return Some(anywhere(Notice::Joined {
             singer: *singer,
             name: name.as_str().to_owned(),

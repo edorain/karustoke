@@ -7,7 +7,7 @@ import { barCount, resamplePeaks } from "./waveform.mjs";
 import { artistGroups, compactViews, feedRows, initials, matchesFilter, sungDate, tone } from "./feed.mjs";
 import { blendFrames, pillFrame, removedEntries, rollDirection } from "./motion.mjs";
 import { createYoutube } from "./youtube.mjs";
-import { queueTarget, singerChoices, waitingCount } from "./singers.mjs";
+import { NAME_KEY, defaultName, queueTarget, rememberSinger, rememberedSinger, sameName, savableName, singerChoices, waitingCount } from "./singers.mjs";
 import { clockPosition, lyricLimit, lyricRows, rowAt, tapEstimate } from "./lyric-sync.mjs";
 import { buildLine, detailsText, duration, nightStats, setupRows, stripParts } from "./about.mjs";
 
@@ -844,6 +844,37 @@ test("an empty lyrics search offers each word that was on as a search of its own
     assert.deepEqual(lyricRetryChoices(lyricQueryParts("First")), []);
     const many = [1, 2, 3, 4].map(n => ({ text: `W${n}`, on: true }));
     assert.equal(lyricRetryChoices(many).length, 3);
+});
+
+test("a phone remembers its singer name and picture for the next night", () => {
+    const store = new Map();
+    const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+    assert.equal(rememberedSinger(storage), null, "nothing remembered yet");
+    rememberSinger(storage, { picture: 2 });
+    assert.equal(rememberedSinger(storage), null, "a picture alone is not a name to rejoin with");
+    rememberSinger(storage, { name: "Mei" });
+    rememberSinger(storage, { picture: 3 });
+    assert.deepEqual(rememberedSinger(storage), { name: "Mei", picture: 3 });
+    store.set(NAME_KEY, JSON.stringify({ name: " ", picture: 9 }));
+    assert.equal(rememberedSinger(storage), null, "a blank name is ignored");
+    store.set(NAME_KEY, "{not json");
+    assert.equal(rememberedSinger(storage), null);
+    const broken = { getItem() { throw new Error("off"); }, setItem() { throw new Error("off"); } };
+    assert.equal(rememberedSinger(broken), null);
+    rememberSinger(broken, { name: "Mei" });
+});
+
+test("names: default names, saving only changes, and shared names", () => {
+    assert(defaultName("Singer 4", 4));
+    assert(!defaultName("Singer 4", 5));
+    assert(!savableName("  ", ""));
+    assert(!savableName("Mei", "Mei"), "an unchanged name has nothing to save");
+    assert(savableName("Mei L", "Mei"));
+    const singers = [{ client_id: 1, name: "Ean" }, { client_id: 2, name: "Mei " }];
+    assert.equal(sameName(singers, 3, " mei")?.client_id, 2, "case and outer spaces do not matter");
+    assert.equal(sameName(singers, 2, "Mei"), null, "your own name is not a clash");
+    assert.equal(sameName(singers, 3, "Mei L"), null);
+    assert.equal(sameName(singers, 3, " "), null);
 });
 
 test("the host's wording wins over the built-in line, and a bad line keeps the built-in one", async () => {
